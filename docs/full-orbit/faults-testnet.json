@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-20T18:55:14.900Z",
+  "network": "Stellar testnet",
+  "latestLedger": 6353851,
+  "account": "CDUQDX6VYTOBRKQMJP33WCEO5TF7KW3JUDWFSGVYNGDT6FGCY5PRIZ7Y",
+  "model": "none",
+  "checks": [
+    {
+      "name": "late confirmation: the page says that the outcome is not known",
+      "pass": true
+    },
+    {
+      "name": "late confirmation: the same payment is not sent again",
+      "pass": true
+    },
+    {
+      "name": "late confirmation: the ledger then settles it as paid, once",
+      "pass": true
+    },
+    {
+      "name": "reload in the middle: the payment is listed as open",
+      "pass": true
+    },
+    {
+      "name": "reload in the middle: found on the ledger, paid once",
+      "pass": true
+    },
+    {
+      "name": "two tabs, the same payment at the same moment: one is sent, the other tab is told why not",
+      "pass": true
+    },
+    {
+      "name": "connection lost while sending: open first, then found as paid, once",
+      "pass": true
+    },
+    {
+      "name": "owner approval with a late confirmation: open, not failed",
+      "pass": true
+    },
+    {
+      "name": "owner approval repeated for the same payment while it is open: not signed",
+      "pass": true
+    },
+    {
+      "name": "owner approval: settled from the ledger, paid once",
+      "pass": true
+    },
+    {
+      "name": "shop does not answer after it was paid: open, the agent does not buy again",
+      "pass": true
+    },
+    {
+      "name": "shop does not answer: the transfer is found on the ledger without the shop's help",
+      "pass": true
+    },
+    {
+      "name": "signed payment never reaches the shop: open",
+      "pass": true
+    },
+    {
+      "name": "signed payment never reaches the shop: after the signature expired the ledger proves that nothing was paid",
+      "pass": true
+    }
+  ]
+}

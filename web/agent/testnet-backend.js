@@ -2,15 +2,15 @@
 // Same shape as createSimulation(). Every answer here comes from a contract or from the ledger, and says which (`evidence`):
 //   contract-simulation   the contracts refused the signed call in a simulation, so nothing was sent
 //   ledger                confirmed in a ledger            ledger-failed   in a ledger, but it failed: no payment, only a network fee
-//   open                  sent or signed, and not answered yet
+//   open                  sent or signed, and not answered yet    not-accepted    the network rejected it at the door
 import { checkOutcome, isOpen, purchase, settleUnknown } from '../reconcile.js';
 import { agentRefusalAdvice, formatAmount, parseAmount, readPaymentRequired, simulateAgentPayment } from '../../sdk/src/index.js';
 
 /** Payees that can receive testnet USDC. The keys of `shop` and `unlisted` were discarded. */
 export const TESTNET_PAYEES = { shop: 'GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA', ops: 'GAAE63C7RHBHBY7LFLM7GQRIPZMY2YIWWQBVOXFVFSZ2VOBNXL2N43CF', unlisted: 'GD4Z7WPCVFVKSYV4LR375ZTILNJZ7S7W3EDJ6CQZWGYHKM75IBFI7TQW' };
 export const TESTNET_ITEMS = ['market-hour-usdc', 'market-day-usdc', 'market-mirror-usdc', 'network-report-usdc', 'network-health'];
-export const evidenceOf = (r) => ({ refused: 'contract-simulation', confirmed: 'ledger', paid: 'ledger', 'failed-on-chain': 'ledger-failed' }[r.outcome] ?? 'open');
-const isPaid = (r) => ['confirmed', 'paid'].includes(r.outcome), moved = (r) => (isPaid(r) ? true : ['refused', 'failed-on-chain'].includes(r.outcome) ? false : null);
+export const evidenceOf = (r) => ({ refused: 'contract-simulation', confirmed: 'ledger', paid: 'ledger', 'failed-on-chain': 'ledger-failed', 'not-sent': 'not-accepted' }[r.outcome] ?? 'open');
+const isPaid = (r) => ['confirmed', 'paid'].includes(r.outcome), moved = (r) => (isPaid(r) ? true : ['refused', 'failed-on-chain', 'not-sent'].includes(r.outcome) ? false : null);
 
 export function createTestnetBackend({ session, rules, items = TESTNET_ITEMS, secondPayer = null, journal = null, shopUrl = (item) => `${location.origin}/api/x402?item=${item}`, buyWith = purchase, fetchImpl = (...a) => fetch(...a), known = () => [], id = () => crypto.randomUUID() }) {
   const offer = async (item) => { if (!items.includes(item)) throw new Error('This item is not on sale.'); return readPaymentRequired(await fetchImpl(shopUrl(item)), session.contracts); };
@@ -41,7 +41,7 @@ export function createTestnetBackend({ session, rules, items = TESTNET_ITEMS, se
   const result = (p, r, before) => { const s = settleUnknown(r); return { ...base(p), outcome: s.outcome, evidence: evidenceOf(s), name: s.name ?? null, code: s.code ?? null, why: s.why ?? null, hash: s.hash ?? null, ledger: s.ledger ?? null, networkFee: s.feeStroops >= 0 ? { stroops: s.feeStroops, paidBy: 'the treasury\'s fee account' } : null, needsHuman: ['refused', 'failed-on-chain'].includes(s.outcome) && agentRefusalAdvice(s.name).human, fundsMoved: moved(s), before }; };
   /** One payment per set of terms at a time, in all tabs. While its outcome is open, the same payment is not sent again. */
   const once = (by, agent, p, fn, run = id()) => (journal ? journal.once(`${by}:${agent}:${p.symbol}:${p.amount}:${p.to}`, fn, run, { agent, ...base(p), by }) : fn(() => {}));
-  const lost = (e, hash) => { if (e?.code === 'ALREADY_SENT') throw e; return { outcome: 'unknown', hash, why: 'It was sent, but the connection failed before Stellar answered.' }; };
+  const lost = (e, hash) => { if (/^send failed/.test(e?.message ?? '')) return { outcome: 'not-sent', hash: null, why: 'The network did not accept the transaction.' }; return { outcome: 'unknown', hash, why: 'It was sent, but the connection failed before Stellar answered.' }; };
   async function sendPrepared(x, note) { if (x.refused) return x.refused; note({ hash: x.hash }); try { return await x.send(); } catch (e) { return lost(e, x.hash); } }
   async function pay(agent, p) {
     const before = await snapshot();

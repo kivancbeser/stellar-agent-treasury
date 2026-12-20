@@ -151,7 +151,7 @@ async function run(btn, title, fn) {
     d ??= { outcome: 'error', why: /failed to fetch|load failed|networkerror/i.test(m) || !navigator.onLine ? 'Stellar testnet, Friendbot or the shop could not be reached. Try again in a minute.' : m };
   }
   busy = false; since = 0; clearInterval(clock); btn?.classList.remove('busy'); buttons.forEach((b) => { b.disabled = false; }); progress('');
-  const request = draft?.request; draft = null; data.open = null; if (d) d = log({ title: d.outcome === 'error' ? `Not done: ${title}` : title, ...d });
+  const request = draft?.request; if (d && isOpen(d) && draft?.jkey) d.jkey = draft.jkey; draft = null; data.open = null; if (d) d = log({ title: d.outcome === 'error' ? `Not done: ${title}` : title, ...d });
   // Before anything else can be pressed: a request whose payment is open cannot be approved again.
   if (request && isOpen(d)) { const x = data.inbox.find((i) => i.id === request); if (x) x.sent = d.id; store(); }
   if (agents.length) render(); await refresh().catch(() => {});
@@ -164,15 +164,16 @@ const need = (a) => { if (!a) throw new Error('No active agent is left in this t
 let last = null; // last refused payment that a human could approve
 async function pay(a, to, amount, source) {
   draft = { title: `${a.name}: ${amount} XLM to ${who(to)}`, agent: a.name, by: 'agent', amount, symbol: 'XLM', to, ruleId: a.ruleId };
-  const r = slim(await session.agentPay(a.ruleId, { to, amount })); data.open = null;
+  const r = await agentOnce(`pay:${a.ruleId}:XLM:${amount}:${to}`, async (note) => {
+    const p = await session.prepareAgentPay(a.ruleId, { to, amount }); if (p.refused) return slim(p.refused); note({ hash: p.hash });
+    try { return slim(await p.send()); } catch (e) { e.maybeSent = !!sent.hash; throw e; }
+  }); data.open = null;
   const adv = r.outcome === 'refused' ? agentRefusalAdvice(r.name) : null;
   last = adv?.human ? { ruleId: a.ruleId, to, amount, reason: `${r.name}: ${adv.text}`, source } : null;
   return { ...r, agent: a.name, by: 'agent', amount, symbol: 'XLM', to, why: adv?.text ?? r.why ?? (r.outcome === 'confirmed' ? `${a.name} paid ${amount} XLM to ${who(to)} with its own key.` : undefined) };
 }
 function ask(p) { const r = session.requestApproval(p); data.inbox.unshift({ ...r }); store(); render(); $('pg-sec-inbox').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return r; }
 
-/** The same agent payment is still open: ask first. */
-const again = (title) => !data.log.some((x) => isOpen(x) && x.by === 'agent' && x.title === title) || confirm('The same payment was sent before and its outcome is not known yet. Sending it again could pay twice. Send anyway?');
 const twin = (r) => data.inbox.find((x) => x.id !== r.id && x.sent && x.to === r.to && x.units === r.units && x.token === r.token);
 const known = (but) => data.log.filter((x) => ['confirmed', 'paid', 'failed-on-chain'].includes(x.outcome) && x.hash && x.id !== but).map((x) => x.hash);
 const PROGRESS = { request: 'Asking the shop for its price', 402: 'Price received. Preparing the signature', signed: 'Signed. The shop is settling the payment', settled: 'The shop named a transaction. Checking it on the ledger', receipt: 'Checked on the ledger' };
@@ -180,9 +181,16 @@ const PROGRESS = { request: 'Asking the shop for its price', 402: 'Price receive
 const shopFor = (url, o) => purchase(session, url, { ...o, known: known(), onStep: (k, t, f) => {
   progress(PROGRESS[k] ?? ''); o.onStep?.(k, t);
   if (k === '402' && draft) Object.assign(draft, { amount: f.amount, symbol: f.symbol, to: f.requirement.payTo, x402: { asset: f.requirement.asset, payTo: f.requirement.payTo, amount: String(f.requirement.amount) } });
+  if (k === 'signed') o.note?.({ x402: { ...draft?.x402, ...(f?.expiresLedger > 0 ? { fromLedger: f.fromLedger, expiresLedger: f.expiresLedger } : {}) } });
+  if (k === 'signed' && f?.expiresLedger > 0 && draft?.x402) Object.assign(draft.x402, { fromLedger: f.fromLedger, expiresLedger: f.expiresLedger });
   if (k === 'signed') handedOver({ outcome: 'unverified-receipt', hash: null }); if (k === 'settled' && /^[0-9a-f]{64}$/.test(t ?? '')) handedOver({ hash: t });
 } });
 
+/** The same agent payment runs in one tab at a time, and not again while its outcome is open. `jkey` links the log entry to it. */
+async function agentOnce(key, fn) {
+  if (draft) draft.jkey = key;
+  return journal().once(key, async (note) => { try { return await fn(note); } catch (e) { if (sent.hash || data.open) e.maybeSent = true; throw e; } }, newId());
+}
 /** One approval request pays once, also when this tab was duplicated, reloaded or clicked twice. Shared by all tabs of this browser. */
 const journal = () => createJournal({ scope: session.account });
 const onceFor = (r, fn) => approveOnce(journal(), r, fn, () => sent.hash);
@@ -235,7 +243,7 @@ const feeOf = async (h) => Number((await session.client.server.getTransaction(h)
 async function settle(id, b) {
   const d = data.log.find((x) => x.id === id), mine = data.inbox.find((x) => x.sent === id); if (!d || !isOpen(d)) return; b.disabled = true; b.textContent = 'Checking…';
   try {
-    const r = await checkOutcome(session, d, { known: known(id) }); d.outcome = r.outcome; d.why = r.why; if (mine && !r.open) journal().put(`owner:${mine.id}`, { state: r.outcome, hash: d.hash ?? null, run: mine.id });
+    const r = await checkOutcome(session, d, { known: known(id) }); d.outcome = r.outcome; d.why = r.why; if (r.hash) d.hash = r.hash; if (!r.open && d.jkey) await journal().settle(d.jkey, () => ({ state: r.outcome, hash: d.hash ?? null })); if (mine && !r.open) journal().put(`owner:${mine.id}`, { state: r.outcome, hash: d.hash ?? null, run: mine.id });
     if (mine && r.outcome === 'confirmed') data.inbox = data.inbox.filter((x) => x !== mine); else if (mine && !r.open) delete mine.sent;
   } catch { progress('The ledger could not be read. The outcome is still open.'); setTimeout(() => { if (!busy) progress(''); }, 6000); }
   if (b.isConnected) { b.disabled = false; b.textContent = isOpen(d) ? 'Check the outcome' : 'Checked. See the decision center'; }
@@ -313,7 +321,7 @@ document.addEventListener('click', async (ev) => {
 });
 $('pg-pay').addEventListener('submit', (ev) => {
   ev.preventDefault(); const rid = Number($('pg-pay-agent').value), to = $('pg-pay-to').value, amount = $('pg-pay-amt').value;
-  const title = `${session.agent(rid).name}: ${amount} XLM to ${who(to)}`; if (!again(title)) return;
+  const title = `${session.agent(rid).name}: ${amount} XLM to ${who(to)}`;
   run(ev.submitter, title, () => pay(agents.find((a) => a.ruleId === rid), to, amount)).then((r) => { if (r) $('pg-pay-res').innerHTML = decisionHtml(r) + (last ? ' <button class="secondary xs" data-ask="1">Ask the owner to approve</button>' : ''); });
 });
 
@@ -358,11 +366,11 @@ function showGoods(p) {
 }
 async function buy(item, b, quiet = false) {
   const rid = quiet ? need(payer(SHOP)).ruleId : Number($('pg-shop-agent').value), a = session.agent(rid), steps = $('pg-x402'); steps.innerHTML = ''; $('pg-goods').innerHTML = '';
-  const title = `x402: ${a.name} buys "${item}"`; if (!quiet && !again(title)) return;
+  const title = `x402: ${a.name} buys "${item}"`;
   const T = { request: 'GET', 402: 'HTTP 402', signed: 'Signed', refused: 'Contract refused', settled: 'Settled', receipt: 'Receipt', declined: 'Declined' };
   const r = await run(b, title, async () => {
     draft = { title, agent: a.name, by: 'agent', ruleId: rid };
-    const p = await shopFor(shopUrl(item), { by: rid, onStep: (k, t) => { steps.insertAdjacentHTML('beforeend', `<li><b>${T[k] ?? esc(k)}</b> <span class="fine">${esc(t)}</span></li>`); } });
+    const p = await agentOnce(`buy:${rid}:${item}`, (note) => shopFor(shopUrl(item), { by: rid, note, onStep: (k, t) => { steps.insertAdjacentHTML('beforeend', `<li><b>${T[k] ?? esc(k)}</b> <span class="fine">${esc(t)}</span></li>`); } }));
     const facts = { agent: a.name, by: 'agent', amount: p.offer.amount, symbol: p.offer.symbol, to: p.offer.requirement.payTo };
     if (p.outcome === 'paid') { showGoods(p); last = null; return { ...facts, ...slim(p), why: `x402: ${p.check.why}` }; }
     const adv = p.outcome === 'refused' ? agentRefusalAdvice(p.name) : null;

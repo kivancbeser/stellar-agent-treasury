@@ -3,7 +3,7 @@
 // the entry stays `started`, and the same payment is not sent again until someone has looked at the ledger.
 // This is a browser guard: another browser or a cleared storage does not know it. The contract's limits hold either way.
 const KEY = 'hpq-payments-v1', MAX = 200, SETTLED = ['confirmed', 'paid', 'refused', 'rejected', 'failed-on-chain', 'lapsed', 'not-sent'];
-export class AlreadySent extends Error { constructor(entry) { super(entry.state === 'started' ? 'This payment was already started, in another tab or before a reload. Its outcome is not known, so it is not sent again.' : 'This payment was already made.'); this.code = 'ALREADY_SENT'; this.entry = entry; } }
+export class AlreadySent extends Error { constructor(entry) { super(['confirmed', 'paid'].includes(entry.state) ? 'This payment was already made.' : 'This payment was already started, in another tab or before a reload. Its outcome is not known, so it is not sent again.'); this.code = 'ALREADY_SENT'; this.entry = entry; } }
 
 export function createJournal({ scope, storage = localStorage, locks = globalThis.navigator?.locks, now = () => Date.now() }) {
   const read = () => { try { return JSON.parse(storage.getItem(KEY)) ?? {}; } catch { return {}; } };

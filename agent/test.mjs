@@ -12,7 +12,7 @@ import { remoteTurn, runTask } from '../web/agent/runner.js';
 import { createSimulation } from '../web/agent/simulation.js';
 
 const FAKE = 'local-test-value', seen = []; let script = [];
-const server = createServer(async (q, r) => { let t = ''; for await (const c of q) t += c; seen.push({ url: q.url, headers: q.headers, body: JSON.parse(t), raw: t }); const a = script.shift() ?? { status: 500 }; if (a.hang) return; r.writeHead(a.status ?? 200, { 'content-type': 'application/json' }); r.end(JSON.stringify(a.body ?? { type: 'error', error: { type: 'api_error', message: 'quotes the request: secret task' } })); });
+const server = createServer(async (q, r) => { let t = ''; for await (const c of q) t += c; seen.push({ url: q.url, method: q.method, headers: q.headers, body: t ? JSON.parse(t) : null, raw: t }); const a = script.shift() ?? { status: 500 }; if (a.hang) return; r.writeHead(a.status ?? 200, { 'content-type': 'application/json' }); r.end(JSON.stringify(a.body ?? { type: 'error', error: { type: 'api_error', message: 'quotes the request: secret task' } })); });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok)); after(() => { server.closeAllConnections(); server.close(); });
 const usage = (o = {}) => ({ input_tokens: 1000, output_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, ...o });
 const says = (content, stop_reason = 'tool_use', model = 'claude-haiku-5-5', u = usage()) => ({ body: { id: 'msg_1', type: 'message', role: 'assistant', model, content, stop_reason, stop_sequence: null, usage: u } });
@@ -29,6 +29,11 @@ test('the SDK sends what the docs describe: no retry, tools and effort, and a fa
   seen.length = 0; script = [{ status: 529 }]; await assert.rejects(ask(provider()), (e) => e.code === 'busy' && !/secret task/.test(e.message)); assert.equal(seen.length, 1, 'a failed call is not repeated');
   for (const [status, code] of [[401, 'credential'], [403, 'credential'], [404, 'model'], [429, 'busy'], [400, 'bad-request'], [500, 'unavailable']]) { script = [{ status }]; await assert.rejects(ask(provider()), (e) => e.code === code); }
   script = [{ hang: true }]; await assert.rejects(ask(provider('claude-haiku-5-5', { timeoutMs: 80 })), (e) => e.code === 'unavailable');
+});
+test('the free check reads the model, sends no message and reports a bad credential by name', async () => {
+  seen.length = 0; script = [{ body: { type: 'model', id: 'claude-haiku-5-5', display_name: 'Claude Haiku 5.5', created_at: '2026-01-01T00:00:00Z' } }, { status: 401 }, { status: 404 }];
+  assert.deepEqual(await provider().check(), { model: 'claude-haiku-5-5', name: 'Claude Haiku 5.5' }); assert.equal(seen[0].method, 'GET'); assert.match(seen[0].url, /^\/v1\/models\/claude-haiku-5-5/);
+  await assert.rejects(provider().check(), (e) => e.code === 'credential'); await assert.rejects(provider().check(), (e) => e.code === 'model'); assert.ok(seen.every((x) => !/messages/.test(x.url)));
 });
 test('cost uses the model that answered, and the higher price of long prompts', () => {
   assert.equal(costOf(usage(), 'claude-haiku-5-5'), (1000 * 0.1 + 100 * 0.5) / 1e6); assert.equal(costOf(usage({ input_tokens: 200_000 }), 'claude-haiku-5-5'), 5 * (200_000 * 0.1 + 100 * 0.5) / 1e6);

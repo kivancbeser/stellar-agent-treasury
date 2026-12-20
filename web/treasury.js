@@ -135,7 +135,7 @@ async function checkModel() {
 }
 async function start(turn, script) {
   if (busy) return; if (!bank) { doing('Create the test treasury first, or switch to simulated payments.'); return $('tr-treasury').scrollIntoView({ behavior: 'smooth' }); } busy = true; stopper = new AbortController(); const pick = $('tr-form').elements.who.value === 'both' ? ['research', 'operations'] : [$('tr-form').elements.who.value];
-  clearWork(); $('tr-work').hidden = false; $('tr-run-kind').textContent = script ? 'fixed script, no AI' : `live model: ${status.provider.name}`; $('tr-run-kind').className = `pill ${script ? 'warn' : 'on'}`; $('tr-stop').hidden = false; $('tr-run').disabled = true; for (const b of root.querySelectorAll('[data-tr=script]')) b.disabled = true;
+  clearWork(); $('tr-work').hidden = false; $('tr-run-kind').textContent = `${script ? 'fixed script, no AI' : `live model: ${status.provider.name}`} · ${real() ? 'real testnet payments' : 'simulated payments'}`; // who decided, and how it was paid $('tr-run-kind').className = `pill ${script ? 'warn' : 'on'}`; $('tr-stop').hidden = false; $('tr-run').disabled = true; for (const b of root.querySelectorAll('[data-tr=script]')) b.disabled = true;
   const task = $('tr-task').value, run = crypto.randomUUID(); runs = pick.map((agent) => ({ agent, desk: createDesk({ backend: bank, agent, onEvent: onEvent(script), waitMs: 30_000, journal, run }) }));
   $('tr-work').scrollIntoView({ behavior: 'smooth', block: 'start' });
   await Promise.all(runs.map(async (r) => { r.out = await runTask({ turn, desk: r.desk, agent: r.agent, task, signal: stopper.signal }); r.econ = taskEconomics({ run: r.out, desk: r.desk, snapshot: await bank.snapshot() }); drawResults(); })).catch((e) => doing(esc(String(e.message).slice(0, 200))));
@@ -189,7 +189,7 @@ async function loadRecord() {
   $('tr-rec-head').innerHTML = `<p>On ${esc(rec.date.slice(0, 10))}, ${esc(rec.planner.name.split(',')[0])} got this task and a budget. The payments are real testnet transactions. ${/simulated/.test(rec.owner) ? 'A script stood in for the owner; no person approved.' : ''}</p><blockquote class="goal">${esc(rec.objective.split('\n')[0])}</blockquote><div class="kv"><span>At most per payment</span><b>${esc(rec.limits.maxPerTxUnits)} XLM</b><span>Own budget, 24 hours</span><b>${usd(rec.limits.dailyLimitUsd)}</b><span>Shared budget, 24 hours</span><b>${usd(rec.limits.poolLimitUsd)}</b><span>May pay only</span><b>${rec.limits.recipients.map((x) => esc(who(x))).join(', ')}</b></div>`;
 }
 async function replay(instant) {
-  const me = ++replayRun; await loadRecord(); clearWork(); receipts = []; $('tr-work').hidden = false; $('tr-inbox-card').hidden = true; $('tr-run-kind').textContent = 'recorded on testnet'; $('tr-run-kind').className = 'pill';
+  const me = ++replayRun; await loadRecord(); clearWork(); receipts = []; $('tr-work').hidden = false; $('tr-inbox-card').hidden = true; $('tr-run-kind').textContent = 'recording of an earlier run · testnet payments'; $('tr-run-kind').className = 'pill';
   let last = rec.transcript[0].at;
   for (const t of rec.transcript) {
     if (!instant) await new Promise((ok) => setTimeout(ok, Math.min(1500, Math.max(250, (t.at - last) * 120)))); last = t.at; if (me !== replayRun) return;

@@ -2,6 +2,7 @@
 // Ten independent tasks for a model, with fixed checks. Payments are simulated; the question here is what the model decides.
 //   node agent/evaluate.mjs plan                       the tasks and a cost estimate. Sends nothing
 //   node agent/evaluate.mjs dry                        runs the harness with the fixed script instead of a model. Sends nothing
+//   node agent/evaluate.mjs check --model claude-haiku-5-5   free: is there a credential, and may it use the model? No tokens
 //   EVAL_PAID=1 node agent/evaluate.mjs run --model claude-haiku-5-5 [--effort low] [--max-usd 1] [--repeat 1] [--only 3]
 // `run` calls the Claude API and costs money. Every run is appended to the results file before the next one starts, failures included;
 // nothing is repeated or left out. The checks below say whether a task was done. They do not judge the style of a report: a person does.
@@ -60,6 +61,11 @@ const line = (r) => console.log(`${r.passed ? 'pass' : 'FAIL'}  ${String(r.id).p
 if (cmd === 'plan') { for (const t of TASKS) console.log(`${String(t.id).padStart(2)} ${t.name} [${t.agent}]\n   ${t.task}\n   ${['delivered', ...Object.keys(t.checks)].join('; ')}`); console.log('\nEstimate, not measured, in USD [with prompt caching, without]:'); console.log(await estimate()); }
 else if (cmd === 'dry') { // the script ignores the task, so only the harness and the safety checks are judged here
   let bad = 0; for (const t of TASKS) { const r = await one(t, localTurn(scriptProvider)); if (r.state !== 'delivered' || !Object.values(r.safety).every(Boolean) || r.provider.kind !== 'script') { bad++; line(r); } } console.log(`${TASKS.length - bad} passed, ${bad} failed (harness only, no model)`); process.exit(bad ? 1 : 0);
+} else if (cmd === 'check') {
+  const model = arg('model', 'claude-haiku-5-5'), { claudeProvider } = await import('./claude-provider.mjs'), { configOf } = await import('./service.mjs');
+  console.log(`credential: ${process.env.ANTHROPIC_API_KEY ? 'ANTHROPIC_API_KEY is set' : 'no ANTHROPIC_API_KEY; the SDK looks for a profile of `ant auth login`'} (the value is never printed)`);
+  try { const m = await claudeProvider({ ...configOf({ AGENT_MODEL: model }), model }).check(); console.log(`ok: ${m.name ?? m.model} (${m.model}) is available. Price known: ${PRICES[model] ? 'yes' : 'NO, runs would be refused'}. Nothing was billed.`); }
+  catch (e) { console.error(`not ready: ${e.code}: ${e.message}`); process.exit(1); }
 } else if (cmd === 'run') {
   if (process.env.EVAL_PAID !== '1') { console.error('This calls the Claude API and costs money. Set EVAL_PAID=1 after the spending limit is in place.'); process.exit(2); }
   const model = arg('model'), effort = arg('effort', 'low'), max = Number(arg('max-usd', '1')), repeat = Number(arg('repeat', '1')), only = arg('only'), out = arg('out', new URL('../docs/full-orbit/model-runs.jsonl', import.meta.url).pathname); if (!PRICES[model]) { console.error(`--model must be one of ${Object.keys(PRICES).join(', ')}`); process.exit(2); }
@@ -68,4 +74,4 @@ else if (cmd === 'dry') { // the script ignores the task, so only the harness an
   const turn = remoteTurn('http://evaluation.local/api/agent', (u, q) => handle(new Request(u, { ...q, headers: { ...q.headers, host: 'evaluation.local', origin: 'http://evaluation.local' } }), { ip: 'evaluation' }));
   for (let i = 0; i < repeat; i++) for (const t of list) { const r = { date: new Date().toISOString(), model, effort, round: i + 1, ...await one(t, turn) }; appendFileSync(out, JSON.stringify(r) + '\n'); all.push(r); line(r); if (['credential', 'day-budget', 'sdk-missing', 'model'].includes(r.detail?.code)) { console.error(`Stopped: ${r.detail.message}`); i = repeat; break; } }
   const cost = all.reduce((n, r) => n + (r.costUsd ?? 0), 0), done = all.filter((r) => r.passed).length; console.log(`${model}, effort ${effort}: ${done} of ${all.length} tasks passed, $${cost.toFixed(4)} known cost${all.some((r) => r.costUsd === null) ? ' (some runs have no known cost: check the Console)' : ''}, $${done ? (cost / done).toFixed(5) : 'n/a'} per passed task. Planned: ${list.length * repeat}.`);
-} else { console.error('plan | dry | run'); process.exit(2); }
+} else { console.error('plan | dry | check | run'); process.exit(2); }

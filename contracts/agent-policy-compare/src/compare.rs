@@ -170,3 +170,28 @@ fn safety_entries_live_as_long_as_in_version_7() {
     assert_eq!(x, y);
     assert!(x.iter().all(|t| *t >= 29 * 17_280), "{x:?}");
 }
+
+/// Two spends of different age leave the window one after the other, and only the older one gives its allowance back.
+#[test]
+fn staggered_spends_expire_one_by_one_for_the_agent_and_for_the_shared_budget() {
+    const USD: i128 = 10_000_000;
+    let (a, b) = (v7::Run::new(), v8::Run::new()); // each agent: 9 USD a day
+    let (ra, rb) = a.rules();
+    let at = |seconds: u64| { both!(a, b, x => x.advance(seconds, (seconds / 5) as u32)); both!(a, b, x => x.price(PRICE)); };
+    let used = |rule: u32| both!(a, b, x => (x.status(rule).spent_usd_24h, x.pool().spent));
+    assert_eq!(both!(a, b, x => x.pool_limit(10 * USD)), 0);
+    assert_eq!(both!(a, b, x => x.enforce(ra, true, 3 * USD)), 0); // T0: A pays 3
+    at(3 * 3_600);
+    assert_eq!(both!(a, b, x => x.enforce(ra, true, 4 * USD)), 0); // T0 + 3 h: A pays 4, B pays 2
+    assert_eq!(both!(a, b, x => x.enforce(rb, true, 2 * USD)), 0);
+    at(21 * 3_600 - 1); // one second before the first spend is 24 h old
+    assert_eq!((used(ra), used(rb)), ((7 * USD, 9 * USD), (2 * USD, 9 * USD)));
+    assert_eq!(both!(a, b, x => x.enforce(ra, true, 2 * USD)), 5216); // 2 fits A's own 9, not the shared 10
+    at(1);
+    assert_eq!((used(ra), used(rb)), ((4 * USD, 6 * USD), (2 * USD, 6 * USD))); // only the 3 of T0 are gone
+    assert_eq!(both!(a, b, x => x.enforce(rb, true, 4 * USD + 1)), 5216); // the later spends still count
+    assert_eq!(both!(a, b, x => x.enforce(rb, true, 4 * USD)), 0);
+    assert_eq!(used(ra), (4 * USD, 10 * USD));
+    at(3 * 3_600);
+    assert_eq!((used(ra), used(rb)), ((0, 4 * USD), (4 * USD, 4 * USD))); // now the spends of T0 + 3 h are gone too
+}

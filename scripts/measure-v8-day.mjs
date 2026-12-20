@@ -6,6 +6,8 @@
 //   E2E_TESTNET_WRITE=1 node scripts/measure-v8-day.mjs start     fresh accounts: fill the shared budget and record refusals
 //   node scripts/measure-v8-day.mjs status                        read-only: budgets, records, time left
 //   E2E_TESTNET_WRITE=1 node scripts/measure-v8-day.mjs mid       8 to 23 h after start: one payment per account, still refused above the budget
+//   node scripts/measure-v8-day.mjs observe                       read-only: start it up to 10 minutes before the first payments turn 24 h old.
+//                                                                 It watches the payments, made seconds apart, leave the window one by one
 //   E2E_TESTNET_WRITE=1 node scripts/measure-v8-day.mjs finish    after 24 h 5 min: old spending left the window, newer spending did not
 //
 // Throwaway accounts, Friendbot funds. Their keys are needed on the next day, so the state file is written outside the
@@ -50,13 +52,13 @@ export function due(state, now) {
 const load = () => (existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : null);
 const save = (s) => { mkdirSync(DIR, { recursive: true, mode: 0o700 }); writeFileSync(STATE, JSON.stringify(s, null, 2), { mode: 0o600 }); chmodSync(STATE, 0o600); };
 /** The public record: the session state holds keys, so only named fields are copied. */
-export const publicRecord = (s) => ({ network: 'Stellar testnet', source: s.source, started: s.started, mid: s.mid ?? null, finish: s.finish ?? null, design: DESIGN, contracts: VERSIONS, unit: 'stroops charged, read back from the ledger',
+export const publicRecord = (s) => ({ network: 'Stellar testnet', source: s.source, started: s.started, mid: s.mid ?? null, finish: s.finish ?? null, observed: s.observed ?? null, design: DESIGN, contracts: VERSIONS, unit: 'stroops charged, read back from the ledger',
   accounts: s.accounts.map((a) => ({ version: a.version, account: a.session.account, steps: a.steps, checks: a.checks, error: a.error ?? null })) });
 const write = (s) => { save(s); mkdirSync(new URL('.', OUT), { recursive: true }); writeFileSync(OUT, JSON.stringify(publicRecord(s), null, 2) + '\n'); };
 const now = () => Math.floor(Date.now() / 1000);
 
 async function charged(server, hash) { const r = await server.getTransaction(hash); return { fee: Number(r.resultXdr.feeCharged()), at: Number(r.createdAt) }; }
-function tools(a, s) {
+export function tools(a, s) {
   const step = async (phase, name, r) => { if (!r.hash || (r.outcome && r.outcome !== 'confirmed')) throw new Error(`${a.version} ${name}: ${r.outcome} ${r.name ?? r.message ?? ''}`); const c = await charged(s.client.server, r.hash); a.steps.push({ phase, name, hash: r.hash, ...c }); a.session = s.toJSON(); console.log(a.version, phase, name.padEnd(28), c.fee); return c; };
   const check = (phase, name, ok, detail) => { a.checks.push({ phase, name, ok: !!ok, detail, at: new Date().toISOString() }); console.log(ok ? 'ok  ' : 'FAIL', a.version, name, detail ?? ''); };
   const refused = async (phase, ruleId, want, name) => { const r = await s.agentPay(ruleId, { to: SHOP, amount: DESIGN.pay }); if (r.outcome === 'confirmed') await step(phase, `UNEXPECTED payment: ${name}`, r); check(phase, name, r.outcome === 'refused' && r.name === want, r.name ?? r.outcome); };
@@ -82,6 +84,20 @@ async function start() {
     } catch (e) { a.error = `start: ${String(e.message).slice(0, 240)}`; console.error(a.version, a.error); }
     write(st);
   }
+}
+/** Read-only. The four payments of one account are seconds apart, so their allowance must come back in steps, not at once. */
+export function steps(samples) { const out = []; for (const x of samples) if (!out.length || out.at(-1).pool !== x.pool || out.at(-1).own !== x.own) out.push(x); return out; }
+async function observe() {
+  const st = load(); if (!st) throw new Error('Nothing started.');
+  const paid = (a) => a.steps.filter((x) => x.phase === 'start' && /payment/.test(x.name)).map((x) => x.at), list = st.accounts.filter((a) => !a.error), from = Math.min(...list.flatMap(paid)) + DAY, to = Math.max(...list.flatMap(paid)) + DAY + 30;
+  if (now() < from - 600 || now() > to) throw new Error(`Run this between ${new Date((from - 600) * 1000).toISOString()} and ${new Date(from * 1000).toISOString()}.`);
+  const seen = new Map(list.map((a) => [a, []])); console.log(`watching until ${new Date(to * 1000).toISOString()}, nothing is sent`);
+  while (now() < to) {
+    await Promise.all(list.filter((a) => now() > Math.min(...paid(a)) + DAY - 20 && now() < Math.max(...paid(a)) + DAY + 25).map(async (a) => { try { const x = await new AgentSession({ state: a.session }).readAgent(a.ids[0]); seen.get(a).push({ at: new Date().toISOString(), pool: Number(x.pool.spentUsd24h), own: Number(x.agent.spentUsd24h) }); } catch (e) { console.error(a.version, String(e.message).slice(0, 80)); } }));
+    await new Promise((ok) => setTimeout(ok, 1500));
+  }
+  st.observed = list.map((a) => ({ version: a.version, account: a.session.account, paidAt: paid(a).map((t) => new Date(t * 1000).toISOString()), samples: seen.get(a).length, steps: steps(seen.get(a)) })); write(st);
+  for (const o of st.observed) console.log(o.version, o.samples, 'reads', o.steps.map((x) => `$${x.pool}/$${x.own}`).join(' -> '));
 }
 async function phase(name) {
   const st = load(); if (!st) throw new Error('Nothing started.');
@@ -115,7 +131,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   else if (cmd === 'status') {
     const st = load(); console.log(JSON.stringify(due(st, now())));
     for (const a of st?.accounts ?? []) { const c = createClient({ readSource: SHOP }), s = new AgentSession({ client: c, state: a.session }); console.log(a.version, a.session.account, a.error ?? JSON.stringify(a.ids ? await s.readAgent(a.ids[0]).then((x) => x.pool) : null)); }
-  } else if (!['start', 'mid', 'finish'].includes(cmd)) { console.error('plan | start | status | mid | finish'); process.exit(2); }
+  } else if (cmd === 'observe') await observe();
+  else if (!['start', 'mid', 'finish'].includes(cmd)) { console.error('plan | start | status | mid | observe | finish'); process.exit(2); }
   else if (process.env.E2E_TESTNET_WRITE !== '1') { console.error('This sends testnet transactions. Set E2E_TESTNET_WRITE=1.'); process.exit(2); }
   else await (cmd === 'start' ? start() : phase(cmd));
 }

@@ -58,3 +58,11 @@ test('the 24 hour measurement refuses to run early, and its record holds no keys
   assert.ok(plan().transactions > 0 && plan().estimatedFeeXlm.total > 0);
   const rec = JSON.stringify(publicRecord({ source: {}, started: 'x', accounts: [{ version: 'v8', session: state({ agents: [{ secret: 'AGENT-SECRET' }] }), steps: [], checks: [] }] })); for (const k of ['11'.repeat(32), '22'.repeat(32), 'SAAAA', 'AGENT-SECRET']) assert.ok(!rec.includes(k), k);
 });
+
+test('payments seconds apart leave the window in steps, and the staggered scenario only finishes while the later payment still counts', async () => {
+  const { steps } = await import('./measure-v8-day.mjs'), { PLAN, dueStagger } = await import('./measure-stagger.mjs'), H = 3600;
+  assert.deepEqual(steps([{ pool: 4, own: 2 }, { pool: 4, own: 2 }, { pool: 3, own: 1 }, { pool: 2, own: 0 }]).map((x) => x.pool), [4, 3, 2]);
+  assert.equal(PLAN.start.concat(PLAN.second, PLAN.finish).filter((x) => !/not sent|read/.test(x)).length * PLAN.accounts, PLAN.transactions);
+  assert.equal(dueStagger(null, 0).next, 'start'); assert.equal(dueStagger({ t0: 0 }, H).ready, false); assert.equal(dueStagger({ t0: 0 }, 3 * H).ready, true);
+  const st = { t0: 0, second: 'x', t1: 3 * H }; assert.equal(dueStagger(st, 24 * H).ready, false); assert.equal(dueStagger(st, 25 * H).ready, true); assert.equal(dueStagger(st, 27 * H).ready, false);
+});

@@ -10,6 +10,7 @@ import { remoteTurn, runTask } from '../web/agent/runner.js';
 import { localTurn, scriptProvider } from '../web/agent/script-provider.js';
 import { taskEconomics } from '../web/agent/economics.js';
 import { AlreadySent, createJournal } from '../web/agent/journal.js';
+import { approveOnce } from '../web/reconcile.js';
 import { createTestnetBackend } from '../web/agent/testnet-backend.js';
 import { configOf, createService } from '../agent/service.mjs';
 import { claudeProvider } from '../agent/claude-provider.mjs';
@@ -138,6 +139,15 @@ test('the journal stops the same payment in another tab, after a reload and afte
   await later.once('buy:y', async () => ({ outcome: 'paid' }), 'r1'); await later.once('buy:y', async () => ({ outcome: 'refused' }), 'r2'); await later.once('buy:y', async () => ({ outcome: 'paid' }), 'r2');
   await assert.rejects(() => later.once('buy:z', async () => { throw Object.assign(new Error('lost'), { maybeSent: true }); }), /lost/); assert.equal(later.entry('buy:z').state, 'started'); await assert.rejects(() => later.once('buy:w', async () => { throw new Error('offline'); })); assert.equal(later.entry('buy:w').state, 'not-sent');
   assert.equal(createJournal({ scope: 'COTHER', storage, locks }).entry('buy:x'), null);
+});
+
+test('an owner approval whose confirmation is late stays blocked in every tab, a real failure does not', async () => {
+  const storage = store(), locks = lockFake(), tab = () => createJournal({ scope: 'CACC', storage, locks }), r = (id) => ({ id }), never = async () => assert.fail('sent a second time');
+  const late = await approveOnce(tab(), r('a'), async () => ({ outcome: 'failed-on-chain', hash: 'c'.repeat(64), message: 'timeout waiting for cc' })); assert.equal(late.outcome, 'unknown'); await assert.rejects(() => approveOnce(tab(), r('a'), never), AlreadySent);
+  await assert.rejects(() => approveOnce(tab(), r('b'), async () => { throw Object.assign(new Error('timeout waiting for dd'), { hash: 'd' }); })); await assert.rejects(() => approveOnce(tab(), r('b'), never), AlreadySent);
+  await assert.rejects(() => approveOnce(tab(), r('c'), async () => { throw new Error('Failed to fetch'); }, () => 'e')); await assert.rejects(() => approveOnce(tab(), r('c'), never), AlreadySent);
+  for (const first of [async () => ({ outcome: 'failed-on-chain', hash: 'f', message: 'tx failed' }), async () => { throw Object.assign(new Error('tx failed'), { hash: 'f' }); }, async () => { throw new Error('passkey cancelled'); }]) {
+    const id = String(Math.random()); await approveOnce(tab(), r(id), first).catch(() => {}); assert.equal((await approveOnce(tab(), r(id), async () => ({ outcome: 'confirmed' }))).outcome, 'confirmed'); }
 });
 
 // ------------------------------------------------------------------ testnet adapter, with a stand-in session

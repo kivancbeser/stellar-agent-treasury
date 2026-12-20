@@ -4,7 +4,7 @@
 import { AgentSession, AGENT_TESTNET, SESSION_TESTNET, readPaymentRequired, agentRefusalAdvice, agentCapacity, AGENT_LIMITS } from '../sdk/src/index.js';
 import { createPasskey, passkeySigner } from './lib.js';
 import { activityReport, authorizedBy, fundsMoved, kindOf, receiptOf, totals } from './activity.js';
-import { canCheck, checkOutcome, isOpen, purchase, settleUnknown, watchSubmissions } from './reconcile.js';
+import { approveOnce, canCheck, checkOutcome, isOpen, purchase, settleUnknown, watchSubmissions } from './reconcile.js';
 import { openReceipt } from './receipt.js';
 import { createJournal } from './agent/journal.js';
 
@@ -185,7 +185,7 @@ const shopFor = (url, o) => purchase(session, url, { ...o, known: known(), onSte
 
 /** One approval request pays once, also when this tab was duplicated, reloaded or clicked twice. Shared by all tabs of this browser. */
 const journal = () => createJournal({ scope: session.account });
-const onceFor = (r, fn) => journal().once(`owner:${r.id}`, async () => { try { return await fn(); } catch (e) { if (e?.hash || sent.hash) e.maybeSent = true; throw e; } }, r.id);
+const onceFor = (r, fn) => approveOnce(journal(), r, fn, () => sent.hash);
 /** The owner signs one exact request with both keys. A request that was already signed once is not offered again while its outcome is open. */
 async function approve(r, b) {
   if (r.sent) return;

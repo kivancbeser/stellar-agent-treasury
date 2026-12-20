@@ -9,6 +9,7 @@
 - Tools, desk, runner, cost summary, journal. Claude provider and a fixed script behind one interface. Hosted planner with limits.
 - Agent treasury screen with three modes, the last-dollar scenario, approvals, results and receipts.
 - Owner approvals in the testnet playground are now protected across tabs and reloads.
+- Found in our own review and fixed the same day: an owner payment with a late confirmation was stored as failed, so a second tab could have approved it again. A test now covers it.
 - Starter example and the documents in this folder.
 
 **Not done, and not claimed**

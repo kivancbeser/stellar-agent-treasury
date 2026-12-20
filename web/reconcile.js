@@ -19,6 +19,18 @@ export function settleUnknown(r) {
   if (r.outcome !== 'failed-on-chain' || !/^timeout waiting/.test(r.message ?? '')) return r;
   return { ...r, outcome: 'unknown', why: `It was sent, but Stellar has not confirmed it yet. ${NOT_SENT_AGAIN}` };
 }
+/**
+ * One approval request, at most one payment, for every tab that shares the journal. A confirmation that is only late counts as open,
+ * so no tab may approve it again. `pending()` = hash of a transaction that was sent and not answered yet.
+ */
+export function approveOnce(journal, request, fn, pending = () => null) {
+  return journal.once(`owner:${request.id}`, async () => {
+    try { return settleUnknown(await fn()); } catch (e) {
+      if (e?.hash) { if (settleUnknown({ outcome: 'failed-on-chain', message: e.message }).outcome === 'unknown') e.maybeSent = true; } else if (pending()) e.maybeSent = true;
+      throw e;
+    }
+  }, request.id);
+}
 /** True only when the ledger proves it: the RPC still holds every ledger since the payment, and the transaction's 120 s have passed. */
 export function hasLapsed(tx, loggedAt) {
   const from = Number(tx?.oldestLedgerCloseTime) * 1000, to = Number(tx?.latestLedgerCloseTime) * 1000;

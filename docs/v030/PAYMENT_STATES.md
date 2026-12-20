@@ -26,7 +26,7 @@ A payment counts as paid only when the ledger proves it. The decision center, th
 - Open payments are not counted in the totals and the receipt is titled "Payment record".
 
 ## Limits
-- This is a safeguard in this browser tab, not a guarantee against paying twice. Another tab or program is not covered.
+- This is a safeguard in this browser, not a guarantee against paying twice. Since v0.4.0 owner approvals are also covered across tabs. Agent purchases are covered within one tab. Other devices and programs are not covered.
 - If the connection is lost before the shop names a transaction, the page cannot find it by itself. It links to the account on an explorer.
 - RPC history is short (days). Older payments may have to be looked up on an explorer.
 

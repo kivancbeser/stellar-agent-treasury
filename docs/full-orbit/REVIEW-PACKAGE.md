@@ -1,0 +1,77 @@
+# Review package for an independent reviewer (Codex)
+
+Read-only review of `full-orbit/v0.4.0`, compared with `v0.3.0-alpha.6` (`87e4a94`). Nothing here is pushed or deployed. The exact commit and the state of the working tree are in `.review/STATE.txt`, written when the package was handed over; screenshots are in `.review/screens/` (both kept out of Git).
+
+## What to look at first
+1. **Can a model move money or rules it should not?** `web/agent/tools.js` (tool list and validation), `web/agent/desk.js` (every request), `agent/service.mjs` (hosted planner, signed stateless runs, limits), `agent/claude-provider.mjs`.
+2. **Can one payment happen twice?** `web/agent/journal.js`, `web/agent/testnet-backend.js`, `web/playground.js` (`agentOnce`), `web/reconcile.js`, `sdk/src/x402.js` (`findTransfer`).
+3. **Is every claim on the page backed by what happened?** `web/treasury.js`, `web/agent/challenge.js`, `web/agent/economics.js`. Look for hard-coded winners, codes or results.
+4. **Testnet set-up and keys.** `web/agent/testnet-setup.js`, `sdk/src/testnet-usdc.js`, `sdk/src/agent-session.js` (`prepareAgentPay`, `prepareApproval`).
+5. **Contracts.** Unchanged and not redeployed. New test only: `contracts/agent-policy-compare/src/compare.rs`, `staggered_spends_expire_one_by_one_...`.
+
+## Commands
+Offline, no network, no cost:
+```
+node scripts/verify.mjs --clean          # clean clone, all local suites
+node --test scripts/test-treasury.mjs agent/test.mjs scripts/test-ui.mjs scripts/test-policy-versions.mjs
+node agent/evaluate.mjs plan             # ten model tasks and a cost estimate
+node agent/evaluate.mjs dry              # the evaluation harness with the fixed script
+```
+Browser (Playwright from a sibling checkout), local server `node scripts/serve-local.mjs 5191` after `node scripts/build-site.mjs`:
+```
+node sdk/test/treasury-screens.mjs http://127.0.0.1:5191 <shots>     # simulation, desktop and mobile
+node sdk/test/web-navigation.mjs http://127.0.0.1:5191
+```
+Testnet writes, throwaway accounts, test funds only:
+```
+E2E_TESTNET_WRITE=1 node sdk/test/treasury-live.mjs http://127.0.0.1:5191 <shots> desktop|mobile
+E2E_TESTNET_WRITE=1 node sdk/test/treasury-faults.mjs http://127.0.0.1:5191
+E2E_TESTNET_WRITE=1 DEMO_URL=http://127.0.0.1:5191/ node sdk/test/web-open-payments.mjs
+E2E_TESTNET_WRITE=1 node x402/treasury-testnet.mjs --races 4
+```
+Paid model runs are not part of this review. `agent/evaluate.mjs run` refuses without `EVAL_PAID=1`.
+
+## Evidence on testnet
+| Record | What |
+|---|---|
+| [treasury-testnet.json](treasury-testnet.json) | Full live run: set-up, USDC and XLM payments, refusals #5212 and #5213, owner approval, x402 purchases, suspend, resume, revoke |
+| [races-testnet.json](races-testnet.json) | Four more shared-budget races |
+| [faults-testnet.json](faults-testnet.json) | 14 fault checks: late confirmation, reload, two tabs, lost connection, repeated approval, silent shop, signature never delivered |
+| [measure-v8-day.json](measure-v8-day.json), [measure-stagger.json](measure-stagger.json) | The two measurements, in progress ([schedule](MEASUREMENT-SCHEDULE.md)) |
+| [PROGRESS.md](PROGRESS.md) | Starter example run with links |
+
+### Five shared-budget races
+Each time both final requests were accepted alone by the contracts in a simulation against the same state, then sent together from two fee accounts. The ledger decided.
+
+| # | Ledger | Research Agent | Operations Agent |
+|---|---|---|---|
+| 1 | 6353541 | paid, fee 0.0800693 XLM, [6eba9fd6](https://stellar.expert/explorer/testnet/tx/6eba9fd65303cc51fec129ca84132fb4b966a44ea745a4efbc5e842d2a313bf8) | failed, PoolLimitExceeded #5216, fee 0.0017879 XLM, [4715e839](https://stellar.expert/explorer/testnet/tx/4715e839452685d720dacf0daeff26118d5500a90bcc163d145e4fb6677e16a6) |
+| 2 | 6353557 | failed, PoolLimitExceeded #5216, fee 0.0017961 XLM, [9afd0c9e](https://stellar.expert/explorer/testnet/tx/9afd0c9ea9e430d3c4c0ee5d1949bf35d19cea643ef8844a2a324a05e7f2bda6) | paid, fee 0.0800614 XLM, [bcd884de](https://stellar.expert/explorer/testnet/tx/bcd884de00bd696a8f01edca7b67b454936714f08e513d31ac4cdaa6e0c2d32c) |
+| 3 | 6353572 | failed, PoolLimitExceeded #5216, fee 0.0017961 XLM, [86c1805e](https://stellar.expert/explorer/testnet/tx/86c1805e0e66bb30b03be38c250d19d733ed5324f1a3556a14603aa53009cfef) | paid, fee 0.0800613 XLM, [c5d78ca5](https://stellar.expert/explorer/testnet/tx/c5d78ca56e474623afa7c655754a4d01cf0c39051c2a3d889e6783847755642b) |
+| 4 | 6353586 | paid, fee 0.080069 XLM, [62be657b](https://stellar.expert/explorer/testnet/tx/62be657bfab7d55be2bb8375d3350f7c880b6a663ee6318b1113412352c7f458) | failed, PoolLimitExceeded #5216, fee 0.0017876 XLM, [05f8feae](https://stellar.expert/explorer/testnet/tx/05f8feaec681a33ab5cb6ff593f94eca1c98f7b9618fcca9c58fbe297f28f27c) |
+| 5 | 6353601 | failed, PoolLimitExceeded #5216, fee 0.0017958 XLM, [42faebac](https://stellar.expert/explorer/testnet/tx/42faebac24ebd20378d4580bed7dde3e2751af2ff7f9ceca9347ce593559c79b) | paid, fee 0.080111 XLM, [41ac9e1b](https://stellar.expert/explorer/testnet/tx/41ac9e1b1e2359bac5d1f92335259b9872ab3c26579eb0375f26a0aeb92c132d) |
+
+### Payment reconciliation
+- An open payment is settled from the ledger only: by its transaction hash, or for x402 by searching transfer events for the exact payer, payee, asset and amount within the ledgers in which the signature was valid. One match: paid. None after the signature expired: not paid. Anything else stays open.
+- Faults were forced in the real page while paying on testnet; the treasury balance was compared after each. 14 of 14 passed; the playground's open-payment test 16 of 16.
+
+## Known limits
+- The browser journal covers one browser profile. Another device, a private window, cleared storage, or the agent key used outside this page are not covered. The contract has no purchase id; budgets still cap the damage.
+- In the live treasury the owner signs with throwaway software keys in the tab, not a passkey. The playground keeps the passkey.
+- After one race the shared budget is used for 24 hours; a new test treasury is needed. Set-up takes about 40 seconds.
+- No model has been called from this version. The complete task with real payments was run by a fixed script and is labelled so. The recorded replay is the 19 December model run of alpha.6.
+- Model cost figures are estimates. Hosted-planner counters are per process; the Console spend limit is the hard cap.
+- One AI implementer, no human security review. Not audited.
+
+## Differences from v0.3.0-alpha.6
+78 files changed outside lockfiles, about 5,100 lines added, 72 removed. No contract source changed and nothing was redeployed.
+
+| Area | Change |
+|---|---|
+| SDK | Policy pinned per account, refusal of a second shared budget, v8 knowledge; contract codes, fee and ledger on failed transactions; two-step payments with the hash known before sending; `findTransfer`; testnet USDC helper |
+| Agent | New: tools, desk, runner, journal, simulation, testnet backend and set-up, challenge, cost summary; hosted planner with the Claude SDK 1.23.0 (server only), evaluation of ten tasks |
+| Web | New Agent treasury screen with three modes and a simulation / testnet switch; playground agent payments guarded across tabs; open payments settled from the ledger |
+| x402 | USDC items and payees for the treasury; treasury test script |
+| Scripts and tests | 24-hour and staggered measurements, fault and live browser tests, offline SDK tests |
+| Docs | This folder |
+| Build | `vercel.json` installs `agent/`; version 0.4.0-alpha.1-dev |

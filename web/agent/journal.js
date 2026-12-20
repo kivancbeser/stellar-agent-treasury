@@ -17,17 +17,21 @@ export function createJournal({ scope, storage = localStorage, locks = globalThi
   const locked = (k, fn) => (locks ? locks.request(`hpq-pay|${full(k)}`, { ifAvailable: true }, (l) => { if (!l) throw new AlreadySent({ state: 'started' }); return fn(); }) : fn());
   return {
     entry, put,
+    /** Looks at one open entry while no tab is working on it. fn(entry) returns the new { state, hash } or null. */
+    settle: (k, fn) => locked(k, async () => { const e = entry(k); if (!e || SETTLED.includes(e.state)) return e; const x = await fn(e); if (x) put(k, { ...e, ...x }); return entry(k); }),
     open: () => Object.entries(read()).filter(([k, v]) => k.startsWith(`${scope}|`) && !SETTLED.includes(v.state)).map(([k, v]) => ({ key: k.slice(scope.length + 1), ...v })),
     /**
      * Runs fn at most once at a time per name. While an outcome is open the name stays blocked for everyone; after it paid it stays
      * blocked for the same `run` (one task, or one approval request). A refused payment may be tried again.
+     * `facts`: public terms kept with the entry, so that its outcome can be looked up later. fn gets note(patch): what is written there
+     * is stored before the next step runs (the hash before a transaction is sent, the ledger range before a signature leaves the page).
      */
-    once: (k, fn, run = null) => locked(k, async () => {
+    once: (k, fn, run = null, facts = {}) => locked(k, async () => {
       const old = entry(k); if (old && (!SETTLED.includes(old.state) || (['confirmed', 'paid'].includes(old.state) && old.run === run))) throw new AlreadySent(old);
-      const set = (key, e) => put(key, { ...e, run });
+      let kept = { ...facts, run }; const set = (key, e) => { kept = { ...kept, ...e }; put(key, kept); }, note = (patch) => set(k, patch);
       set(k, { state: 'started', hash: null });
-      let r; try { r = await fn(); } catch (e) { if (!e.maybeSent) set(k, { state: 'not-sent', hash: null }); throw e; }
-      set(k, { state: r?.outcome ?? 'started', hash: r?.hash ?? null }); return r;
+      let r; try { r = await fn(note); } catch (e) { if (!e.maybeSent) set(k, { state: 'not-sent', hash: null }); throw e; }
+      set(k, { state: r?.outcome ?? 'started', hash: r?.hash ?? kept.hash ?? null }); return r;
     }),
   };
 }

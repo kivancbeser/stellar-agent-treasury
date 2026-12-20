@@ -4,6 +4,8 @@ import { buf, authDigest, authPayload, assertInvocation, contractErrors, TxError
 
 export const TESTNET = { rpcUrl: 'https://soroban-testnet.stellar.org', passphrase: 'Test SDF Network ; September 2015', friendbot: 'https://friendbot.stellar.org' };
 
+/** Diagnostic events of a failed transaction. The RPC may leave them out; then there is no contract code to report. */
+const failureEvents = (r) => [r.diagnosticEventsXdr, r.events?.diagnosticEventsXdr].find((x) => x?.length) ?? [];
 /**
  * @param {object} o
  * @param {string} [o.rpcUrl] @param {string} [o.passphrase]
@@ -62,7 +64,7 @@ export function createClient({ rpcUrl = TESTNET.rpcUrl, passphrase = TESTNET.pas
     for (let i = 0; i < 60; i++) {
       const r = await server.getTransaction(sent.hash);
       if (r.status === 'SUCCESS') return { hash: sent.hash, result: r.returnValue, envelopeBytes, feeChargedStroops: Number(r.resultXdr?.feeCharged?.() ?? NaN), ledger: r.ledger };
-      if (r.status === 'FAILED') throw new TxError(`transaction failed ${sent.hash}`, [], 'submitted', sent.hash);
+      if (r.status === 'FAILED') throw Object.assign(new TxError(`transaction failed ${sent.hash}`, contractErrors(failureEvents(r)), 'submitted', sent.hash), { feeChargedStroops: Number(r.resultXdr?.feeCharged?.() ?? NaN), ledger: r.ledger });
       await new Promise((res) => setTimeout(res, 1000));
     }
     throw new TxError(`timeout waiting for ${sent.hash}`, [], 'submitted', sent.hash);
@@ -116,7 +118,7 @@ export function createClient({ rpcUrl = TESTNET.rpcUrl, passphrase = TESTNET.pas
     const sim2 = await simulate(tx);
     if (rpc.Api.isSimulationError(sim2)) throw new TxError(sim2.error, contractErrors(sim2.events));
     const assembled = rpc.assembleTransaction(tx, sim2).build();
-    return { tx: assembled, signedAuth: auth, unsignedEnvelopeBytes: assembled.toEnvelope().toXDR().length,
+    return { tx: assembled, signedAuth: auth, signedAtLedger: sequence, expiresLedger: exp, unsignedEnvelopeBytes: assembled.toEnvelope().toXDR().length,
       minResourceFee: Number(sim2.minResourceFee), cpuInsns: Number(sim2.transactionData?.build().resources().instructions() ?? NaN) };
   }
 

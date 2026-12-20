@@ -200,20 +200,28 @@ export class AgentSession {
   #token(symbol) { const t = this.contracts.tokens[symbol]; if (!t) throw new Error(`unknown asset ${symbol}`); return t; }
 
   /** The agent tries to pay. `amount` is a decimal string. Never throws for a contract refusal. */
-  async agentPay(ruleId, { symbol = 'XLM', to, amount }) {
-    const units = parseAmount(amount, this.#token(symbol).decimals);
-    const call = { contractId: this.#token(symbol).token, fn: 'transfer', args: this.transferArgs({ to, amount: units }) };
-    try {
-      const r = await this.#call({ ...call, signers: [this.agentSigner(ruleId)], ruleIds: [ruleId] });
-      return { outcome: 'confirmed', hash: r.hash, ruleId, feeStroops: r.feeChargedStroops };
-    } catch (e) { return this.refusal(e, ruleId); }
+  async agentPay(ruleId, payment) { const p = await this.prepareAgentPay(ruleId, payment); return p.refused ?? p.send(); }
+  /**
+   * The same payment in two steps: signed and checked by the contract in simulation now, sent when `send()` is called.
+   * Returns { refused } or { hash, send }. `feePayer`: pays the network fee instead of the session's account. Two agents that
+   * send at the same moment need two fee payers, because one account's transactions must follow each other.
+   */
+  prepareAgentPay(ruleId, { symbol = 'XLM', to, amount, feePayer = this.feePayer }) {
+    return this.#prepareTransfer({ symbol, to, units: parseAmount(amount, this.#token(symbol).decimals), feePayer, signers: [this.agentSigner(ruleId)], ruleId });
+  }
+  async #prepareTransfer({ symbol, to, units, feePayer, signers, ruleId }) {
+    let p;
+    try { p = await this.client.prepareAccountCall({ feePayer, account: this.account, contractId: this.#token(symbol).token, fn: 'transfer', args: this.transferArgs({ to, amount: units }), signers, ruleIds: [ruleId] }); } catch (e) { return { refused: this.refusal(e, ruleId) }; }
+    return { hash: hex(p.tx.hash()), send: async () => {
+      try { const r = await this.client.submit(p.tx, feePayer); return { outcome: 'confirmed', hash: r.hash, ruleId, feeStroops: r.feeChargedStroops, ledger: r.ledger }; } catch (e) { return this.refusal(e, ruleId); }
+    } };
   }
   /** Turns a contract refusal into data; rethrows anything that is not one (network, programming errors). */
   refusal(e, ruleId) {
     if (!(e instanceof TxError)) throw e;
     const x = explainRefusal(e.codes);
     if (!e.codes?.length && !e.hash && !/HostError|Error\(/.test(e.message)) throw e; // network trouble is not a refusal
-    return { outcome: e.hash ? 'failed-on-chain' : 'refused', hash: e.hash ?? null, ruleId, ...x, message: e.message.slice(0, 300) };
+    return { outcome: e.hash ? 'failed-on-chain' : 'refused', hash: e.hash ?? null, ruleId, ...x, message: e.message.slice(0, 300), ...(e.feeChargedStroops >= 0 ? { feeStroops: e.feeChargedStroops, ledger: e.ledger } : {}) };
   }
 
   /** Explains a payment check by check from live on-chain state (a model: the chain decides). */
@@ -230,10 +238,14 @@ export class AgentSession {
   }
   /** Owner approval: passkey + ML-DSA over the exact transfer (nonce + expiry ledger make it single use). */
   async approve(req) {
-    if (req.account !== this.account || req.token !== this.#token(req.symbol).token || parseAmount(req.amount).toString() !== req.units) throw new Error('The request does not match this account.');
+    this.#sameRequest(req);
     const r = await this.#call({ contractId: req.token, fn: 'transfer', args: this.transferArgs({ to: req.to, amount: req.units }), signers: this.owner, ruleIds: [this.state.adminRuleId] });
     return { outcome: 'confirmed', hash: r.hash, ruleId: this.state.adminRuleId };
   }
+
+  #sameRequest(req) { if (req.account !== this.account || req.token !== this.#token(req.symbol).token || parseAmount(req.amount).toString() !== req.units) throw new Error('The request does not match this account.'); }
+  /** The same approval in two steps, like prepareAgentPay(): the transaction hash is known before anything is sent. */
+  async prepareApproval(req) { this.#sameRequest(req); return this.#prepareTransfer({ symbol: req.symbol, to: req.to, units: req.units, feePayer: this.feePayer, signers: this.owner, ruleId: this.state.adminRuleId }); }
 
   async #emergency(action, agentRuleId) {
     if (this.state.emergencyRuleId == null) throw new Error('The emergency rule is not enabled on this account.');
@@ -264,6 +276,6 @@ export class AgentSession {
     const human = by === 'owner';
     const p = await c.prepareAccountCall({ feePayer: this.feePayer, account: this.account, contractId: token, fn: 'transfer', args: this.transferArgs({ to, amount: units }),
       signers: human ? this.owner : [this.agentSigner(by)], ruleIds: [human ? this.state.adminRuleId : by] });
-    return { xdr: p.tx.toXDR(), minResourceFee: p.minResourceFee };
+    return { xdr: p.tx.toXDR(), minResourceFee: p.minResourceFee, signedAtLedger: p.signedAtLedger, expiresLedger: p.expiresLedger };
   }
 }

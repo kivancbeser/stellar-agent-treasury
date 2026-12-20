@@ -5,12 +5,12 @@
 //   unverified-receipt  the SHOP settles an x402 payment and names a transaction. That name is a claim. A successful transaction
 //                       proves nothing by itself: the SDK's verifyReceipt() must find exactly the agreed transfer in it.
 // `declined` is open too: the shop said no, but only after it had received a signed payment.
-import { payX402, verifyReceipt } from '../sdk/src/index.js';
+import { findTransfer, payX402, verifyReceipt } from '../sdk/src/index.js';
 
 const isHash = (h) => /^[0-9a-f]{64}$/.test(h ?? '');
 export const OPEN = ['unknown', 'unverified-receipt', 'declined'];
 export const isOpen = (d) => OPEN.includes(d?.outcome);
-export const canCheck = (d) => isHash(d?.hash) && (d.outcome === 'unknown' || (d.outcome === 'unverified-receipt' && !!d.x402));
+export const canCheck = (d) => isOpen(d) && (d.outcome === 'unknown' ? isHash(d.hash) : !!d.x402 && (isHash(d.hash) || d.x402.expiresLedger > 0));
 const REUSED = 'This transaction already belongs to another entry in this list.';
 const NOT_SENT_AGAIN = 'Check it before you pay again, or you could pay twice.';
 
@@ -51,8 +51,8 @@ export function watchSubmissions(server, onSend = () => {}, w = { hash: null }) 
  * `known` = hashes that already belong to other payments. Throws only when nothing was handed over.
  */
 export async function purchase(session, url, { onStep = () => {}, known = [], ...o }) {
-  let offer = null, signed = false, named = null, p;
-  const step = (k, t, f) => { if (k === '402') offer = f; else if (k === 'signed') signed = true; else if (k === 'settled') named = t; onStep(k, t, f); };
+  let offer = null, signed = false, named = null, trace = null, p;
+  const step = (k, t, f) => { if (k === '402') offer = f; else if (k === 'signed') { signed = true; trace = f; } else if (k === 'settled') named = t; onStep(k, t, f); };
   try { p = await payX402(session, url, { ...o, onStep: step }); } catch (e) {
     if (!signed) throw e;
     p = { outcome: 'unverified-receipt', hash: named, offer, data: null, ruleId: o.by === 'owner' ? session.state.adminRuleId : o.by, check: { ok: false, why: 'the connection failed after the shop received the signed payment' } };
@@ -61,7 +61,7 @@ export async function purchase(session, url, { onStep = () => {}, known = [], ..
   if (!isOpen(p)) return p;
   const { asset, payTo, amount } = p.offer.requirement, why = p.outcome === 'declined' ? `The shop declined${p.message ? ` ("${String(p.message).slice(0, 120)}")` : ''}, but it had already received a signed payment. ${NOT_SENT_AGAIN}`
     : `The payment is not verified: ${p.check.why}. ${NOT_SENT_AGAIN}`;
-  return { ...p, hash: isHash(p.hash) ? p.hash : null, x402: { asset, payTo, amount: String(amount) }, why };
+  return { ...p, hash: isHash(p.hash) ? p.hash : null, x402: { asset, payTo, amount: String(amount), ...(trace?.expiresLedger > 0 ? { fromLedger: trace.fromLedger, expiresLedger: trace.expiresLedger } : {}) }, why };
 }
 
 /**
@@ -71,10 +71,14 @@ export async function purchase(session, url, { onStep = () => {}, known = [], ..
 export async function checkOutcome(session, d, { known = [] } = {}) {
   const same = (why) => ({ outcome: d.outcome, why, open: true });
   if (!canCheck(d)) return same('There is no transaction to check. Look at the treasury\'s payments in the explorer.');
-  if (d.outcome === 'unverified-receipt') {
-    if (known.includes(d.hash)) return same(`${REUSED} This payment stays unverified.`);
-    const c = await verifyReceipt(session, d.hash, d.x402);
-    return c.ok ? { outcome: 'confirmed', why: 'Checked again: the ledger shows exactly this transfer. Delivery of the data was not confirmed here.' } : same(`Still not verified: ${c.why}. ${NOT_SENT_AGAIN}`);
+  if (d.outcome !== 'unknown') {
+    const reused = known.includes(d.hash), c = reused || !isHash(d.hash) ? { ok: false, why: reused ? REUSED : 'the shop named no transaction' } : await verifyReceipt(session, d.hash, d.x402);
+    if (c.ok) return { outcome: 'confirmed', hash: d.hash, why: 'Checked again: the ledger shows exactly this transfer. Delivery of the data was not confirmed here.' };
+    // Do not depend on what the shop says: search the ledger for the transfer itself.
+    const f = d.x402.expiresLedger > 0 ? await findTransfer(session, d.x402, { known }) : { state: 'open', why: c.why };
+    if (f.state === 'paid') return { outcome: 'confirmed', hash: f.hash, why: 'Found on the ledger: exactly this transfer, although the shop did not confirm it. Delivery of the data was not confirmed here.' };
+    if (f.state === 'not-paid') return { outcome: 'lapsed', hash: null, why: 'The ledger shows no such transfer, and the signature has expired. It can no longer go through.' };
+    return same(`Still not verified: ${c.why}. ${f.why === c.why ? '' : `On the ledger: ${f.why}. `}${NOT_SENT_AGAIN}`);
   }
   const t = await session.client.server.getTransaction(d.hash);
   if (t.status === 'SUCCESS') return { outcome: 'confirmed', why: 'Confirmed later, when the outcome was checked again.' };

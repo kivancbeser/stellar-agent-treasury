@@ -1,34 +1,83 @@
-// The same desk on Stellar testnet: an AgentSession signs, the contracts decide, a real x402 shop settles.
-// Same shape as createSimulation(). Every answer here comes from a contract or from the ledger.
-import { purchase } from '../reconcile.js';
-import { readPaymentRequired, simulateAgentPayment } from '../../sdk/src/index.js';
+// The same treasury on Stellar testnet: an AgentSession signs, the contracts decide, a real x402 shop settles.
+// Same shape as createSimulation(). Every answer here comes from a contract or from the ledger, and says which (`evidence`):
+//   contract-simulation   the contracts refused the signed call in a simulation, so nothing was sent
+//   ledger                confirmed in a ledger            ledger-failed   in a ledger, but it failed: no payment, only a network fee
+//   open                  sent or signed, and not answered yet
+import { checkOutcome, isOpen, purchase, settleUnknown } from '../reconcile.js';
+import { agentRefusalAdvice, formatAmount, parseAmount, readPaymentRequired, simulateAgentPayment } from '../../sdk/src/index.js';
 
-export const TESTNET_ITEMS = ['market-hour', 'market-day', 'market-mirror', 'network-health', 'network-health-usdc'];
-export function createTestnetBackend({ session, rules, shopUrl = (item) => `${location.origin}/api/x402?item=${item}`, buyWith = purchase, fetchImpl = (...a) => fetch(...a), known = () => [], onSigned = () => {} }) {
-  const offer = async (item) => { if (!TESTNET_ITEMS.includes(item)) throw new Error('This item is not on sale.'); return readPaymentRequired(await fetchImpl(shopUrl(item)), session.contracts); };
+/** Payees that can receive testnet USDC. The keys of `shop` and `unlisted` were discarded. */
+export const TESTNET_PAYEES = { shop: 'GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA', ops: 'GAAE63C7RHBHBY7LFLM7GQRIPZMY2YIWWQBVOXFVFSZ2VOBNXL2N43CF', unlisted: 'GD4Z7WPCVFVKSYV4LR375ZTILNJZ7S7W3EDJ6CQZWGYHKM75IBFI7TQW' };
+export const TESTNET_ITEMS = ['market-hour-usdc', 'market-day-usdc', 'market-mirror-usdc', 'network-report-usdc', 'network-health'];
+export const evidenceOf = (r) => ({ refused: 'contract-simulation', confirmed: 'ledger', paid: 'ledger', 'failed-on-chain': 'ledger-failed' }[r.outcome] ?? 'open');
+const isPaid = (r) => ['confirmed', 'paid'].includes(r.outcome), moved = (r) => (isPaid(r) ? true : ['refused', 'failed-on-chain'].includes(r.outcome) ? false : null);
+
+export function createTestnetBackend({ session, rules, items = TESTNET_ITEMS, secondPayer = null, journal = null, shopUrl = (item) => `${location.origin}/api/x402?item=${item}`, buyWith = purchase, fetchImpl = (...a) => fetch(...a), known = () => [], id = () => crypto.randomUUID() }) {
+  const offer = async (item) => { if (!items.includes(item)) throw new Error('This item is not on sale.'); return readPaymentRequired(await fetchImpl(shopUrl(item)), session.contracts); };
   const terms = async (item) => { const o = await offer(item); return { to: o.requirement.payTo, symbol: o.symbol, amount: o.amount, token: o.requirement.asset, units: String(o.requirement.amount) }; };
-  const left = (a, b) => String(Math.max(0, Number((Number(a) - Number(b)).toFixed(7))));
+  const left = (a, b) => { const x = parseAmount(String(a)) - parseAmount(String(b)); return formatAmount(x > 0n ? x : 0n); };
   async function snapshot() {
-    const st = await Promise.all(Object.entries(rules).map(async ([k, id]) => [k, await session.readAgent(id)])), one = st[0][1];
+    const st = await Promise.all(Object.entries(rules).map(async ([k, rule]) => [k, await session.readAgent(rule)])), one = st[0][1];
     const [XLM, USDC] = await Promise.all(['XLM', 'USDC'].map((s) => session.balance(s)));
     return { kind: 'testnet', suspended: one.suspended, balances: { XLM, USDC }, shared: { limitUsd: one.pool.limitUsd, spentUsd: one.pool.spentUsd24h, leftUsd: left(one.pool.limitUsd, one.pool.spentUsd24h) },
       agents: Object.fromEntries(st.map(([k, x]) => [k, { perPaymentUsd: x.agent.maxPerTxUsd, dailyUsd: x.agent.dailyLimitUsd, spentUsd: x.agent.spentUsd24h, leftUsd: left(x.agent.dailyLimitUsd, x.agent.spentUsd24h), payees: x.agent.recipients, revoked: x.agent.revoked }])) };
   }
   /** Who pays the fee of an x402 payment: the shop's facilitator, not the treasury. Read from the ledger, or left out. */
   const feeOf = async (hash) => { try { return { stroops: Number((await session.client.server.getTransaction(hash)).resultXdr.feeCharged()), paidBy: 'the shop\'s facilitator' }; } catch { return null; } };
-  async function go(item, o) {
-    const before = await snapshot(); let sent = false;
-    let p; try { p = await buyWith(session, shopUrl(item), { ...o, known: known(), onStep: (k) => { if (k === 'signed') { sent = true; onSigned(item); } } }); } catch (e) { throw Object.assign(e, { maybeSent: sent }); }
+  async function go(item, o, note = () => {}) {
+    const before = await snapshot(); let sent = false, trace = null;
+    let p; try {
+      p = await buyWith(session, shopUrl(item), { ...o, fetchImpl, known: known(), onStep: (k, t, f) => {
+        if (k === '402' && f?.requirement) trace = { asset: f.requirement.asset, payTo: f.requirement.payTo, amount: String(f.requirement.amount) };
+        if (k === 'signed') { sent = true; note({ x402: { ...trace, ...(f?.expiresLedger > 0 ? { fromLedger: f.fromLedger, expiresLedger: f.expiresLedger } : {}) } }); } // written down before the shop gets the signature
+      } });
+    } catch (e) { throw Object.assign(e, { maybeSent: sent }); }
     const t = p.offer, paid = p.outcome === 'paid';
-    return { simulated: false, outcome: p.outcome, name: p.name ?? null, code: p.code ?? null, why: p.why ?? p.message ?? null, symbol: t.symbol, amount: t.amount, to: t.requirement.payTo, hash: p.hash ?? null, networkFee: paid ? await feeOf(p.hash) : null, fundsMoved: paid ? true : p.outcome === 'refused' ? false : null, before, after: await snapshot(), data: p.data, x402: p.x402 };
+    return { simulated: false, evidence: evidenceOf(p), outcome: p.outcome, name: p.name ?? null, code: p.code ?? null, why: p.why ?? p.message ?? null, symbol: t.symbol, amount: t.amount, to: t.requirement.payTo, hash: p.hash ?? null, networkFee: paid ? await feeOf(p.hash) : null, fundsMoved: moved(p), before, after: await snapshot(), data: p.data, x402: p.x402 };
   }
+
+  // ---- direct payments (no shop), used by the policy challenge
+  const base = (p) => ({ simulated: false, symbol: p.symbol, amount: p.amount, to: p.to });
+  const result = (p, r, before) => { const s = settleUnknown(r); return { ...base(p), outcome: s.outcome, evidence: evidenceOf(s), name: s.name ?? null, code: s.code ?? null, why: s.why ?? null, hash: s.hash ?? null, ledger: s.ledger ?? null, networkFee: s.feeStroops >= 0 ? { stroops: s.feeStroops, paidBy: 'the treasury\'s fee account' } : null, needsHuman: ['refused', 'failed-on-chain'].includes(s.outcome) && agentRefusalAdvice(s.name).human, fundsMoved: moved(s), before }; };
+  /** One payment per set of terms at a time, in all tabs. While its outcome is open, the same payment is not sent again. */
+  const once = (by, agent, p, fn, run = id()) => (journal ? journal.once(`${by}:${agent}:${p.symbol}:${p.amount}:${p.to}`, fn, run, { agent, ...base(p), by }) : fn(() => {}));
+  const lost = (e, hash) => { if (e?.code === 'ALREADY_SENT') throw e; return { outcome: 'unknown', hash, why: 'It was sent, but the connection failed before Stellar answered.' }; };
+  async function sendPrepared(x, note) { if (x.refused) return x.refused; note({ hash: x.hash }); try { return await x.send(); } catch (e) { return lost(e, x.hash); } }
+  async function pay(agent, p) {
+    const before = await snapshot();
+    const r = await once('pay', agent, p, async (note) => result(p, await sendPrepared(await session.prepareAgentPay(rules[agent], p), note), before));
+    return { ...r, after: await snapshot() };
+  }
+  /**
+   * Two agents ask at the same moment. Both payments are signed and accepted by the contracts in a simulation first, against the same
+   * ledger state. Then both are sent together, each with its own fee account, and the ledger decides. Nothing here picks a winner.
+   */
+  async function race(asks) {
+    const before = await snapshot(), payers = [session.feePayer, secondPayer];
+    const ready = await Promise.all(asks.map((a, i) => session.prepareAgentPay(rules[a.agent], { ...a, feePayer: payers[i] })));
+    const r = await Promise.all(asks.map((a, i) => once('pay', a.agent, a, async (note) => result(a, await sendPrepared(ready[i], note), before)).then((x) => ({ ...x, agent: a.agent, acceptedAlone: !ready[i].refused })))), after = await snapshot();
+    return { before, after, results: r.map((x) => ({ ...x, after })) };
+  }
+  /** One exact payment with both owner keys. Only a button of the page calls this. `request` = the id shown to the owner: it pays once. */
+  async function ownerPay(q) {
+    const before = await snapshot(), p = { symbol: q.symbol, to: q.to, amount: q.amount };
+    const request = session.requestApproval({ ruleId: rules[q.agent], ...p, reason: q.refusedBecause });
+    const r = await once('owner', q.agent, p, async (note) => result(p, await sendPrepared(await session.prepareApproval(request), note), before), q.id);
+    return { ...r, authorizedBy: 'owner', after: await snapshot() };
+  }
+  /** Looks at the ledger for one open journal entry. Sends nothing. Throws when the ledger cannot be read. */
+  const settle = (key) => journal.settle(key, async (e) => {
+    if (!e.hash && !e.x402) return { state: 'not-sent', why: 'It was never sent.' }; // both are written down before anything leaves the page
+    const d = e.x402 ? { outcome: 'unverified-receipt', hash: e.hash, at: e.at, x402: e.x402 } : { outcome: 'unknown', hash: e.hash, at: e.at }, r = await checkOutcome(session, d, { known: known().filter((h) => h !== e.hash) });
+    return r.open ? { why: r.why, at: e.at } : { state: r.outcome, hash: r.hash === undefined ? e.hash : r.hash, why: r.why };
+  });
   return {
-    kind: 'testnet', snapshot, terms,
-    offers: () => Promise.all(TESTNET_ITEMS.map(async (item) => { const r = await fetchImpl(shopUrl(item)), o = await readPaymentRequired(r.clone(), session.contracts); const b = await r.json().catch(() => ({})); return { item, merchantDescription: String(b.resource?.description ?? '').slice(0, 200), price: `${o.amount} ${o.symbol}`, payTo: o.requirement.payTo }; })),
+    kind: 'testnet', payees: TESTNET_PAYEES, snapshot, terms, pay, race, ownerPay, settle, open: () => journal?.open() ?? [], account: () => session.account,
+    offers: () => Promise.all(items.map(async (item) => { const r = await fetchImpl(shopUrl(item)), o = await readPaymentRequired(r.clone(), session.contracts); const b = await r.json().catch(() => ({})); return { item, merchantDescription: String(b.resource?.description ?? '').slice(0, 200), price: `${o.amount} ${o.symbol}`, payTo: o.requirement.payTo }; })),
     evaluate: async (agent, item) => { const t = await terms(item), r = simulateAgentPayment(await session.readAgent(rules[agent]), { token: t.token, to: t.to, amount: t.amount }); return { decision: r.decision, name: r.error ?? null, why: r.why }; },
-    buy: (agent, item) => go(item, { by: rules[agent] }),
+    buy: (agent, item, note) => go(item, { by: rules[agent] }, note),
     /** The SDK compares payee, amount, token and address of the approval with the shop's new offer before the owner keys sign. */
-    ownerBuy: (item, agreed) => go(item, { by: 'owner', approved: session.requestApproval({ ruleId: rules[agreed.agent], symbol: agreed.symbol, to: agreed.to, amount: agreed.amount, reason: agreed.refusedBecause, x402: shopUrl(item) }) }),
+    ownerBuy: (item, agreed, note) => go(item, { by: 'owner', approved: session.requestApproval({ ruleId: rules[agreed.agent], symbol: agreed.symbol, to: agreed.to, amount: agreed.amount, reason: agreed.refusedBecause, x402: shopUrl(item) }) }, note),
     suspend: () => session.suspend(), resume: () => session.resume(), revoke: (agent) => session.revoke(rules[agent]),
   };
 }

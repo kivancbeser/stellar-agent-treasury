@@ -217,9 +217,20 @@
   <p id="tr-note" class="tr-note" role="status"></p>
 
   <article class="card" id="tr-treasury"><header><h2>Shared treasury</h2><span id="tr-kind" class="pill"></span></header>
+    <div class="tr-env" role="group" aria-label="Where payments happen"><button data-env="simulation" aria-pressed="true">Simulated payments</button><button data-env="testnet" aria-pressed="false">Real payments on testnet</button></div>
+    <div id="tr-setup" hidden>
+      <p>You get your own throwaway treasury on Stellar testnet: one smart account, 40 test USDC and two agents. No wallet, no install. It takes about 40 seconds and sends about nine transactions, paid with free test money.</p>
+      <ol id="tr-steps" class="tr-steps"></ol><div class="row"><button class="primary" id="tr-create">Create a test treasury</button></div>
+      <p class="fine">The keys are made in this tab and deleted when you close it. Never send real funds here.</p>
+    </div>
+    <div id="tr-body">
     <div class="tr-top"><div id="tr-balance"></div><div id="tr-shared"></div></div>
     <ul id="tr-agents" class="tr-agents"></ul>
     <div class="row"><button id="tr-suspend" class="secondary">Suspend all agents</button><button id="tr-reset" class="ghost">Start over</button></div>
+    <p id="tr-acct" class="fine"></p>
+    </div>
+    <p id="tr-doing" class="tr-doing" role="status" hidden></p>
+    <div id="tr-open" hidden><h3>Payments with an unknown outcome</h3><ul id="tr-open-list" class="agents"></ul></div>
   </article>
 
   <div id="tr-live" hidden>
@@ -234,8 +245,8 @@
   </div>
 
   <div id="tr-challenge">
-    <article class="card tr-flag"><header><h2>Who gets the last dollar?</h2><span class="pill">simulation</span></header>
-      <p>Each agent has a budget of its own, but both draw on one shared budget. The agents first spend until $1 of it is left. Then both ask for $1 at the same moment.</p>
+    <article class="card tr-flag"><header><h2>Who gets the last dollar?</h2><span class="pill" id="tr-flag-kind">simulation</span></header>
+      <p>Each agent has a budget of its own, but both draw on one shared budget. The agents first spend until about $1 of it is left. Then both ask for 1 USDC at the same moment.</p>
       <div class="row"><button class="primary" id="tr-last">Run it</button></div>
       <div id="tr-last-out" aria-live="polite"></div>
     </article>
@@ -261,7 +272,7 @@
       <article class="card" id="tr-cost" hidden><header><h2>What the task cost</h2></header><div id="tr-econ"></div></article>
     </div>
   </div>
-  <article class="card" id="tr-receipts-card"><header><h2>Payments and refusals</h2><span id="tr-count" class="pill">none yet</span></header><div class="scrollx"><table class="support" id="tr-receipts"><thead><tr><th>Who signed</th><th>Amount</th><th>To</th><th>Result</th><th>Money moved</th><th>Transaction</th></tr></thead><tbody></tbody></table></div></article>
+  <article class="card" id="tr-receipts-card"><header><h2>Payments and refusals</h2><span id="tr-count" class="pill">none yet</span></header><div class="scrollx"><table class="support" id="tr-receipts"><thead><tr><th>Who signed</th><th>Amount</th><th>To</th><th>Result</th><th>Money moved</th><th>How we know</th><th>Transaction</th></tr></thead><tbody></tbody></table></div></article>
 </section>
 
 <!-- ============================================================ AGENT PLAYGROUND -->

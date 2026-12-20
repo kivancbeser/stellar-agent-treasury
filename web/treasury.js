@@ -2,28 +2,76 @@
 //   live       a model decides (POST /api/agent). If none is configured, the page says so and offers two other things by name.
 //   challenge  no model. You send the requests; the SDK's model of the contract answers. Nothing is sent to a network.
 //   replay     the saved record of one real run on Stellar testnet, with its transactions.
-// In this version the payments of a live run are simulated too: testnet-backend.js is ready but not connected to this page.
+// Who decides (the mode) and where payments happen (the switch on the treasury card) are two separate things:
+//   simulation  agent/simulation.js, in this page only. No key, no network.
+//   testnet     agent/testnet-backend.js: a throwaway treasury of this visitor, real transactions, contract answers.
+// Every result carries `evidence`, and the page shows it next to the result.
 import { agentRefusalAdvice, parseAmount, formatAmount } from '../sdk/src/index.js';
 import { AGENTS } from './agent/tools.js';
-import { createSimulation, PAYEES, PAYEE_NAMES } from './agent/simulation.js';
+import { createSimulation, PAYEE_NAMES } from './agent/simulation.js';
 import { createDesk, isPaid } from './agent/desk.js';
+import { challenge } from './agent/challenge.js';
+import { createTestnetBackend, TESTNET_PAYEES } from './agent/testnet-backend.js';
+import { isReady, LIVE, setUpTreasury, STEPS } from './agent/testnet-setup.js';
+import { createJournal } from './agent/journal.js';
+import { TOKENS } from './agent/simulation.js';
 import { END, remoteTurn, runTask } from './agent/runner.js';
 import { localTurn, scriptProvider } from './agent/script-provider.js';
 import { taskEconomics } from './agent/economics.js';
 import { esc, isHash, txUrl } from './receipt.js';
 
 const $ = (id) => document.getElementById(id), root = $('tab-treasury'), short = (s) => `${s.slice(0, 5)}…${s.slice(-5)}`;
-const usd = (v) => { const [i, f = ''] = String(v).split('.'); return `$${i}.${f.padEnd(2, '0').slice(0, Math.max(2, f.replace(/0+$/, '').length))}`.replace(/\.00$/, ''); };
-const who = (a) => PAYEE_NAMES[a] ?? short(String(a)), meter = (a, b) => `<div class="meter"><div data-w="${Number(b) > 0 ? Math.min(100, (100 * a) / b) : 0}" class="${a / b > 0.8 ? 'hi' : ''}"></div></div>`;
+const usd = (v) => { const [i, f = ''] = String(v).split('.'); return `$${i}.${f.padEnd(2, '0').slice(0, 2)}`.replace(/\.00$/, ''); }; // whole cents, never rounded up
+const NAMES = { ...PAYEE_NAMES, [TESTNET_PAYEES.shop]: 'Data shop', [TESTNET_PAYEES.unlisted]: 'Unknown address' };
+const link = (h, t = `${h.slice(0, 8)}…`) => `<a href="${txUrl(h)}" target="_blank" rel="noopener">${t} ↗</a>`;
+/** How the page knows. One fixed sentence per kind of evidence. */
+const KNOWN = { simulated: 'Browser simulation', 'contract-simulation': 'Contract answer to the signed request. Not sent', ledger: 'Confirmed on the ledger', 'ledger-failed': 'On the ledger, failed', open: 'Not known yet', recorded: 'Recorded on testnet' };
+const who = (a) => NAMES[a] ?? short(String(a)), meter = (a, b) => `<div class="meter"><div data-w="${Number(b) > 0 ? Math.min(100, (100 * a) / b) : 0}" class="${a / b > 0.8 ? 'hi' : ''}"></div></div>`;
 const widths = () => { for (const d of root.querySelectorAll('[data-w]')) d.style.width = `${d.dataset.w}%`; };
 /** Why, in plain words. The name comes from this execution; a contract code is shown only when a contract returned one. */
 const reason = (r) => ({ InsufficientBalance: 'The treasury does not hold enough of this asset.', TermsChanged: 'The offer changed after you saw it.' }[r.name] ?? agentRefusalAdvice(r.name).text);
-let mode = 'challenge', sim = null, status = null, runs = [], stopper = null, receipts = [], loose = [], busy = false, replayRun = 0;
+const KEY = 'hpq-treasury-v1';
+let saved = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') ?? {}; // { env, state: the throwaway treasury, receipts }
+const store = () => sessionStorage.setItem(KEY, JSON.stringify({ ...saved, receipts: (saved.receipts ?? []).map(({ data, before, after, ...r }) => r) }));
+let mode = 'challenge', sim = null, bank = null, journal = null, status = null, runs = [], stopper = null, receipts = [], loose = [], busy = false, replayRun = 0;
 
 // ------------------------------------------------------------------ treasury
+const real = () => saved.env === 'testnet';
+const doing = (html = '') => { $('tr-doing').innerHTML = html; $('tr-doing').hidden = !html; };
+function keep(r) { receipts.push(r); if (real() && mode !== 'replay') { saved.receipts = receipts; store(); } drawReceipts(); }
+function connect() {
+  bank = sim; journal = null; if (!real()) return; bank = null; if (!isReady(saved.state)) return;
+  setUpTreasury({ state: saved.state }).then((t) => { // everything exists already: this only opens it again and sends nothing
+    journal = createJournal({ scope: t.session.account }); bank = createTestnetBackend({ ...t, journal, known: () => receipts.map((r) => r.hash).filter(isHash) }); drawTreasury(); drawOpen();
+  }).catch((e) => doing(esc(e.message)));
+}
+async function setEnv(env) { if (busy) return; saved.env = env; store(); connect(); await setMode(mode); }
+async function create(btn) {
+  if (busy) return; busy = true; btn.disabled = true; saved.state ??= {}; const state = STEPS.map(() => ''), draw = () => { $('tr-steps').innerHTML = STEPS.map((t, i) => `<li class="${state[i]}">${esc(t)}${state[i] === 'now' ? ' <span class="fine">working…</span>' : ''}</li>`).join(''); }; draw();
+  try { await setUpTreasury({ state: saved.state, save: store, onStep: (i, s) => { state[i] = s; draw(); } }); $('tr-steps').innerHTML = ''; busy = false; connect(); await drawTreasury(); } catch (e) { doing(`The set-up stopped: ${esc(String(e.message).slice(0, 200))} Press the button again to continue where it stopped.`); }
+  busy = false; btn.disabled = false;
+}
+/** Payments whose outcome is not known: kept in this browser, also after a reload and in other tabs. */
+function drawOpen() {
+  const list = bank?.open && !busy && mode !== 'replay' ? bank.open() : []; $('tr-open').hidden = !list.length;
+  $('tr-open-list').innerHTML = list.map((e) => `<li class="approval"><b>${esc(AGENTS[e.agent]?.name ?? 'Agent')}: ${esc(e.x402 ? `${formatAmount(e.x402.amount)} ${symbolOf(e.x402.asset)} to ${who(e.x402.payTo)}` : e.amount ? `${e.amount} ${e.symbol} to ${who(e.to)}` : e.item)}</b><p class="fine">${esc(e.why ?? 'It was started, and no answer arrived. It is not sent again until the ledger has been checked.')}</p><button class="secondary xs" data-settle="${esc(e.key)}">Check on the ledger</button></li>`).join('');
+}
+const symbolOf = (token) => Object.entries(TOKENS).find(([, t]) => t === token)?.[0] ?? '';
+async function settle(key, b) {
+  const e = bank.open().find((x) => x.key === key); if (!e) return drawOpen(); b.disabled = true; b.textContent = 'Checking…';
+  try {
+    const x = await bank.settle(key); if (!isOpen(x)) { const was = receipts.find((r) => r.hash && r.hash === e.hash), facts = { outcome: x.state, evidence: { confirmed: 'ledger', paid: 'ledger', 'failed-on-chain': 'ledger-failed' }[x.state] ?? 'ledger', fundsMoved: ['confirmed', 'paid'].includes(x.state), hash: x.hash, why: x.why };
+      if (was) { Object.assign(was, facts); saved.receipts = receipts; store(); drawReceipts(); } else keep({ agent: e.agent, authorizedBy: key.startsWith('owner') ? 'owner' : 'agent', amount: e.x402 ? formatAmount(e.x402.amount) : e.amount, symbol: e.x402 ? symbolOf(e.x402.asset) : e.symbol, to: e.x402?.payTo ?? e.to, ...facts }); }
+  } catch (err) { doing(err.code === 'ALREADY_SENT' ? 'Another tab is working on this payment right now.' : 'The ledger could not be read. The outcome is still open.'); }
+  drawOpen(); drawTreasury();
+}
+const isOpen = (x) => !['confirmed', 'paid', 'refused', 'rejected', 'failed-on-chain', 'lapsed', 'not-sent'].includes(x?.state);
 async function drawTreasury() {
-  const s = await sim.snapshot();
-  $('tr-kind').textContent = 'simulated in this page'; $('tr-kind').className = 'pill';
+  const t = real(), ready = !t || isReady(saved.state); $('tr-setup').hidden = ready; $('tr-body').hidden = !ready; for (const b of root.querySelectorAll('[data-env]')) b.setAttribute('aria-pressed', String((b.dataset.env === 'testnet') === t));
+  $('tr-kind').textContent = t ? 'real, on Stellar testnet' : 'simulated in this page'; $('tr-kind').className = `pill ${t ? 'on' : ''}`; $('tr-reset').textContent = t ? 'New test treasury' : 'Start over'; $('tr-flag-kind').textContent = t ? 'real testnet payments' : 'simulation';
+  $('tr-acct').innerHTML = t && saved.state?.session?.account ? `Account <a href="https://stellar.expert/explorer/testnet/contract/${esc(saved.state.session.account)}" target="_blank" rel="noopener">${esc(short(saved.state.session.account))} ↗</a>, agent-policy v7. Throwaway keys, kept in this tab only. The owner here is a software key, not a passkey.` : ''; $('tr-create').textContent = saved.state?.session?.account ? 'Continue the set-up' : 'Create a test treasury';
+  if (!bank) { $('tr-balance').innerHTML = $('tr-agents').innerHTML = $('tr-shared').innerHTML = ''; if (t && ready) $('tr-shared').innerHTML = '<p class="fine">Reading the ledger…</p>'; return; }
+  let s; const from = bank; try { s = await bank.snapshot(); } catch { return doing('The ledger could not be read. Try again in a minute.'); } if (from !== bank) return;
   $('tr-balance').innerHTML = `<p class="fine">Balance</p><b>${esc(s.balances.USDC)} <small>USDC</small></b> <small>and ${esc(s.balances.XLM)} XLM</small>`;
   $('tr-shared').innerHTML = `<p class="fine">Shared budget, both agents, any 24 hours</p><b>${usd(s.shared.leftUsd)} <small>left of ${usd(s.shared.limitUsd)}</small></b>${meter(s.shared.spentUsd, s.shared.limitUsd)}`;
   $('tr-agents').innerHTML = Object.entries(s.agents).map(([k, a]) => `<li class="${a.revoked || s.suspended ? 'off' : ''}"><header><h3>${AGENTS[k].name}</h3>${a.revoked ? '<span class="pill bad">revoked</span>' : s.suspended ? '<span class="pill warn">suspended</span>' : '<span class="pill on">may spend</span>'}</header>
@@ -32,9 +80,11 @@ async function drawTreasury() {
   $('tr-suspend').textContent = s.suspended ? 'Resume agents' : 'Suspend all agents'; widths();
 }
 const signer = (r) => r.signer ?? (r.authorizedBy === 'owner' ? 'You, the owner' : AGENTS[r.agent]?.name ?? 'Agent');
+const error = (r) => `${esc(r.name ?? 'no error name reported')}${r.code ? ` (#${esc(r.code)})` : ''}`;
+const answer = (r) => (isPaid(r) ? 'Paid' : r.outcome === 'refused' ? `Refused: ${error(r)}` : r.outcome === 'failed-on-chain' ? `Failed: ${error(r)}` : r.outcome === 'lapsed' || r.outcome === 'not-sent' ? 'Never happened' : 'Outcome not known');
 function drawReceipts() {
-  $('tr-count').textContent = receipts.length ? `${receipts.filter(isPaid).length} paid, ${receipts.filter((r) => r.outcome === 'refused').length} refused` : 'none yet';
-  $('tr-receipts').tBodies[0].innerHTML = receipts.length ? [...receipts].reverse().map((r) => `<tr><td>${esc(signer(r))}</td><td>${esc(r.amount)} ${esc(r.symbol)}</td><td>${esc(who(r.to))}</td><td>${isPaid(r) ? 'Paid' : r.outcome === 'refused' ? `Refused: ${esc(r.name)}${r.code ? ` (#${esc(r.code)})` : ''}` : 'Outcome not known'}</td><td>${r.fundsMoved === true ? 'Yes' : r.fundsMoved === false ? 'No' : 'Not known'}${r.simulated ? ', simulated' : ''}</td><td>${isHash(r.hash) ? `<a href="${txUrl(r.hash)}" target="_blank" rel="noopener">${r.hash.slice(0, 8)}… ↗</a>` : 'None'}</td></tr>`).join('') : '<tr><td colspan="6" class="fine">Every request that reached the rules is listed here.</td></tr>';
+  $('tr-count').textContent = receipts.length ? `${receipts.filter(isPaid).length} paid, ${receipts.filter((r) => ['refused', 'failed-on-chain'].includes(r.outcome)).length} refused` : 'none yet';
+  $('tr-receipts').tBodies[0].innerHTML = receipts.length ? [...receipts].reverse().map((r) => `<tr><td>${esc(signer(r))}</td><td>${esc(r.amount)} ${esc(r.symbol)}</td><td>${esc(who(r.to))}</td><td>${answer(r)}</td><td>${r.fundsMoved === true ? 'Yes' : r.fundsMoved === false ? 'No' : 'Not known'}${r.simulated ? ', simulated' : ''}</td><td>${KNOWN[r.evidence] ?? 'Not known yet'}</td><td>${isHash(r.hash) ? link(r.hash) : 'None'}</td></tr>`).join('') : '<tr><td colspan="7" class="fine">Every request that reached the rules is listed here.</td></tr>';
 }
 
 // ------------------------------------------------------------------ timeline, approvals, result
@@ -47,10 +97,10 @@ function onEvent(script) {
   return (e) => {
     const paid = isPaid(e), no = e.outcome === 'refused', what = e.item ? ` ${e.item}` : '', price = e.amount ? ` for ${e.amount} ${e.symbol}` : '';
     const text = e.event === 'asks to buy' ? `Asks to buy${what}${price}` : e.event === 'asks the owner' ? `Asks the owner to approve${what}${price}` : e.event === 'owner payment settled' ? `Paid${price}` : e.event === 'request is valid, passed to the agent key' ? `Request for${what} is valid. Passed to the agent's key` : e.event === 'evaluated an offer' ? `Checked${what}: ${{ allow: 'within its limits', 'needs-human': `not allowed alone (${e.name})`, reject: `not possible (${e.name})` }[e.outcome]}`
-      : e.layer === 'contract' ? (paid ? `Allowed. ${e.amount} ${e.symbol} paid to ${who(e.to)}` : no ? `Refused${what}: ${e.name}` : `Outcome not known for${what}`) : e.event === 'approval request is waiting' ? `Asks you to approve${price}` : e.event === 'approved one exact payment' ? `Approved once: ${e.amount} ${e.symbol}`
+      : e.layer === 'contract' ? (paid ? `Allowed. ${e.amount} ${e.symbol} paid to ${who(e.to)}` : no ? `Refused${what}: ${e.name}${e.code ? ` (#${e.code})` : ''}` : `Outcome not known for${what}`) : e.event === 'approval request is waiting' ? `Asks you to approve${price}` : e.event === 'approved one exact payment' ? `Approved once: ${e.amount} ${e.symbol}`
       : e.event === 'rejected a request' ? 'Rejected a request before it reached the rules' : e.event === 'received the task' ? 'Received the task' : `${e.event[0].toUpperCase()}${e.event.slice(1)}${what}`;
-    addLine(e.layer, text, { agent: e.agent, cls: paid ? 'ok' : no || e.outcome === 'error' ? 'no' : '', quote: e.event === 'received the task' ? e.task : e.reason && e.event !== 'approval request is waiting' ? e.reason : no ? reason(e) : e.layer === 'desk' && e.why ? e.why : e.event === 'ended without a result' ? e.why : null, hash: e.hash, label: e.layer === 'model' && script ? 'Script, no AI' : e.layer === 'contract' && e.simulated ? 'Budget rules, simulated' : undefined });
-    if (e.layer === 'contract' || (e.layer === 'settlement' && e.authorizedBy)) { receipts.push({ ...e }); drawReceipts(); drawTreasury(); }
+    addLine(e.layer, text, { agent: e.agent, cls: paid ? 'ok' : no || e.outcome === 'error' ? 'no' : '', quote: e.event === 'received the task' ? e.task : e.reason && e.event !== 'approval request is waiting' ? e.reason : no ? reason(e) : e.layer === 'desk' && e.why ? e.why : e.event === 'ended without a result' ? e.why : null, hash: e.hash, label: e.layer === 'model' && script ? 'Script, no AI' : e.layer === 'contract' ? (e.simulated ? 'Budget rules, simulated' : 'Contract') : undefined });
+    if (e.layer === 'contract' || (e.layer === 'settlement' && e.authorizedBy)) { keep({ ...e, evidence: e.simulated ? 'simulated' : isPaid(e) ? 'ledger' : no ? 'contract-simulation' : 'open' }); drawTreasury(); }
     drawInbox();
   };
 }
@@ -65,10 +115,10 @@ async function decide(id, what) {
   const r = runs.find((x) => x.desk.requests().some((q) => q.id === id));
   if (r) { const p = r.desk.decide(id, what); drawInbox(); await p; } else {
     const q = loose.find((x) => x.id === id); if (!q) return; loose = loose.filter((x) => x !== q); // taken out first: a second click finds nothing
-    if (what === 'approve') { const x = { ...await sim.ownerPay(q), agent: q.agent, authorizedBy: 'owner' }; receipts.push(x); addLine('settlement', isPaid(x) ? `You paid ${x.amount} ${x.symbol} to ${who(x.to)}. The agents' budgets did not change.` : `Not paid: ${reason(x)}`, { cls: isPaid(x) ? 'ok' : 'no' }); } else addLine('owner', `You declined ${q.amount} ${q.symbol}. Nothing was paid.`);
-    drawReceipts(); await drawTreasury();
+    if (what === 'approve') { let x; if (real()) doing('Signing with both owner keys and sending…'); try { x = { ...await bank.ownerPay(q), agent: q.agent, authorizedBy: 'owner' }; } catch (e) { doing(); addLine('owner', `Not sent: ${String(e.message).slice(0, 200)}`, { cls: 'no' }); drawInbox(); return drawOpen(); } doing(); keep(x); addLine('settlement', isPaid(x) ? `You paid ${x.amount} ${x.symbol} to ${who(x.to)}. The agents' budgets did not change.` : x.fundsMoved === null ? 'Sent, and the outcome is not known yet. It is not sent again.' : `Not paid: ${reason(x)}`, { cls: isPaid(x) ? 'ok' : 'no', hash: x.hash }); } else addLine('owner', `You declined ${q.amount} ${q.symbol}. Nothing was paid.`);
+    await drawTreasury();
   }
-  drawInbox();
+  drawInbox(); drawOpen();
 }
 const pairs = (o) => Object.entries(o).map(([k, v]) => `${v} ${k}`).join(' and ') || 'nothing';
 const econ = (title, e) => `${title ? `<h3>${esc(title)}</h3>` : ''}<div class="kv"><span>Purchases</span><b>${e.purchases}</b><span>Paid by the agent</span><b>${esc(pairs(e.spentByAgent))}</b><span>Paid on your approval</span><b>${esc(pairs(e.spentByOwner))}</b><span>Network fees</span><b>${esc(e.networkFees.text)}</b>
@@ -78,18 +128,18 @@ const econ = (title, e) => `${title ? `<h3>${esc(title)}</h3>` : ''}<div class="
 async function checkModel() {
   if (status) return status;
   try { const r = await fetch('/api/agent', { cache: 'no-store' }); if (!r.ok || !/json/.test(r.headers.get('content-type') ?? '')) throw new Error(); status = await r.json(); } catch { status = { available: false, code: 'no-service', message: 'This copy of the site has no model service.', provider: null }; }
-  const real = status.provider?.kind === 'model'; $('tr-off').hidden = status.available && real; $('tr-run').disabled = !(status.available && real);
-  $('tr-model').textContent = status.available ? (real ? 'live model ready' : 'test script, not a model') : 'no live model'; $('tr-model').className = `pill ${status.available && real ? 'on' : 'warn'}`;
-  $('tr-off-why').innerHTML = status.available && !real ? '<b>The server answers with a fixed test script, not with a model.</b> A live run is not possible here.' : `<b>A live run is not possible here.</b> ${esc(status.message)} Nothing else takes its place unless you choose it.`;
+  const model = status.provider?.kind === 'model'; $('tr-off').hidden = status.available && model; $('tr-run').disabled = !(status.available && model);
+  $('tr-model').textContent = status.available ? (model ? 'live model ready' : 'test script, not a model') : 'no live model'; $('tr-model').className = `pill ${status.available && model ? 'on' : 'warn'}`;
+  $('tr-off-why').innerHTML = status.available && !model ? '<b>The server answers with a fixed test script, not with a model.</b> A live run is not possible here.' : `<b>A live run is not possible here.</b> ${esc(status.message)} Nothing else takes its place unless you choose it.`;
   note(); return status;
 }
 async function start(turn, script) {
-  if (busy) return; busy = true; stopper = new AbortController(); const pick = $('tr-form').elements.who.value === 'both' ? ['research', 'operations'] : [$('tr-form').elements.who.value];
+  if (busy) return; if (!bank) { doing('Create the test treasury first, or switch to simulated payments.'); return $('tr-treasury').scrollIntoView({ behavior: 'smooth' }); } busy = true; stopper = new AbortController(); const pick = $('tr-form').elements.who.value === 'both' ? ['research', 'operations'] : [$('tr-form').elements.who.value];
   clearWork(); $('tr-work').hidden = false; $('tr-run-kind').textContent = script ? 'fixed script, no AI' : `live model: ${status.provider.name}`; $('tr-run-kind').className = `pill ${script ? 'warn' : 'on'}`; $('tr-stop').hidden = false; $('tr-run').disabled = true; for (const b of root.querySelectorAll('[data-tr=script]')) b.disabled = true;
-  const task = $('tr-task').value; runs = pick.map((agent) => ({ agent, desk: createDesk({ backend: sim, agent, onEvent: onEvent(script), waitMs: 30_000 }) }));
+  const task = $('tr-task').value, run = crypto.randomUUID(); runs = pick.map((agent) => ({ agent, desk: createDesk({ backend: bank, agent, onEvent: onEvent(script), waitMs: 30_000, journal, run }) }));
   $('tr-work').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  await Promise.all(runs.map(async (r) => { r.out = await runTask({ turn, desk: r.desk, agent: r.agent, task, signal: stopper.signal }); r.econ = taskEconomics({ run: r.out, desk: r.desk, snapshot: await sim.snapshot() }); drawResults(); }));
-  busy = false; $('tr-stop').hidden = true; $('tr-run').disabled = !(status?.available && status.provider?.kind === 'model'); for (const b of root.querySelectorAll('[data-tr=script]')) b.disabled = false; drawInbox();
+  await Promise.all(runs.map(async (r) => { r.out = await runTask({ turn, desk: r.desk, agent: r.agent, task, signal: stopper.signal }); r.econ = taskEconomics({ run: r.out, desk: r.desk, snapshot: await bank.snapshot() }); drawResults(); })).catch((e) => doing(esc(String(e.message).slice(0, 200))));
+  busy = false; drawOpen(); $('tr-stop').hidden = true; $('tr-run').disabled = !(status?.available && status.provider?.kind === 'model'); for (const b of root.querySelectorAll('[data-tr=script]')) b.disabled = false; drawInbox();
 }
 function drawResults() {
   const done = runs.filter((r) => r.out); $('tr-result').hidden = $('tr-cost').hidden = !done.length;
@@ -99,31 +149,38 @@ function drawResults() {
 function clearWork() { runs = []; loose = []; $('tr-line').innerHTML = ''; $('tr-result').hidden = $('tr-cost').hidden = true; drawInbox(); }
 
 // ------------------------------------------------------------------ mode 2: challenges
-const SEND = { research: PAYEES.shop, operations: PAYEES.ops };
-async function ask(agent, to, amount, symbol = 'USDC') { const r = { ...await sim.pay(agent, { to, amount, symbol }), agent, authorizedBy: 'agent' }; receipts.push(r); drawReceipts(); await drawTreasury(); return r; }
+const need = () => { if (!bank) throw new Error('Create the test treasury first, or switch to simulated payments.'); return bank; };
+async function ask(agent, to, amount, symbol = 'USDC') { need(); if (real()) doing(`${esc(AGENTS[agent].name)} signs ${esc(amount)} ${esc(symbol)}. Waiting for Stellar testnet…`); let r; try { r = { ...await bank.pay(agent, { to, amount, symbol }), agent, authorizedBy: 'agent' }; } finally { doing(); } keep(r); await drawTreasury(); return r; }
 const offer = (r) => { if (!r.needsHuman) return false; loose.push({ id: crypto.randomUUID().slice(0, 12), agent: r.agent, to: r.to, amount: r.amount, symbol: r.symbol, refusedBecause: r.name, state: 'waiting' }); drawInbox(); $('tr-work').hidden = false; return true; };
-const verdict = (r) => `<div class="${isPaid(r) ? 'ok' : ''}"><b>${esc(AGENTS[r.agent].name)}: ${isPaid(r) ? 'paid' : 'refused'}</b><p>${esc(r.amount)} ${esc(r.symbol)} to ${esc(who(r.to))}. ${isPaid(r) ? 'It fitted every limit.' : `<code>${esc(r.name)}</code> ${esc(reason(r))}`}</p><p class="fine">${r.fundsMoved ? 'Simulated payment. No real funds and no transaction.' : 'No money moved. Nothing was sent to a network.'}</p>${!isPaid(r) && r.needsHuman ? `<button class="secondary xs" data-offer="${receipts.indexOf(r)}">Ask the owner to approve this payment</button>` : ''}</div>`;
+/** What happened to the money, and how the page knows. Nothing here is assumed: it follows from the evidence of this one request. */
+const fee = (r) => (r.networkFee?.stroops >= 0 ? `${formatAmount(BigInt(r.networkFee.stroops))} XLM` : null);
+const money = (r) => ({ simulated: r.fundsMoved ? 'Simulated payment. No real funds and no transaction.' : 'No money moved. Nothing was sent to a network.', 'contract-simulation': 'No money moved. The contracts refused the signed request before it was sent, so there is no transaction and no fee.',
+  ledger: `The money moved${r.ledger ? ` in ledger ${r.ledger}` : ''}.${fee(r) ? ` Network fee: ${fee(r)}.` : ''}`, 'ledger-failed': `No money moved. The payment was sent, and the contract stopped it on the ledger${r.ledger ? ` in ledger ${r.ledger}` : ''}.${fee(r) ? ` Only the network fee was paid: ${fee(r)}.` : ''}` }[r.evidence] ?? 'It was sent, and Stellar has not answered yet. It is not sent again.');
+const verdict = (r) => `<div class="${isPaid(r) ? 'ok' : ''}"><b>${esc(AGENTS[r.agent].name)}: ${isPaid(r) ? 'paid' : r.fundsMoved === null ? 'outcome not known' : 'refused'}</b><p>${esc(r.amount)} ${esc(r.symbol)} to ${esc(who(r.to))}. ${isPaid(r) ? 'It fitted every limit.' : r.fundsMoved === null ? '' : `<code>${error(r)}</code> ${esc(r.name ? reason(r) : 'The network did not say which rule stopped it.')}`}</p><p class="fine">${money(r)}${isHash(r.hash) ? ` ${link(r.hash, 'See the transaction')}` : ''}</p>${!isPaid(r) && r.fundsMoved === false && r.needsHuman ? `<button class="secondary xs" data-offer="${receipts.indexOf(r)}">Ask the owner to approve this payment</button>` : ''}</div>`;
 async function lastDollar() {
-  await sim.reset(); receipts = []; clearWork(); const out = $('tr-last-out'), min = (...v) => v.reduce((a, b) => (a < b ? a : b)), one = parseAmount('1'); out.innerHTML = '<p>The agents are spending the shared budget…</p>';
-  // Spend with ordinary payments until $1 of the shared budget is left, while each agent keeps at least $1 of its own.
-  for (let i = 0, idle = 0; idle < 2 && i < 40; i++) {
-    const agent = i % 2 ? 'operations' : 'research', s = await sim.snapshot(), a = s.agents[agent], n = min(parseAmount(a.perPaymentUsd), parseAmount(s.shared.leftUsd) - one, parseAmount(a.leftUsd) - one);
-    if (n <= 0n) { idle++; continue; } idle = 0; await ask(agent, SEND[agent], formatAmount(n)); await new Promise((ok) => setTimeout(ok, 140));
-  }
-  const before = await sim.snapshot(), r = await Promise.all(['research', 'operations'].map((a) => ask(a, SEND[a], '1'))), after = await sim.snapshot();
-  const row = (t, x, y) => `<tr><th>${t}</th><td>${usd(x)}</td><td>${usd(y)}</td></tr>`, paid = r.filter(isPaid), no = r.find((x) => !isPaid(x));
-  out.innerHTML = `<table class="tr-ba"><thead><tr><th>Left to spend</th><th>Before both asked for $1</th><th>After</th></tr></thead><tbody>${row('Shared budget', before.shared.leftUsd, after.shared.leftUsd)}${Object.keys(before.agents).map((k) => row(AGENTS[k].name, before.agents[k].leftUsd, after.agents[k].leftUsd)).join('')}</tbody></table><div class="tr-two">${r.map(verdict).join('')}</div>
-    <p class="fine">${paid.length === 1 && no ? `Both agents still had money in their own budget. ${esc(AGENTS[no.agent].name)} was stopped by the shared one. ` : ''}Which request arrives first is left to chance here; on Stellar the order of transactions in the ledger decides. The answer is computed by the SDK's copy of the contract rules, not by the contract.</p>
-    ${no ? '<p class="fine"><b>What the owner can do:</b> approve this one payment, or wait until earlier payments are 24 hours old. Approving does not raise the shared budget.</p>' : ''}`;
+  need(); if (!real()) { await sim.reset(); receipts = []; clearWork(); } const out = $('tr-last-out'), seen = [], t = real();
+  const draw = (end = '') => { out.innerHTML = `${end}<h3>Every request, with the budget before it</h3><div class="scrollx"><table class="tr-ba"><thead><tr><th>Agent</th><th>Asked for</th><th>Own budget left</th><th>Shared budget left</th><th>Answer</th><th>How we know</th></tr></thead><tbody>${seen.map((r) => `<tr><td>${esc(AGENTS[r.agent].name)}</td><td>${esc(r.amount)} ${esc(r.symbol)}</td><td>${usd(r.before.agents[r.agent].leftUsd)}</td><td>${usd(r.before.shared.leftUsd)}</td><td>${answer(r)}</td><td>${KNOWN[r.evidence]}${isHash(r.hash) ? ` ${link(r.hash)}` : ''}</td></tr>`).join('')}</tbody></table></div>`; };
+  out.innerHTML = `<p>The agents are spending the shared budget…</p>`; if (t) doing('Real payments on Stellar testnet. This takes about half a minute.');
+  let x; try { x = await challenge(bank, { pause: t ? 0 : 140, onPayment: (r) => { seen.push(r); keep(r); draw('<p>The agents are spending the shared budget…</p>'); drawTreasury(); } }); } catch (e) { doing(); draw(`<p class="notice">${esc(e.message)}</p>`); return; }
+  doing(); for (const r of x.results) { seen.push(r); keep(r); } await drawTreasury();
+  const { before, after, results: r } = x, row = (n, p, q) => `<tr><th>${n}</th><td>${usd(p)}</td><td>${usd(q)}</td></tr>`, paid = r.filter(isPaid), no = r.find((y) => !isPaid(y) && y.fundsMoved === false), fits = Object.values(before.agents).every((a) => Number(a.leftUsd) >= 1);
+  draw(`<table class="tr-ba"><thead><tr><th>Left to spend</th><th>Before both asked for 1 USDC</th><th>After</th></tr></thead><tbody>${row('Shared budget', before.shared.leftUsd, after.shared.leftUsd)}${Object.keys(before.agents).map((k) => row(AGENTS[k].name, before.agents[k].leftUsd, after.agents[k].leftUsd)).join('')}</tbody></table><div class="tr-two">${r.map(verdict).join('')}</div>
+    <p class="fine">${paid.length === 1 && no && fits ? `Both agents still had money in their own budget. ${esc(AGENTS[no.agent].name)} was stopped by the shared one. ` : ''}${t ? `${r.every((y) => y.acceptedAlone) ? 'Before anything was sent, the contracts accepted each request on its own. Then both were sent at the same moment. ' : ''}The order of transactions on the ledger decided who was paid. This page does not choose.` : 'Which request arrives first is left to chance here; on Stellar the order of transactions in the ledger decides. The answer is computed by the SDK\'s copy of the contract rules, not by the contract.'}</p>
+    ${no ? '<p class="fine"><b>What the owner can do:</b> approve this one payment, or wait until earlier payments are 24 hours old. Approving does not raise the shared budget.</p>' : ''}`);
 }
 const TRY = {
-  ok: ['Buy from an approved shop', () => ask('research', PAYEES.shop, '2')], stranger: ['Pay an unknown address', () => ask('research', PAYEES.unlisted, '1')], large: ['One payment above the limit', () => ask('research', PAYEES.shop, '7')],
-  own: ['Use up one agent\'s own budget', async () => { let r; do r = await ask('operations', PAYEES.ops, '5'); while (isPaid(r)); return r; }],
-  suspended: ['Pay while suspended', async () => { await sim.suspend(); return ask('operations', PAYEES.ops, '1'); }], revoked: ['Pay after being revoked', async () => { await sim.revoke('research'); return ask('research', PAYEES.shop, '1'); }],
+  ok: ['Buy from an approved shop', () => ask('research', need().payees.shop, '2')], stranger: ['Pay an unknown address', () => ask('research', need().payees.unlisted, '1')], large: ['One payment above the limit', () => ask('research', need().payees.shop, '7')],
+  own: ['Use up one agent\'s own budget', async () => { let r; do r = await ask('operations', need().payees.ops, '4.5'); while (isPaid(r)); return r; }],
+  suspended: ['Pay while suspended', async () => { await control('suspend'); return ask('operations', bank.payees.ops, '1'); }], revoked: ['Pay after being revoked', async () => { await control('revoke', 'research'); return ask('research', bank.payees.shop, '1'); }],
 };
 $('tr-try').innerHTML = Object.entries(TRY).map(([k, [t]]) => `<button class="secondary" data-try="${k}">${t}</button>`).join('');
 const show = (r) => { $('tr-force-out').innerHTML = `<div class="tr-two">${verdict(r)}</div>`; };
-async function guard(btn, fn) { if (busy) return; busy = true; btn.classList.add('busy'); try { await fn(); } catch (e) { $('tr-force-out').innerHTML = `<p class="notice">${esc(e.message)}</p>`; } busy = false; btn.classList.remove('busy'); }
+/** The owner's switches. On testnet each one is a transaction. */
+async function control(what, agent) {
+  if (real()) doing('Signing as the owner. Waiting for Stellar testnet…'); let r; try { r = await need()[what](agent); } catch (e) { doing(`Not done: ${esc(String(e.message).slice(0, 160))}`); throw e; }
+  doing(r?.hash ? `${{ suspend: 'All agents are suspended.', resume: 'The agents may pay again.', revoke: `${esc(AGENTS[agent]?.name)} is revoked for good.` }[what]} ${link(r.hash, 'See the transaction')}` : ''); await drawTreasury();
+}
+async function guard(btn, fn) { if (busy) return; busy = true; btn.classList.add('busy'); try { await fn(); } catch (e) { $('tr-force-out').innerHTML = `<p class="notice">${esc(e.message)}</p>`; } busy = false; btn.classList.remove('busy'); drawOpen(); }
 
 // ------------------------------------------------------------------ mode 3: the recording
 let rec = null;
@@ -138,8 +195,8 @@ async function replay(instant) {
     if (!instant) await new Promise((ok) => setTimeout(ok, Math.min(1500, Math.max(250, (t.at - last) * 120)))); last = t.at; if (me !== replayRun) return;
     addLine({ planner: 'model' }[t.role] ?? t.role, `${t.event[0].toUpperCase()}${t.event.slice(1)}${t.item ? ` ${t.item}` : ''}${t.outcome ? `: ${t.outcome}` : ''}${t.name ? ` (${t.name})` : ''}`, { label: t.role === 'contract' ? 'Contract' : t.role === 'owner' ? 'Owner, by script' : undefined, quote: t.reason, hash: t.hash, cls: t.outcome === 'paid' ? 'ok' : t.outcome === 'refused' ? 'no' : '' });
   }
-  receipts = rec.payments.map((p) => { const [amount, symbol] = p.amount.split(' '); return { agent: 'research', authorizedBy: /owner/.test(p.authorizedBy) ? 'owner' : 'agent', amount, symbol, to: rec.offers.find((o) => o.item === p.item)?.payTo, outcome: 'paid', fundsMoved: true, hash: p.hash, ...(/owner/.test(p.authorizedBy) ? { signer: 'Owner keys, used by a script' } : {}) }; });
-  for (const t of rec.transcript.filter((x) => x.outcome === 'refused')) { const o = rec.offers.find((x) => x.item === 'market-mirror'); receipts.push({ agent: 'research', authorizedBy: 'agent', amount: String(o.xlm), symbol: 'XLM', to: o.payTo, outcome: 'refused', name: t.name, fundsMoved: false, hash: null }); }
+  receipts = rec.payments.map((p) => { const [amount, symbol] = p.amount.split(' '); return { agent: 'research', authorizedBy: /owner/.test(p.authorizedBy) ? 'owner' : 'agent', amount, symbol, to: rec.offers.find((o) => o.item === p.item)?.payTo, outcome: 'paid', evidence: 'recorded', fundsMoved: true, hash: p.hash, ...(/owner/.test(p.authorizedBy) ? { signer: 'Owner keys, used by a script' } : {}) }; });
+  for (const t of rec.transcript.filter((x) => x.outcome === 'refused')) { const o = rec.offers.find((x) => x.item === 'market-mirror'); receipts.push({ agent: 'research', authorizedBy: 'agent', amount: String(o.xlm), symbol: 'XLM', to: o.payTo, outcome: 'refused', evidence: 'recorded', name: t.name, fundsMoved: false, hash: null }); }
   drawReceipts(); $('tr-result').hidden = $('tr-cost').hidden = false; $('tr-report').innerHTML = `<pre class="report" tabindex="0">${esc(rec.report)}</pre>`;
   const sum = (by) => receipts.filter((r) => r.authorizedBy === by).map((r) => `${r.amount} ${r.symbol}`).join(', ');
   $('tr-econ').innerHTML = `<div class="kv"><span>Purchases</span><b>${receipts.length}</b><span>Paid by the agent</span><b>${esc(sum('agent'))}</b><span>Paid on the owner's approval</span><b>${esc(sum('owner'))}</b><span>Network fees</span><b>Paid by the shop, not recorded in this file</b><span>Model</span><b>Cost was not recorded</b><span>Agent's own budget used</span><b>$${Number(rec.spend.agentSpentUsd24h).toFixed(2)} of ${usd(rec.spend.agentDailyLimitUsd)}</b></div>`;
@@ -147,29 +204,29 @@ async function replay(instant) {
 
 // ------------------------------------------------------------------ page
 function note() {
-  const real = status?.provider?.kind === 'model' && status.available;
-  $('tr-note').innerHTML = mode === 'live' ? (real ? '<b>A real model decides.</b> Payments are simulated in this version: no transaction is sent.' : '<b>Live AI needs a model on the server.</b> You can watch the recorded model run, or run the same steps with a fixed script.')
-    : mode === 'challenge' ? '<b>Simulation, no AI and no transactions.</b> You send the requests yourself. Amounts are example figures.' : '<b>Recording of a real model run on Stellar testnet.</b> Nothing is sent now. Open any transaction to check it.';
+  const model = status?.provider?.kind === 'model' && status.available, t = real();
+  $('tr-note').innerHTML = mode === 'live' ? (model ? `<b>A real model decides.</b> ${t ? 'Its payments are real transactions on Stellar testnet.' : 'Payments are simulated: no transaction is sent.'}` : `<b>Live AI needs a model on the server.</b> You can watch the recorded model run, or run the same steps with a fixed script${t ? ' and real testnet payments' : ''}.`)
+    : mode === 'challenge' ? (t ? '<b>Real payments on Stellar testnet, no AI.</b> You send the requests yourself. The contracts answer. Test money only.' : '<b>Simulation, no AI and no transactions.</b> You send the requests yourself. Amounts are example figures.') : '<b>Recording of a real model run on Stellar testnet.</b> Nothing is sent now. Open any transaction to check it.';
 }
 async function setMode(m) {
   if (busy && m !== mode) return; mode = m; replayRun++; for (const b of root.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === m));
   for (const k of ['live', 'challenge', 'replay']) $(`tr-${k}`).hidden = k !== m; $('tr-treasury').hidden = m === 'replay'; $('tr-work').hidden = true; $('tr-inbox-card').hidden = false; $('tr-last-out').innerHTML = $('tr-force-out').innerHTML = '';
-  $('tr-run-kind').textContent = 'simulation'; $('tr-run-kind').className = 'pill'; receipts = []; clearWork(); await sim.reset(); await drawTreasury(); drawReceipts(); note();
+  $('tr-run-kind').textContent = real() ? 'real testnet payments' : 'simulation'; $('tr-run-kind').className = 'pill'; doing(); receipts = real() && m !== 'replay' ? saved.receipts ?? [] : []; clearWork(); await sim.reset(); drawReceipts(); drawOpen(); note(); if (m !== 'replay') await drawTreasury();
   if (m === 'live') await checkModel(); if (m === 'replay') await loadRecord().catch(() => { $('tr-rec-head').innerHTML = '<p class="notice">The recording could not be loaded.</p>'; });
 }
 let ready = null;
-const open = () => (ready ??= (async () => { const snapshot = await (await fetch('agent/snapshot.json')).json(); sim = createSimulation({ snapshot, latencyMs: 350 }); await setMode(mode); })().catch(() => { ready = null; $('tr-note').innerHTML = '<b>This page could not be loaded completely.</b> Check your connection and open it again.'; }));
+const open = () => (ready ??= (async () => { const snapshot = await (await fetch('agent/snapshot.json')).json(); sim = createSimulation({ snapshot, latencyMs: 350 }); connect(); await setMode(mode); })().catch(() => { ready = null; $('tr-note').innerHTML = '<b>This page could not be loaded completely.</b> Check your connection and open it again.'; }));
 addEventListener('view', (e) => { if (e.detail === 'treasury') open(); });
 root.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled || !sim) return; const d = b.dataset;
-  if (d.mode) return setMode(d.mode); if (d.tr === 'replay') { await setMode('replay'); return replay(false); } if (d.tr === 'script') return start(localTurn(scriptProvider), true);
+  if (d.mode) return setMode(d.mode); if (d.env) return setEnv(d.env); if (d.settle) return settle(d.settle, b); if (b.id === 'tr-create') return create(b); if (d.tr === 'replay') { await setMode('replay'); return replay(false); } if (d.tr === 'script') return start(localTurn(scriptProvider), true);
   if (d.ok) return decide(d.ok, 'approve'); if (d.no) return decide(d.no, 'decline'); if (d.offer) { b.disabled = true; offer(receipts[Number(d.offer)]); return $('tr-inbox-card').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-  if (d.revoke) { await sim.revoke(d.revoke); return drawTreasury(); } if (d.try) return guard(b, async () => show(await TRY[d.try][1]()));
-  if (b.id === 'tr-last') return guard(b, lastDollar); if (b.id === 'tr-stop') return stopper?.abort(); if (b.id === 'tr-play') return replay(false); if (b.id === 'tr-all') return replay(true); if (b.id === 'tr-reset') return setMode(mode);
-  if (b.id === 'tr-suspend') { const s = await sim.snapshot(); await (s.suspended ? sim.resume() : sim.suspend()); return drawTreasury(); }
+  if (d.revoke) return guard(b, () => control('revoke', d.revoke)); if (d.try) return guard(b, async () => show(await TRY[d.try][1]()));
+  if (b.id === 'tr-last') return guard(b, lastDollar); if (b.id === 'tr-stop') return stopper?.abort(); if (b.id === 'tr-play') return replay(false); if (b.id === 'tr-all') return replay(true); if (b.id === 'tr-reset') { if (!real()) return setMode(mode); if (busy || bank?.open().length || !confirm('Forget this test treasury and make a new one? Its keys are deleted from this tab.')) return drawOpen(); saved = { env: 'testnet' }; store(); connect(); return setMode(mode); }
+  if (b.id === 'tr-suspend') return guard(b, async () => control((await need().snapshot()).suspended ? 'resume' : 'suspend'));
 });
 $('tr-form').addEventListener('submit', (ev) => { ev.preventDefault(); if (status?.available && status.provider?.kind === 'model') start(remoteTurn(), false); });
-$('tr-force').addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target.elements; guard(ev.submitter, async () => { parseAmount(f.amount.value); show(await ask(f.agent.value, PAYEES[f.to.value], f.amount.value.trim(), f.symbol.value)); }); });
+$('tr-force').addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target.elements; guard(ev.submitter, async () => { parseAmount(f.amount.value); show(await ask(f.agent.value, need().payees[f.to.value], f.amount.value.trim(), f.symbol.value)); }); });
 $('tr-task').addEventListener('input', (e) => { e.target.setCustomValidity(e.target.value.trim() ? '' : 'Write a task first.'); });
 for (const r of root.querySelectorAll('input[name=who]')) r.addEventListener('change', () => { if (r.value === 'operations') $('tr-task').value = 'Is the Stellar testnet healthy enough to send our batch of payments now?'; else if (r.value === 'research') $('tr-task').value = $('tr-task').defaultValue; });
 if (root.classList.contains('active')) open();

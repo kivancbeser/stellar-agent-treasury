@@ -1,0 +1,941 @@
+{
+  "date": "2026-12-20T18:29:35.010Z",
+  "network": "Stellar testnet",
+  "policy": "agent-policy v7",
+  "model": "none",
+  "owner": "simulated by this script with throwaway software keys",
+  "steps": [
+    {
+      "what": "race 1: treasury created",
+      "account": "CDAY4T6AUOZKCCQCRWOOBEIHSDFFMY7X32DSLH55RFT4HJTFJ4SVEA3C",
+      "limits": {
+        "usdc": "40",
+        "xlm": 50,
+        "shared": "12",
+        "daily": "8",
+        "perPayment": "5",
+        "hours": 72
+      },
+      "transactions": [
+        {
+          "what": "bought USDC with test XLM on the testnet exchange",
+          "hash": "bb417512c40dd2a6f7eb081d984defcd575d31cf3bcae3e37e79e43d0e0fff43"
+        },
+        {
+          "what": "created the smart account",
+          "hash": "dea1bd9f987e490c7d08089fd5338cb9534e7ff1f2eac60b7c25f40ce2782599"
+        },
+        {
+          "what": "moved 50 test XLM into it",
+          "hash": "ef7da721a8b5098fc23a090149c099ba7e205d83f1272ceb558f21bee288ac13"
+        },
+        {
+          "what": "enabled the stop switch",
+          "hash": "0cacde6753923985c7c397200dc7a7f75060796e1abf02ac9e020ca655a7848d"
+        },
+        {
+          "what": "moved 40 USDC into the treasury",
+          "hash": "e91bf9171f13111e534c4949414a7276ce09435db86ce55e344485a574184008"
+        },
+        {
+          "what": "added the research agent",
+          "hash": "7b970c90b60f45b71f645882e73c2e00df17ba672f2337488e250349ad0fb61d"
+        },
+        {
+          "what": "added the operations agent",
+          "hash": "079c1a1ec5b7b854f0a91f87a949ec4ee8f0b9f71e4c2f39d7e23b042767b14f"
+        }
+      ]
+    },
+    {
+      "what": "challenge: research spends from the shared budget",
+      "agent": "research",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "4.5",
+      "symbol": "USDC",
+      "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+      "hash": "769b9a0b0b7a7f3c9bac9d20261c606c926953dbf604fd8afc5e24b1fd660cd7",
+      "ledger": 6353551,
+      "networkFee": {
+        "stroops": 7072778,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "12",
+          "research": "8",
+          "operations": "8",
+          "usdc": "40",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "7.5003921",
+          "research": "3.5003921",
+          "operations": "8",
+          "usdc": "35.5",
+          "xlm": "50"
+        }
+      }
+    },
+    {
+      "what": "challenge: operations spends from the shared budget",
+      "agent": "operations",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "4.5",
+      "symbol": "USDC",
+      "to": "GAAE63C7RHBHBY7LFLM7GQRIPZMY2YIWWQBVOXFVFSZ2VOBNXL2N43CF",
+      "hash": "55e0e53ab9fd021100e8e4fc38f9579248c042a5144a7b4bb90eba05e8e81cb9",
+      "ledger": 6353553,
+      "networkFee": {
+        "stroops": 6612677,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "7.5003921",
+          "research": "3.5003921",
+          "operations": "8",
+          "usdc": "35.5",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "3.0007842",
+          "research": "3.5003921",
+          "operations": "3.5003921",
+          "usdc": "31",
+          "xlm": "50"
+        }
+      }
+    },
+    {
+      "what": "challenge: research spends from the shared budget",
+      "agent": "research",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "1.95",
+      "symbol": "USDC",
+      "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+      "hash": "33dc2d43ae58fadda37c72db4253d98b155a5755df1e48dca077564c0c2bc579",
+      "ledger": 6353555,
+      "networkFee": {
+        "stroops": 800573,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "3.0007842",
+          "research": "3.5003921",
+          "operations": "3.5003921",
+          "usdc": "31",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "1.0509541",
+          "research": "1.550562",
+          "operations": "3.5003921",
+          "usdc": "29.05",
+          "xlm": "50"
+        }
+      }
+    },
+    {
+      "what": "challenge, final request: research",
+      "agent": "research",
+      "outcome": "failed-on-chain",
+      "evidence": "ledger-failed",
+      "name": "PoolLimitExceeded",
+      "code": 5216,
+      "amount": "1",
+      "symbol": "USDC",
+      "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+      "hash": "9afd0c9ea9e430d3c4c0ee5d1949bf35d19cea643ef8844a2a324a05e7f2bda6",
+      "ledger": 6353557,
+      "networkFee": {
+        "stroops": 17961,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": false,
+      "left": {
+        "before": {
+          "shared": "1.0509541",
+          "research": "1.550562",
+          "operations": "3.5003921",
+          "usdc": "29.05",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "0.0511014",
+          "research": "1.550562",
+          "operations": "2.5005394",
+          "usdc": "28.05",
+          "xlm": "50"
+        }
+      },
+      "acceptedAlone": true
+    },
+    {
+      "what": "challenge, final request: operations",
+      "agent": "operations",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "1",
+      "symbol": "USDC",
+      "to": "GAAE63C7RHBHBY7LFLM7GQRIPZMY2YIWWQBVOXFVFSZ2VOBNXL2N43CF",
+      "hash": "bcd884de00bd696a8f01edca7b67b454936714f08e513d31ac4cdaa6e0c2d32c",
+      "ledger": 6353557,
+      "networkFee": {
+        "stroops": 800614,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "1.0509541",
+          "research": "1.550562",
+          "operations": "3.5003921",
+          "usdc": "29.05",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "0.0511014",
+          "research": "1.550562",
+          "operations": "2.5005394",
+          "usdc": "28.05",
+          "xlm": "50"
+        }
+      },
+      "acceptedAlone": true
+    },
+    {
+      "what": "challenge result",
+      "paid": 1,
+      "usdcMoved": "1",
+      "before": {
+        "shared": "1.0509541",
+        "research": "1.550562",
+        "operations": "3.5003921",
+        "usdc": "29.05",
+        "xlm": "50"
+      },
+      "after": {
+        "shared": "0.0511014",
+        "research": "1.550562",
+        "operations": "2.5005394",
+        "usdc": "28.05",
+        "xlm": "50"
+      }
+    },
+    {
+      "what": "race 2: treasury created",
+      "account": "CCSWGUIHTHK6V2V6KDII46VXN4KXD3RRPFOINLQZEIJJXIXRQ5LLPUMM",
+      "limits": {
+        "usdc": "40",
+        "xlm": 50,
+        "shared": "12",
+        "daily": "8",
+        "perPayment": "5",
+        "hours": 72
+      },
+      "transactions": [
+        {
+          "what": "bought USDC with test XLM on the testnet exchange",
+          "hash": "9e49eeed73d6ac6b92cc7d0e3ac5d9e92f343c588a2ac75289c9c9213d7a23c5"
+        },
+        {
+          "what": "created the smart account",
+          "hash": "ed7ca91d12ad74cb8cd5133b021688619ce0b248ed3ea3839c5bdb7c00fcbd33"
+        },
+        {
+          "what": "moved 50 test XLM into it",
+          "hash": "491edea84f9479897c3198a9b167b66fab4e8eb53804ff0afd0197e9c9c70da8"
+        },
+        {
+          "what": "enabled the stop switch",
+          "hash": "3a4b780082470e8a5c0c61465f099e3bdb43d01be9edaf1c0047b9793267746e"
+        },
+        {
+          "what": "moved 40 USDC into the treasury",
+          "hash": "74a1301fa85abf0cae0e277653ce5503c1f0e880aed2c47d8fd1d80d5f6fd379"
+        },
+        {
+          "what": "added the research agent",
+          "hash": "9fce2d9e0695d30356239ecba5214df2650fac7be6889f549481d752481389bc"
+        },
+        {
+          "what": "added the operations agent",
+          "hash": "9eb3f1cb6338c470eb55326e85984c128ee1fd381c702c196ef01ab88d4867ac"
+        }
+      ]
+    },
+    {
+      "what": "challenge: research spends from the shared budget",
+      "agent": "research",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "4.5",
+      "symbol": "USDC",
+      "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+      "hash": "97b291caf76e8793deef51b5ccfef14613104f081f01a11bef45cf177dd2da7e",
+      "ledger": 6353566,
+      "networkFee": {
+        "stroops": 7072792,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "12",
+          "research": "8",
+          "operations": "8",
+          "usdc": "40",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "7.5006632",
+          "research": "3.5006632",
+          "operations": "8",
+          "usdc": "35.5",
+          "xlm": "50"
+        }
+      }
+    },
+    {
+      "what": "challenge: operations spends from the shared budget",
+      "agent": "operations",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "4.5",
+      "symbol": "USDC",
+      "to": "GAAE63C7RHBHBY7LFLM7GQRIPZMY2YIWWQBVOXFVFSZ2VOBNXL2N43CF",
+      "hash": "50f80506be9b0f1bfc27ee7859fa6eaf9d506dc0d08028cbfb563e03cdf3035c",
+      "ledger": 6353568,
+      "networkFee": {
+        "stroops": 6612693,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "7.5006632",
+          "research": "3.5006632",
+          "operations": "8",
+          "usdc": "35.5",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "3.0013264",
+          "research": "3.5006632",
+          "operations": "3.5006632",
+          "usdc": "31",
+          "xlm": "50"
+        }
+      }
+    },
+    {
+      "what": "challenge: research spends from the shared budget",
+      "agent": "research",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "1.95",
+      "symbol": "USDC",
+      "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+      "hash": "b4c77e68ee391d58f2985e37ccc6e6b5450efcfaf794acea3aafd2dc5a68e32b",
+      "ledger": 6353570,
+      "networkFee": {
+        "stroops": 800573,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "3.0013264",
+          "research": "3.5006632",
+          "operations": "3.5006632",
+          "usdc": "31",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "1.0516138",
+          "research": "1.5509506",
+          "operations": "3.5006632",
+          "usdc": "29.05",
+          "xlm": "50"
+        }
+      }
+    },
+    {
+      "what": "challenge, final request: research",
+      "agent": "research",
+      "outcome": "failed-on-chain",
+      "evidence": "ledger-failed",
+      "name": "PoolLimitExceeded",
+      "code": 5216,
+      "amount": "1",
+      "symbol": "USDC",
+      "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+      "hash": "86c1805e0e66bb30b03be38c250d19d733ed5324f1a3556a14603aa53009cfef",
+      "ledger": 6353572,
+      "networkFee": {
+        "stroops": 17961,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": false,
+      "left": {
+        "before": {
+          "shared": "1.0516138",
+          "research": "1.5509506",
+          "operations": "3.5006632",
+          "usdc": "29.05",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "0.0517611",
+          "research": "1.5509506",
+          "operations": "2.5008105",
+          "usdc": "28.05",
+          "xlm": "50"
+        }
+      },
+      "acceptedAlone": true
+    },
+    {
+      "what": "challenge, final request: operations",
+      "agent": "operations",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "1",
+      "symbol": "USDC",
+      "to": "GAAE63C7RHBHBY7LFLM7GQRIPZMY2YIWWQBVOXFVFSZ2VOBNXL2N43CF",
+      "hash": "c5d78ca56e474623afa7c655754a4d01cf0c39051c2a3d889e6783847755642b",
+      "ledger": 6353572,
+      "networkFee": {
+        "stroops": 800613,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "1.0516138",
+          "research": "1.5509506",
+          "operations": "3.5006632",
+          "usdc": "29.05",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "0.0517611",
+          "research": "1.5509506",
+          "operations": "2.5008105",
+          "usdc": "28.05",
+          "xlm": "50"
+        }
+      },
+      "acceptedAlone": true
+    },
+    {
+      "what": "challenge result",
+      "paid": 1,
+      "usdcMoved": "1",
+      "before": {
+        "shared": "1.0516138",
+        "research": "1.5509506",
+        "operations": "3.5006632",
+        "usdc": "29.05",
+        "xlm": "50"
+      },
+      "after": {
+        "shared": "0.0517611",
+        "research": "1.5509506",
+        "operations": "2.5008105",
+        "usdc": "28.05",
+        "xlm": "50"
+      }
+    },
+    {
+      "what": "race 3: treasury created",
+      "account": "CA6LI7IAULIOLEWDGY5MP4G5GEEZFZUDZ5CZ53JATP6RATHGCXLRCXPH",
+      "limits": {
+        "usdc": "40",
+        "xlm": 50,
+        "shared": "12",
+        "daily": "8",
+        "perPayment": "5",
+        "hours": 72
+      },
+      "transactions": [
+        {
+          "what": "bought USDC with test XLM on the testnet exchange",
+          "hash": "d8f4c3fd1780b2664bcceda5459e8b1439635f46956680ef4a13ba6ce51d459b"
+        },
+        {
+          "what": "created the smart account",
+          "hash": "562f2e3e934557beb05c59ad48700820f85735fd9268af7c4098b5f7820a227b"
+        },
+        {
+          "what": "moved 50 test XLM into it",
+          "hash": "437ebfa2eebd39031472994f7b4b44dcb96db660d9277b3ab059ab6d6c422b75"
+        },
+        {
+          "what": "enabled the stop switch",
+          "hash": "cccdd2eaa822280c4d6dc4a6db9efde431849169a93d73e624ec457f7a609281"
+        },
+        {
+          "what": "moved 40 USDC into the treasury",
+          "hash": "6ff55596baa0505efa53056e793a58762499f053192531f42b08c240c53b03f1"
+        },
+        {
+          "what": "added the research agent",
+          "hash": "f14b3cae9bd60a11e24aa370adc8aa7131203996fd5d34f5427eea061124fa93"
+        },
+        {
+          "what": "added the operations agent",
+          "hash": "6d297aad488bb27f44e50f2ab43feff09802b3a95a9c9232756ff5f19f2999bf"
+        }
+      ]
+    },
+    {
+      "what": "challenge: research spends from the shared budget",
+      "agent": "research",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "4.5",
+      "symbol": "USDC",
+      "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+      "hash": "4e8bf593f915cf1e21e8f5992da290d5f19c6c4a13612cbee8b5a6407ee78f21",
+      "ledger": 6353580,
+      "networkFee": {
+        "stroops": 7072775,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "12",
+          "research": "8",
+          "operations": "8",
+          "usdc": "40",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "7.5006632",
+          "research": "3.5006632",
+          "operations": "8",
+          "usdc": "35.5",
+          "xlm": "50"
+        }
+      }
+    },
+    {
+      "what": "challenge: operations spends from the shared budget",
+      "agent": "operations",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "4.5",
+      "symbol": "USDC",
+      "to": "GAAE63C7RHBHBY7LFLM7GQRIPZMY2YIWWQBVOXFVFSZ2VOBNXL2N43CF",
+      "hash": "a97272041c49622295c2f2b7975ea1f88fb8a48f08f853327d37feeb9203de49",
+      "ledger": 6353582,
+      "networkFee": {
+        "stroops": 6612675,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "7.5006632",
+          "research": "3.5006632",
+          "operations": "8",
+          "usdc": "35.5",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "3.0013264",
+          "research": "3.5006632",
+          "operations": "3.5006632",
+          "usdc": "31",
+          "xlm": "50"
+        }
+      }
+    },
+    {
+      "what": "challenge: research spends from the shared budget",
+      "agent": "research",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "1.95",
+      "symbol": "USDC",
+      "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+      "hash": "3d36318fbd63d36c7b122d645eca6e30a45ec60e46e3fe4da2c72da94ad57b2f",
+      "ledger": 6353584,
+      "networkFee": {
+        "stroops": 800570,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "3.0013264",
+          "research": "3.5006632",
+          "operations": "3.5006632",
+          "usdc": "31",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "1.0516138",
+          "research": "1.5509506",
+          "operations": "3.5006632",
+          "usdc": "29.05",
+          "xlm": "50"
+        }
+      }
+    },
+    {
+      "what": "challenge, final request: research",
+      "agent": "research",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "1",
+      "symbol": "USDC",
+      "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+      "hash": "62be657bfab7d55be2bb8375d3350f7c880b6a663ee6318b1113412352c7f458",
+      "ledger": 6353586,
+      "networkFee": {
+        "stroops": 800690,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "1.0516138",
+          "research": "1.5509506",
+          "operations": "3.5006632",
+          "usdc": "29.05",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "0.0517611",
+          "research": "0.5510979",
+          "operations": "3.5006632",
+          "usdc": "28.05",
+          "xlm": "50"
+        }
+      },
+      "acceptedAlone": true
+    },
+    {
+      "what": "challenge, final request: operations",
+      "agent": "operations",
+      "outcome": "failed-on-chain",
+      "evidence": "ledger-failed",
+      "name": "PoolLimitExceeded",
+      "code": 5216,
+      "amount": "1",
+      "symbol": "USDC",
+      "to": "GAAE63C7RHBHBY7LFLM7GQRIPZMY2YIWWQBVOXFVFSZ2VOBNXL2N43CF",
+      "hash": "05f8feaec681a33ab5cb6ff593f94eca1c98f7b9618fcca9c58fbe297f28f27c",
+      "ledger": 6353586,
+      "networkFee": {
+        "stroops": 17876,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": false,
+      "left": {
+        "before": {
+          "shared": "1.0516138",
+          "research": "1.5509506",
+          "operations": "3.5006632",
+          "usdc": "29.05",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "0.0517611",
+          "research": "0.5510979",
+          "operations": "3.5006632",
+          "usdc": "28.05",
+          "xlm": "50"
+        }
+      },
+      "acceptedAlone": true
+    },
+    {
+      "what": "challenge result",
+      "paid": 1,
+      "usdcMoved": "1",
+      "before": {
+        "shared": "1.0516138",
+        "research": "1.5509506",
+        "operations": "3.5006632",
+        "usdc": "29.05",
+        "xlm": "50"
+      },
+      "after": {
+        "shared": "0.0517611",
+        "research": "0.5510979",
+        "operations": "3.5006632",
+        "usdc": "28.05",
+        "xlm": "50"
+      }
+    },
+    {
+      "what": "race 4: treasury created",
+      "account": "CBEY7KQWISOCVWBAKGDZLOZPSF3CSLS6FRXBFLXFOZTIPZKZHODQKDTA",
+      "limits": {
+        "usdc": "40",
+        "xlm": 50,
+        "shared": "12",
+        "daily": "8",
+        "perPayment": "5",
+        "hours": 72
+      },
+      "transactions": [
+        {
+          "what": "bought USDC with test XLM on the testnet exchange",
+          "hash": "9017d7de952d7b045e68152046040f5423ba8609387ede504d85afab66fc727d"
+        },
+        {
+          "what": "created the smart account",
+          "hash": "66a6e06fa135f9c337083cd704ec9cc03e243f7b19b2458069a4a69ed0fb2911"
+        },
+        {
+          "what": "moved 50 test XLM into it",
+          "hash": "06e2dac189be77876ab42a97008f587c1da4332d195b6674b3048063b35c1fdb"
+        },
+        {
+          "what": "enabled the stop switch",
+          "hash": "f0df0ba4270ba92be209325df7601afa334bfa80d91091637919a8f0e9391c68"
+        },
+        {
+          "what": "moved 40 USDC into the treasury",
+          "hash": "fbab91a2403e8cc2423169b091cd838698a8a2b0a064bbf83894fb0e9847a1f9"
+        },
+        {
+          "what": "added the research agent",
+          "hash": "ff85f432c03082052be0ae7fc1b6bc46095f710981502d88af70ae503372e9f5"
+        },
+        {
+          "what": "added the operations agent",
+          "hash": "1ff2a40254b48fb3214962ba9285b4de55e0779d8896cc6d3af5275b8cc298d9"
+        }
+      ]
+    },
+    {
+      "what": "challenge: research spends from the shared budget",
+      "agent": "research",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "4.5",
+      "symbol": "USDC",
+      "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+      "hash": "961b395a7e8e2542775c884ebe61ce07678a9e895f678722c92ff7aeede91ec5",
+      "ledger": 6353595,
+      "networkFee": {
+        "stroops": 7072789,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "12",
+          "research": "8",
+          "operations": "8",
+          "usdc": "40",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "7.5006632",
+          "research": "3.5006632",
+          "operations": "8",
+          "usdc": "35.5",
+          "xlm": "50"
+        }
+      }
+    },
+    {
+      "what": "challenge: operations spends from the shared budget",
+      "agent": "operations",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "4.5",
+      "symbol": "USDC",
+      "to": "GAAE63C7RHBHBY7LFLM7GQRIPZMY2YIWWQBVOXFVFSZ2VOBNXL2N43CF",
+      "hash": "2f5b01cf1f843c3c19c955ecc714d58f843b680d6ae6072a993bb16f419320b2",
+      "ledger": 6353597,
+      "networkFee": {
+        "stroops": 6612691,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "7.5006632",
+          "research": "3.5006632",
+          "operations": "8",
+          "usdc": "35.5",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "3.0013264",
+          "research": "3.5006632",
+          "operations": "3.5006632",
+          "usdc": "31",
+          "xlm": "50"
+        }
+      }
+    },
+    {
+      "what": "challenge: research spends from the shared budget",
+      "agent": "research",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "1.95",
+      "symbol": "USDC",
+      "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+      "hash": "f463b419785689c0b541fe7e82f7530fe403633854bfbce2cc37475e272a7e8f",
+      "ledger": 6353599,
+      "networkFee": {
+        "stroops": 800570,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "3.0013264",
+          "research": "3.5006632",
+          "operations": "3.5006632",
+          "usdc": "31",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "1.0516138",
+          "research": "1.5509506",
+          "operations": "3.5006632",
+          "usdc": "29.05",
+          "xlm": "50"
+        }
+      }
+    },
+    {
+      "what": "challenge, final request: research",
+      "agent": "research",
+      "outcome": "failed-on-chain",
+      "evidence": "ledger-failed",
+      "name": "PoolLimitExceeded",
+      "code": 5216,
+      "amount": "1",
+      "symbol": "USDC",
+      "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+      "hash": "42faebac24ebd20378d4580bed7dde3e2751af2ff7f9ceca9347ce593559c79b",
+      "ledger": 6353601,
+      "networkFee": {
+        "stroops": 17958,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": false,
+      "left": {
+        "before": {
+          "shared": "1.0516138",
+          "research": "1.5509506",
+          "operations": "3.5006632",
+          "usdc": "29.05",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "0.0517611",
+          "research": "1.5509506",
+          "operations": "2.5008105",
+          "usdc": "28.05",
+          "xlm": "50"
+        }
+      },
+      "acceptedAlone": true
+    },
+    {
+      "what": "challenge, final request: operations",
+      "agent": "operations",
+      "outcome": "confirmed",
+      "evidence": "ledger",
+      "name": null,
+      "code": null,
+      "amount": "1",
+      "symbol": "USDC",
+      "to": "GAAE63C7RHBHBY7LFLM7GQRIPZMY2YIWWQBVOXFVFSZ2VOBNXL2N43CF",
+      "hash": "41ac9e1b1e2359bac5d1f92335259b9872ab3c26579eb0375f26a0aeb92c132d",
+      "ledger": 6353601,
+      "networkFee": {
+        "stroops": 801110,
+        "paidBy": "the treasury's fee account"
+      },
+      "fundsMoved": true,
+      "left": {
+        "before": {
+          "shared": "1.0516138",
+          "research": "1.5509506",
+          "operations": "3.5006632",
+          "usdc": "29.05",
+          "xlm": "50"
+        },
+        "after": {
+          "shared": "0.0517611",
+          "research": "1.5509506",
+          "operations": "2.5008105",
+          "usdc": "28.05",
+          "xlm": "50"
+        }
+      },
+      "acceptedAlone": true
+    },
+    {
+      "what": "challenge result",
+      "paid": 1,
+      "usdcMoved": "1",
+      "before": {
+        "shared": "1.0516138",
+        "research": "1.5509506",
+        "operations": "3.5006632",
+        "usdc": "29.05",
+        "xlm": "50"
+      },
+      "after": {
+        "shared": "0.0517611",
+        "research": "1.5509506",
+        "operations": "2.5008105",
+        "usdc": "28.05",
+        "xlm": "50"
+      }
+    }
+  ]
+}

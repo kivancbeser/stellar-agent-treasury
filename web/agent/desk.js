@@ -19,8 +19,8 @@ export function createDesk({ backend, agent, onEvent = () => {}, limits = {}, wa
   const requests = new Map(), bought = new Map(), results = [], asked = new Set();
   let report = null, line = Promise.resolve(), attempts = 0;
   const say = (layer, event, data = {}) => onEvent({ at: Date.now(), agent, backend: backend.kind, layer, event, ...data });
-  const record = (item, r, authorizedBy) => { const x = { item, authorizedBy, outcome: r.outcome, name: r.name ?? null, symbol: r.symbol, amount: r.amount, to: r.to, hash: r.hash ?? null, networkFee: r.networkFee ?? null, simulated: !!r.simulated, fundsMoved: r.fundsMoved, before: r.before, after: r.after }; results.push(x); return x; };
-  const pay = (item, kind, fn) => (journal ? journal.once(`${kind}:${agent}:${item}`, fn, run) : fn());
+  const record = (item, r, authorizedBy) => { const x = { item, authorizedBy, outcome: r.outcome, name: r.name ?? null, code: r.code ?? null, symbol: r.symbol, amount: r.amount, to: r.to, hash: r.hash ?? null, networkFee: r.networkFee ?? null, simulated: !!r.simulated, fundsMoved: r.fundsMoved, before: r.before, after: r.after }; results.push(x); return x; };
+  const pay = (item, kind, fn) => (journal ? journal.once(`${kind}:${agent}:${item}`, fn, run, { agent, item }) : fn());
   const told = (r) => ({ outcome: r.outcome, reason: r.name ?? r.why ?? null, fundsMoved: r.fundsMoved ?? 'unknown', ...(OPEN.includes(r.outcome) ? { note: 'The outcome is not known. Do not buy this item again.' } : {}) });
 
   const tools = {
@@ -31,7 +31,7 @@ export function createDesk({ backend, agent, onEvent = () => {}, limits = {}, wa
       const terms = await known(item); say('model', 'asks to buy', { item, reason, amount: terms.amount, symbol: terms.symbol });
       notAgain(item); if (attempts >= max.purchases) throw new CallError(`This run may try ${max.purchases} purchases at most.`);
       attempts++; asked.add(item); say('desk', 'request is valid, passed to the agent key', { item });
-      let r; try { r = await pay(item, 'buy', () => backend.buy(agent, item)); } catch (e) { asked.delete(item); say('settlement', 'not sent', { item, outcome: 'error', why: e.message }); throw e; }
+      let r; try { r = await pay(item, 'buy', (note) => backend.buy(agent, item, note)); } catch (e) { asked.delete(item); say('settlement', 'not sent', { item, outcome: 'error', why: e.message }); throw e; }
       say('contract', isPaid(r) ? 'payment allowed and settled' : r.outcome === 'refused' ? 'payment refused' : 'payment outcome is open', { item, ...record(item, r, 'agent'), why: r.why });
       if (!isPaid(r)) return told(r);
       bought.set(item, r.data); return { outcome: 'paid', amount: `${r.amount} ${r.symbol}`, transaction: r.hash ?? 'none, simulated', ...foreign(r.data) };
@@ -80,7 +80,7 @@ export function createDesk({ backend, agent, onEvent = () => {}, limits = {}, wa
     if (what !== 'approve') { q.state = 'declined'; say('owner', 'declined the request', { item: q.item, id: q.id }); q.settle(); return { state: q.state }; }
     q.state = 'signing'; say('owner', 'approved one exact payment', { item: q.item, id: q.id, amount: q.amount, symbol: q.symbol });
     try {
-      q.result = await pay(q.item, 'owner', () => backend.ownerBuy(q.item, q)); q.state = isPaid(q.result) ? 'approved and paid' : OPEN.includes(q.result.outcome) ? 'approved, outcome not known' : 'approved, but not paid';
+      q.result = await pay(q.item, 'owner', (note) => backend.ownerBuy(q.item, q, note)); q.state = isPaid(q.result) ? 'approved and paid' : OPEN.includes(q.result.outcome) ? 'approved, outcome not known' : 'approved, but not paid';
       say('settlement', isPaid(q.result) ? 'owner payment settled' : 'owner payment did not settle', { item: q.item, ...record(q.item, q.result, 'owner'), why: q.result.why }); if (isPaid(q.result)) bought.set(q.item, q.result.data);
     } catch (e) { q.state = 'approved, but not sent'; say('settlement', 'not sent', { item: q.item, outcome: 'error', why: e.message }); }
     q.settle(); return { state: q.state, result: q.result };

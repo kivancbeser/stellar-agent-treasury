@@ -1,0 +1,344 @@
+{
+  "network": "Stellar testnet",
+  "source": {
+    "version": "0.4.0-alpha.1-dev",
+    "commit": "9b786a378666a5d470edb8ccde83f38724b7cf0a",
+    "modified": false
+  },
+  "started": "2026-12-20T18:10:51.455Z",
+  "mid": null,
+  "finish": null,
+  "design": {
+    "perVersion": 2,
+    "pay": "1",
+    "ownXlm": 3,
+    "poolXlm": 4,
+    "agents": [
+      "measure-a",
+      "measure-b"
+    ]
+  },
+  "contracts": {
+    "v7": "CD775F3BRGMWAILJBRPFEDF4ZFXKJZOAHQ5EFZS7VFFO3KEQXYZTOPML",
+    "v8": "CDZ4AGRYPHIW2TQ766I5JRYM75CP7HXCSY57ZX2OEXMHCIYMQD6DFBBN"
+  },
+  "unit": "stroops charged, read back from the ledger",
+  "accounts": [
+    {
+      "version": "v7",
+      "account": "CCY6RK4DFWKJ2RQDBRCA7E3RQTZAOMLFPV5Y6ZJ7GIZLQ32I47AXWOTZ",
+      "steps": [
+        {
+          "phase": "start",
+          "name": "create",
+          "hash": "fb243c2080d025a41ae8fd6134ab7e0af65c525a7b334f2a47d3e3a46f54a82c",
+          "fee": 1031615,
+          "at": 1797790261
+        },
+        {
+          "phase": "start",
+          "name": "fund",
+          "hash": "2f408aa90ddd22257affe0d3c5221658ea0c4cc0a09a18c8818cc02293d3eea0",
+          "fee": 734550,
+          "at": 1797790266
+        },
+        {
+          "phase": "start",
+          "name": "emergency rule",
+          "hash": "b87faec050fbc6c5c5b359536431699f88810e897a8cd6902f566f17b93afec7",
+          "fee": 2711606,
+          "at": 1797790271
+        },
+        {
+          "phase": "start",
+          "name": "add measure-a",
+          "hash": "92ada7614bb383bac2e140110a66c28006155a6579a4a6fcfeb919b45828765d",
+          "fee": 2784910,
+          "at": 1797790276
+        },
+        {
+          "phase": "start",
+          "name": "add measure-b",
+          "hash": "9c200f730f9858361eed569d6ed32c29aa3c736610bb9c003c53051fe44e157a",
+          "fee": 2012610,
+          "at": 1797790281
+        },
+        {
+          "phase": "start",
+          "name": "first payment",
+          "hash": "9c6861831df7dbe839c93a3589a2fc86a61578c49494ade470c7d32467571200",
+          "fee": 6270046,
+          "at": 1797790286
+        },
+        {
+          "phase": "start",
+          "name": "later payment",
+          "hash": "11d8518ecdd2ca48390aa433dda8f2c705b3bed70e4390a72db79a0e1f9cf5b1",
+          "fee": 798511,
+          "at": 1797790291
+        },
+        {
+          "phase": "start",
+          "name": "second agent, first payment",
+          "hash": "ae9e8a0d588cad95eddd3c722583d0a8d82a78d69bf6cbcad2acedeb8309ec23",
+          "fee": 5801089,
+          "at": 1797790296
+        },
+        {
+          "phase": "start",
+          "name": "second agent, later payment",
+          "hash": "5a6a633c41d981b9ce7293bd7e7743c8acf5936f47dc057d666b16758ab92a4b",
+          "fee": 798593,
+          "at": 1797790301
+        }
+      ],
+      "checks": [
+        {
+          "phase": "start",
+          "name": "A is refused by the shared budget although its own budget has room",
+          "ok": true,
+          "detail": "PoolLimitExceeded",
+          "at": "2026-12-20T18:11:42.942Z"
+        }
+      ],
+      "error": null
+    },
+    {
+      "version": "v8",
+      "account": "CDDHJYLGU5J7HFNL3ZSWWM22M3PLDVMX6EW6KG2LLIIZ226F4JLW3GFI",
+      "steps": [
+        {
+          "phase": "start",
+          "name": "create",
+          "hash": "717fd735d0a599ebd18782c9155da17ba6c03c813e9ef2f9a13df19e4311bcce",
+          "fee": 1031616,
+          "at": 1797790311
+        },
+        {
+          "phase": "start",
+          "name": "fund",
+          "hash": "3f3e25f10b375d50c95dd15ae0f32d2181ff4fc40ab7357a6da7c2b4eabd5d8f",
+          "fee": 734550,
+          "at": 1797790316
+        },
+        {
+          "phase": "start",
+          "name": "emergency rule",
+          "hash": "a285df0d3c0192ca4e5f8b5a7cf5cdd6102453694fcdeb8858e20f34e2f8d65e",
+          "fee": 2711606,
+          "at": 1797790321
+        },
+        {
+          "phase": "start",
+          "name": "add measure-a",
+          "hash": "d80f4aa201872ce5f1b8c5558c04d5294a4cc65e6a9169b9e9f56b77deaa4fef",
+          "fee": 4451864,
+          "at": 1797790326
+        },
+        {
+          "phase": "start",
+          "name": "add measure-b",
+          "hash": "8b058f9afa1df9d53a829eec4a2d59a7a1d2550cf71061f3575a4858bb83875e",
+          "fee": 3784690,
+          "at": 1797790331
+        },
+        {
+          "phase": "start",
+          "name": "first payment",
+          "hash": "b191f81b37ebcd2f03eb37328ca49969bfe2943e1d72b8f1b422ce2452c3e12e",
+          "fee": 2002817,
+          "at": 1797790336
+        },
+        {
+          "phase": "start",
+          "name": "later payment",
+          "hash": "17db3fc46b3564ba5db4784d43c67a4fd9e9e22a7257faaff15030405b69b0d8",
+          "fee": 22371,
+          "at": 1797790341
+        },
+        {
+          "phase": "start",
+          "name": "second agent, first payment",
+          "hash": "8939c4b611101182bc203a8d102d946de7f78e1a9238580876c62693bc5cb04c",
+          "fee": 1517842,
+          "at": 1797790346
+        },
+        {
+          "phase": "start",
+          "name": "second agent, later payment",
+          "hash": "171fbf52e35cc8af4814181deccf64c94a561a19ac59230866de06f225fef546",
+          "fee": 22413,
+          "at": 1797790351
+        }
+      ],
+      "checks": [
+        {
+          "phase": "start",
+          "name": "A is refused by the shared budget although its own budget has room",
+          "ok": true,
+          "detail": "PoolLimitExceeded",
+          "at": "2026-12-20T18:12:33.007Z"
+        }
+      ],
+      "error": null
+    },
+    {
+      "version": "v7",
+      "account": "CDD5I5O2P3HX3U4X24TY55UKCG2FUV73YNMWGC7OEJYAZGAOS7SW3GBJ",
+      "steps": [
+        {
+          "phase": "start",
+          "name": "create",
+          "hash": "9bfcd353f4d56ca8a553a1ee56a1dce657d5fd861e509f8a8bd3d009b4c3c7b0",
+          "fee": 1031616,
+          "at": 1797790361
+        },
+        {
+          "phase": "start",
+          "name": "fund",
+          "hash": "012dc82fa305b907b967786a2f003b3d71cef91404329cfb0cac4788e171dd6e",
+          "fee": 734550,
+          "at": 1797790366
+        },
+        {
+          "phase": "start",
+          "name": "emergency rule",
+          "hash": "732c77473d6c15ab20b76068f245fa683df11ba8eb920c34f57c93b455aa63a2",
+          "fee": 2711606,
+          "at": 1797790371
+        },
+        {
+          "phase": "start",
+          "name": "add measure-a",
+          "hash": "3bf61cf5952bd825f881d389beb5741a1d22830193d45a2c10e3790d821976b6",
+          "fee": 2784909,
+          "at": 1797790376
+        },
+        {
+          "phase": "start",
+          "name": "add measure-b",
+          "hash": "9ba8955a28f9ea50078a1c1ed3498f757f32b4e3838e1d590a1167117798cfc0",
+          "fee": 2013615,
+          "at": 1797790381
+        },
+        {
+          "phase": "start",
+          "name": "first payment",
+          "hash": "56eb5262eb294a3684f670e9a11ff99d231ccfcfe09e77ab6eb674c78a44a185",
+          "fee": 6273251,
+          "at": 1797790386
+        },
+        {
+          "phase": "start",
+          "name": "later payment",
+          "hash": "ee35d3a052d8eefd98a5edb74c93368faef0723e684169c1bb1e10d49fb91819",
+          "fee": 798910,
+          "at": 1797790391
+        },
+        {
+          "phase": "start",
+          "name": "second agent, first payment",
+          "hash": "f3fc243facc0f7d6d9bdf3f80a3f0360b96546505be9ed8512a7588bb22dd6d7",
+          "fee": 5804055,
+          "at": 1797790396
+        },
+        {
+          "phase": "start",
+          "name": "second agent, later payment",
+          "hash": "90cf891c42225977aad1828bfdb0a21ad1977bc7b24f03e4781e23352824f6bb",
+          "fee": 798992,
+          "at": 1797790401
+        }
+      ],
+      "checks": [
+        {
+          "phase": "start",
+          "name": "A is refused by the shared budget although its own budget has room",
+          "ok": true,
+          "detail": "PoolLimitExceeded",
+          "at": "2026-12-20T18:13:23.177Z"
+        }
+      ],
+      "error": null
+    },
+    {
+      "version": "v8",
+      "account": "CD3ADXK3STTAGUI5YDYS4IF2H4K4PBT4TSPPZVE7S4AMTZLS3PH7IMFZ",
+      "steps": [
+        {
+          "phase": "start",
+          "name": "create",
+          "hash": "e0101bb9cea3215647018ec1aadb491f4c37aca472d943027ddb68f4f331c0aa",
+          "fee": 1032132,
+          "at": 1797790411
+        },
+        {
+          "phase": "start",
+          "name": "fund",
+          "hash": "d68a378906d0a01911ae104ffc6c332109f27e78d7032d7ecf0bc3b0f8a2627b",
+          "fee": 734924,
+          "at": 1797790416
+        },
+        {
+          "phase": "start",
+          "name": "emergency rule",
+          "hash": "31e8b6193f27fef24416e0e1a4a1ef91c8ec39b8c345d561ee97f974aeb1980b",
+          "fee": 2712983,
+          "at": 1797790421
+        },
+        {
+          "phase": "start",
+          "name": "add measure-a",
+          "hash": "69ef828f7fc19a7d51b0002cd670c7ce6495c23a7d401c737d9994e0ed7a13e0",
+          "fee": 4454123,
+          "at": 1797790426
+        },
+        {
+          "phase": "start",
+          "name": "add measure-b",
+          "hash": "5ab10babe6a6f5da46eb79d68760c9307dc1d822ac978b84010f8e4a74fd9237",
+          "fee": 3786606,
+          "at": 1797790431
+        },
+        {
+          "phase": "start",
+          "name": "first payment",
+          "hash": "1c28bc55cdf34bead7e7f5404f0d3daac0989fcd9c3ed59e286ac245f76318f8",
+          "fee": 2003834,
+          "at": 1797790436
+        },
+        {
+          "phase": "start",
+          "name": "later payment",
+          "hash": "09f162f88a78ec0754ee1001df685f393973d036cce9f38419e421e800c1c98f",
+          "fee": 22375,
+          "at": 1797790441
+        },
+        {
+          "phase": "start",
+          "name": "second agent, first payment",
+          "hash": "eb895e4553e4c14db4d2d48abc81a564f064009b754e333382f69544844c0b66",
+          "fee": 1518611,
+          "at": 1797790446
+        },
+        {
+          "phase": "start",
+          "name": "second agent, later payment",
+          "hash": "d9d0c18da6c362ffe7612edf7b6b4347550d5935071cfab150b95bb1c4b72c85",
+          "fee": 22416,
+          "at": 1797790451
+        }
+      ],
+      "checks": [
+        {
+          "phase": "start",
+          "name": "A is refused by the shared budget although its own budget has room",
+          "ok": true,
+          "detail": "PoolLimitExceeded",
+          "at": "2026-12-20T18:14:12.923Z"
+        }
+      ],
+      "error": null
+    }
+  ]
+}

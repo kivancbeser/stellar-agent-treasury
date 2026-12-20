@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const REPO = 'https://github.com/kivancbeser/hybrid-pq-signer';
+const OWN_REPO = null; // set to the address of this repository once it is public. Until then no link may point at a commit nobody can open.
 const read = (f) => readFileSync(ROOT + f, 'utf8');
 export const versionFile = () => JSON.parse(read('version.json'));
 const git = (...a) => { const r = spawnSync('git', ['-C', ROOT, ...a], { encoding: 'utf8' }); return r.status === 0 ? r.stdout.trim() : null; };
@@ -21,7 +22,7 @@ export function buildInfo(env = process.env) {
   const modified = status === null ? null : status !== '';
   const channel = version.endsWith('-dev') ? 'development preview' : 'release build';
   return { version, channel, lastRelease, commit, modified, label: `v${version} · ${channel}${commit ? ` · source ${commit.slice(0, 7)}` : ''}${modified ? ' + local changes' : ''}`,
-    sourceUrl: commit ? `${REPO}/tree/${commit}` : REPO, releaseUrl: `${REPO}/releases/tag/${lastRelease}` };
+    sourceUrl: OWN_REPO && commit ? `${OWN_REPO}/tree/${commit}` : `${REPO}/tree/${lastRelease}`, docsRef: OWN_REPO ? commit : lastRelease, releaseUrl: `${REPO}/releases/tag/${lastRelease}` };
 }
 
 const DOCS = ['README.md', 'docs/JUDGE_GUIDE.md', 'docs/v030/DEVELOPER_QUICKSTART.md', 'docs/v030/STATUS_v0.3.0.md'];
@@ -36,7 +37,7 @@ export function versionProblems() {
   }
   want('sdk/mcp/server.mjs', read('sdk/mcp/server.mjs').match(/const VERSION = '([^']+)'/)?.[1], version);
   for (const f of DOCS.filter((x) => !x.includes('STATUS'))) if (existsSync(ROOT + f) && !read(f).includes(lastRelease)) out.push(`${f}: does not name the latest release ${lastRelease}`);
-  for (const f of ['web/index.html', 'web/watch.html']) { const m = read(f).replace(/Recorded with <a[^>]*>[^<]*/g, '').match(/v?0\.3\.0-alpha\.\d+/); if (m) out.push(`${f}: hard-coded version ${m[0]} (use data-build)`); }
+  for (const f of ['web/index.html', 'web/watch.html']) { const m = read(f).replace(/Recorded with <a[^>]*>[^<]*/g, '').match(/v?0\.[34]\.0-alpha\.\d+/); if (m) out.push(`${f}: hard-coded version ${m[0]} (use data-build)`); }
   return out;
 }
 function set(v) {

@@ -1,4 +1,16 @@
-# Hybrid PQ Signer
+# Hybrid PQ Signer: Agent Treasury
+
+> **Development version v0.4.0-alpha.1 for Stellar Hacks: Full Orbit.** It continues [Hybrid PQ Signer](https://github.com/kivancbeser/hybrid-pq-signer) v0.3.0-alpha.6, which was submitted to Build Your Bridge. [What existed before and what is new](docs/full-orbit/PROVENANCE.md). Links to a live demo below open the earlier version.
+
+Two AI agents buy data and services from one stablecoin treasury. A model chooses what to ask for. Limits on Stellar decide what is paid, and the owner approves exceptions.
+
+```bash
+npm ci --prefix sdk --ignore-scripts && npm ci --prefix x402 --ignore-scripts
+node scripts/build-site.mjs && node scripts/serve-local.mjs 5191   # then open http://127.0.0.1:5191/#treasury
+```
+The screen opens as a simulation: no wallet, no key, no transaction. [Architecture](docs/full-orbit/ARCHITECTURE.md) · [Guarantees and limits](docs/full-orbit/GUARANTEES.md) · [Live model and its cost](docs/full-orbit/MODEL-OPERATIONS.md) · [Starter example](examples/agent-treasury-starter/README.md) · [Progress](docs/full-orbit/PROGRESS.md)
+
+---
 
 **Give AI agents a budget without giving them control of your treasury.**
 

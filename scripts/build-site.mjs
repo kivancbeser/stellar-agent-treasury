@@ -27,6 +27,6 @@ for (const f of ['index.html', 'watch.html']) {
     .replace(/href="[^"]*"(?= data-build-href="source")/g, `href="${info.sourceUrl}"`)
     .replace(/href="[^"]*"(?= data-build-href="release")/g, `href="${info.releaseUrl}"`);
   // documentation links open the same revision, not another branch
-  writeFileSync(out + f, info.commit ? html.replace(/(github\.com\/kivancbeser\/hybrid-pq-signer\/blob\/)(?:main|exp\/v0\.3\.0)\//g, `$1${info.commit}/`) : html);
+  writeFileSync(out + f, info.docsRef ? html.replace(/(github\.com\/kivancbeser\/hybrid-pq-signer\/blob\/)(?:main|exp\/v0\.3\.0)\//g, `$1${info.docsRef}/`) : html);
 }
 console.log('built', out, '·', info.label);

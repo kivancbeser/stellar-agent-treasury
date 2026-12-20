@@ -74,7 +74,7 @@ A v8 payment is below the 50,000 stroops that the public x402.org facilitator ac
 | The owner pays more at the start | See the table. Short-lived agents that pay once or twice gain little |
 | Mainnet | Persistent entries live much longer there. In the local estimate an agent that pays once a day pays slightly more with v8 |
 | Removing during a payment | If an agent pays while its removal is being signed, the removal can fail once and must be prepared again |
-| Recognised by our tools | The SDK can read v8 when given its address. The scanner does not know v8 and reports it for review |
+| Recognised by our tools | Since v0.4.0 the SDK and the scanner know v8. The SDK refuses to add agents while another policy version still counts for the account |
 
 #### Status of the review findings
 A read-only AI review (not an audit) found no way to overspend and four medium findings. We broke each fixed part on purpose to see that a test fails.

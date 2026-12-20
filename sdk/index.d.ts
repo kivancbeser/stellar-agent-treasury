@@ -246,6 +246,9 @@ export class AgentSession {
   /** Moves tokens held by the fee payer itself into a smart account. */
   fundToken(p: { symbol?: string; to?: string; amount: string }): Promise<{ outcome: 'confirmed'; hash: string }>;
   agentPay(ruleId: number, p: { symbol?: string; to: string; amount: string }): Promise<AgentDecision>;
+  /** Signed and checked in simulation; nothing is sent until send(). Two payments at the same moment need two fee payers. */
+  prepareAgentPay(ruleId: number, p: { symbol?: string; to: string; amount: string; feePayer?: Keypair }): Promise<{ refused: AgentDecision } | { refused?: undefined; hash: string; send(): Promise<AgentDecision> }>;
+  prepareApproval(req: ApprovalRequest): Promise<{ refused: AgentDecision } | { refused?: undefined; hash: string; send(): Promise<AgentDecision> }>;
   explain(ruleId: number, p: { symbol?: string; to: string; amount: string }): Promise<{ state: unknown; sim: unknown }>;
   readAgent(ruleId: number): Promise<Record<string, unknown>>;
   requestApproval(p: { ruleId: number; symbol?: string; to: string; amount: string; reason?: string; x402?: string | null }): ApprovalRequest;
@@ -263,3 +266,8 @@ export interface X402Offer { resource: unknown; requirement: { scheme: 'exact'; 
 export function readPaymentRequired(res: Response, o: { tokens: Record<string, { token: string; decimals: number }> }): Promise<X402Offer>;
 /** One x402 purchase by an agent rule, or by the owner for one previously approved request. Verifies the receipt on the ledger. */
 export function payX402(session: AgentSession, url: string, o: { by: number | 'owner'; approved?: ApprovalRequest | null; fetchImpl?: typeof fetch; onStep?: (kind: string, text: string, offer?: X402Offer) => void }): Promise<{ outcome: 'paid' | 'refused' | 'declined' | 'unverified-receipt'; hash?: string | null; offer: X402Offer; code?: number | null; name?: string | null; data?: unknown }>;
+/** Read-only search for a signed x402 payment nobody confirmed. Anything short of proof is 'open'. */
+export function findTransfer(session: AgentSession, t: { asset: string; payTo: string; amount: string; fromLedger?: number; expiresLedger?: number }, o?: { known?: string[] }): Promise<{ state: 'paid'; hash: string; ledger: number } | { state: 'not-paid' } | { state: 'open'; why: string }>;
+/** Testnet only. */
+export function throwawayAccount(secret?: string | null, fetchImpl?: typeof fetch): Promise<Keypair>;
+export function buyTestnetUsdc(key: Keypair, amount: string): Promise<{ hash: string | null }>;

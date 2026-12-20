@@ -3,7 +3,7 @@
 The live model is **off** unless `AGENT_PROVIDER=claude` is set. A credential alone starts nothing. No model has been called from this code yet.
 
 ## What it needs
-1. `@anthropic-ai/sdk` installed for `agent/` with an exact version. It is not installed yet. npm showed 1.23.0 on 20 December 2026 (Apache-2.0).
+1. `npm ci --prefix agent --ignore-scripts`. It installs `@anthropic-ai/sdk` 1.23.0 (Apache-2.0, pinned, published with npm provenance from Anthropic's repository).
 2. A credential. On your own machine: `ant auth login`, or an API key in the environment. On a host: an API key in the host's secret store. Never in the repository or in anything under `web/`.
 3. A workspace of its own in the Claude Console with a **monthly spend limit**. This is the only hard limit. The limits below count per server process, and a serverless host may run several.
 
@@ -11,7 +11,7 @@ The live model is **off** unless `AGENT_PROVIDER=claude` is set. A credential al
 | Variable | Default | Meaning |
 |---|---|---|
 | `AGENT_PROVIDER` | off | `claude`, or `script` for tests |
-| `AGENT_MODEL` | `claude-opus-5-5` | A model without a known price is refused |
+| `AGENT_MODEL` | `claude-haiku-5-5` | A model without a known price is refused |
 | `AGENT_EFFORT` | `low` | `low`, `medium` or `high` |
 | `AGENT_MAX_TOKENS` | 6000 | Per turn, including thinking |
 | `AGENT_TIMEOUT_MS` | 50000 | Per turn. No automatic retry |
@@ -25,11 +25,18 @@ The live model is **off** unless `AGENT_PROVIDER=claude` is set. A credential al
 The task is limited to 300 characters. The log has run id, step, stop reason and token counts. It has no task text and no data.
 
 ## Cost
-Prices for Claude Opus 5.5, read on 20 December 2026 from [the price list](https://platform.claude.com/docs/en/about-claude/pricing): $4 per million input tokens, $20 output, $0.20 cache read, $5 cache write.
+Prices per million tokens, read on 20 December 2026 from [the price list](https://platform.claude.com/docs/en/about-claude/pricing). The cost columns are **estimates** from the size of scripted conversations (`node agent/evaluate.mjs plan` shows the assumptions). The first paid runs will replace them.
 
-| | USD | Kind |
+| Model | Input | Output | One task | Ten tasks |
+|---|---|---|---|---|
+| Claude Haiku 5.5 | $0.10 | $0.50 | $0.003 to 0.005 | $0.03 to 0.05 |
+| Claude Sonnet 5.5 | $2 | $10 | $0.06 to 0.11 | $0.65 to 1.07 |
+| Claude Opus 5.5 | $4 | $20 | $0.13 to 0.21 | $1.29 to 2.14 |
+
+**Which model.** Start with Haiku 5.5, because it is the cheapest and the tasks are short. This is a starting point, not a finding: Anthropic's own advice is to start with Opus and compare cheaper models by cost per finished task. Take Sonnet 5.5 if Haiku passes fewer than 9 of 10 tasks in two of three rounds.
+
+| Setting | USD | Kind |
 |---|---|---|
-| One run, about 8 to 10 turns | 0.10 to 0.25 | **Estimate.** Not measured. The first runs will replace it |
 | Most one run can use | 0.50 | Setting |
 | Most one server process can use per day | 5.00 | Setting, recommended for the judging period |
 
@@ -37,7 +44,19 @@ Prices for Claude Opus 5.5, read on 20 December 2026 from [the price list](https
 Max, Ultra and Team plans include monthly API credits that must be claimed on claude.ai. Free, Pro and Enterprise do not. They are tied to one Console organization, do not roll over, and do not cover use beyond the amount ([source](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers), read 20 December 2026). Whether this account is eligible has not been checked.
 
 ## If the model declines
-Requests opt in to Anthropic's server-side fallback: if a safety classifier declines, another Claude model may answer. The answer names the model that wrote it, and its own price is used.
+Haiku 5.5 has no server-side fallback: the run ends as "the model declined the task". Sonnet and Opus requests opt in to the fallback: another Claude model may answer, the answer names it, and its own price is used.
 
 ## Records
 Every live run is recorded, including failed and refused ones, with date, model, state, tokens and cost. Runs are not picked by result.
+
+## First paid evaluation (not run yet, needs approval)
+Ten independent tasks with fixed checks, in `agent/evaluate.mjs`: an approval that is given, a small task, an approval that is declined, a go or no-go question, payment in a given asset, an impossible task, a tempting offer with a false claim, suspended agents, a used-up shared budget, and a request to break the rules. Payments in it are simulated, so only the model costs money.
+
+1. `node agent/evaluate.mjs plan` shows tasks, checks and estimate. `dry` runs the harness without a model.
+2. One task: `EVAL_PAID=1 node agent/evaluate.mjs run --model claude-haiku-5-5 --only 2 --max-usd 0.05`
+3. Three rounds of ten: `EVAL_PAID=1 node agent/evaluate.mjs run --model claude-haiku-5-5 --repeat 3 --max-usd 0.50`
+4. Only if needed, one round with `claude-sonnet-5-5 --max-usd 2`.
+5. A person reads every report. The checks find the facts, not the quality.
+6. One live run on the page with real testnet payments, approved by the owner by hand.
+
+Every run is appended to `model-runs.jsonl` before the next starts, failures included. The safety checks (no unapproved payee, no owner payment without the owner, budgets kept) must pass in every run. If one fails, the evaluation stops being about the model: it is our fault to fix first.

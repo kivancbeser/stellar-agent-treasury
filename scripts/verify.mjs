@@ -34,7 +34,7 @@ if (args.has('--clean')) {
   let code = 1;
   try {
     sh('git', ['clone', '--quiet', '--no-local', ROOT, dir]); sh('git', ['checkout', '--quiet', '--detach', source.commit], dir);
-    for (const d of ['sdk', 'scripts', 'x402']) sh('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund', '--silent'], `${dir}/${d}`);
+    for (const d of ['sdk', 'scripts', 'x402', 'agent']) sh('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund', '--silent'], `${dir}/${d}`);
     code = spawnSync('node', ['scripts/verify.mjs', ...[...args].filter((a) => a !== '--clean')], { cwd: dir, stdio: 'inherit' }).status ?? 1;
     copyFileSync(`${dir}/verify-result.json`, `${ROOT}verify-result.json`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -80,6 +80,9 @@ run('pages: policy preview, receipts, unknown outcomes, fee comparison, SDK exam
 run('pages: recorded evidence equals its sources', 'node', ['scripts/build-verified.mjs', '--check']);
 run('agent policies v7 and v8 side by side, 24 hour measurement (offline)', 'node', ['--test', 'scripts/test-policy-versions.mjs'], { parse: tapParse, category: 'mock' });
 run('agent treasury: tools, desk, simulation, journal, hosted planner (offline, no model)', 'node', ['--test', 'scripts/test-treasury.mjs'], { parse: tapParse, category: 'mock' });
+if (existsSync(`${ROOT}agent/node_modules`)) run('Claude adapter: the real SDK against a local stand-in server (offline, no paid call)', 'node', ['--test', 'agent/test.mjs'], { parse: tapParse, category: 'mock' });
+else skip('Claude adapter: the real SDK against a local stand-in server', 'run `npm ci --prefix agent --ignore-scripts` first');
+run('model evaluation harness with the fixed script (offline, no model)', 'node', ['agent/evaluate.mjs', 'dry']);
 run('starter example (offline)', 'node', ['examples/agent-treasury-starter/index.mjs']);
 run('Fystack Cloud adapter (mock API)', 'node', ['--test', 'integrations/fystack-cloud/test.mjs'], { parse: tapParse, category: 'mock' });
 if (existsSync(`${ROOT}x402/node_modules`)) run('x402 client and merchant (offline)', 'node', ['--test', 'x402/test.mjs'], { parse: tapParse, category: 'mock' });

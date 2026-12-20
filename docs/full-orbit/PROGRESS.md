@@ -1,5 +1,25 @@
 # Progress log
 
+## 20 December 2026: second milestone, real testnet payments
+**Done**
+- The treasury screen makes real payments on testnet when the visitor chooses it: set-up, XLM and Circle's testnet USDC, x402 purchases, refusals, owner approval, suspend, resume, revoke, remaining budgets. The simulation stays and is labelled.
+- The shared budget race with two payments sent together, five times recorded, with the contract's own error.
+- Agent payments are protected across tabs and reloads, also in the playground. Open payments are settled by searching the ledger, without the shop's help.
+- `@anthropic-ai/sdk` 1.23.0 installed for the server part only, tested against a server on the same computer. Ten evaluation tasks are ready.
+- First phase of the 24-hour measurement. A contract test for payments of different age.
+- The starter example was run on testnet: [approved payment](https://stellar.expert/explorer/testnet/tx/3703ab4e7414b87a8b87baa1a1dd9cc05dd82a7933b63170921995fa06e65727), two refusals, [suspension](https://stellar.expert/explorer/testnet/tx/2807af99927b460b0e6b84537760b391f39a903ff7b0b28871ea0e0daf2c55f1), refusal after it.
+
+**Found while testing, and fixed**
+- The button that asks the owner did not work for a payment that failed on the ledger.
+- A payment with an unknown outcome was called "already made".
+
+**Not done, and not claimed**
+- No model was called. The complete task with real payments was run by a fixed script, and the page says so.
+- The owner in recorded script runs is the script. On the page it is a click with software keys, not a passkey.
+- Nothing was pushed or deployed. No existing contract was changed.
+
+**Cost on testnet.** The recorded full run: 31 transactions, 5.72 test XLM. Four more races: 48 transactions, 10.51. Browser tests sent more transactions that are not listed one by one. All from Friendbot.
+
 ## 20 December 2026: first local milestone
 **Baseline.** A clean copy of `87e4a94` was verified before any change: 52 pass, 0 fail, 6 skipped (3 need release Wasm builds, 3 are opt-in browser or testnet runs).
 

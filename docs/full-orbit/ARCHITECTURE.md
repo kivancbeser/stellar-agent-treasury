@@ -33,6 +33,24 @@ One request is one model turn. The server stores no conversation. It returns the
 ## Three modes
 | Mode | Decisions | Payments |
 |---|---|---|
-| Live AI | A real model, or an explicit "not possible here" | Simulated in this version. The testnet backend is written and tested with a stand-in, not connected |
-| Policy challenge | You | Simulated by `simulateAgentPayment()`. No contract code is shown, because no contract answered |
+| Live AI | A real model, or an explicit "not possible here" | Simulated, or real on testnet: the visitor chooses |
+| Policy challenge | You | Simulated, or real on testnet: the visitor chooses |
 | Recorded replay | Claude, on 19 December 2026 | Real testnet transactions, with links |
+
+## Simulated or real payments
+The switch on the treasury card is separate from the mode. The page starts with the simulation, because it needs no waiting.
+
+| | Simulation | Testnet |
+|---|---|---|
+| Code | `simulation.js` | `testnet-setup.js`, `testnet-backend.js` |
+| Who decides about a payment | The SDK's copy of the contract rules | agent-policy v7, unchanged |
+| Set-up | None | About 40 seconds: smart account, stop switch, 40 test USDC bought on the testnet exchange, two agents |
+| Budgets | $20 each, $30 shared | $8 each, $12 shared, $5 per payment |
+| Owner | A button | A button that signs with two throwaway software keys. Not a passkey: the playground has that |
+
+Every result says how the page knows it: browser simulation, contract answer to the signed request (not sent), confirmed on the ledger, on the ledger but failed, not accepted by the network, not known yet, or recorded.
+
+## Who gets the last dollar
+`challenge.js` spends with ordinary payments until one more fits the shared budget. Then both payments are signed and accepted by the contracts in a simulation, against the same ledger state, and sent together from two fee accounts. The page does not choose.
+
+Five recorded races on 20 December 2026: in each, one payment was confirmed and the other failed in the same ledger with `PoolLimitExceeded` (#5216). The Research Agent was paid twice, the Operations Agent three times. Records: [full run](treasury-testnet.json), [four more races](races-testnet.json).

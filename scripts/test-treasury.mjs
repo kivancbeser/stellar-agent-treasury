@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BOUNDS, CallError, TOOLS, appendResults, startMessages, systemPrompt, validateCall } from '../web/agent/tools.js';
-import { CATALOGUE, DEFAULTS, PAYEES, createSimulation } from '../web/agent/simulation.js';
+import { CATALOGUE, DEFAULTS, PAYEES, TOKENS, createSimulation } from '../web/agent/simulation.js';
 import { createDesk } from '../web/agent/desk.js';
 import { remoteTurn, runTask } from '../web/agent/runner.js';
 import { localTurn, scriptProvider } from '../web/agent/script-provider.js';
@@ -160,6 +160,26 @@ test('the testnet adapter reports what the SDK reports and marks a payment that 
   await assert.rejects(() => b(async (s, u, o) => { o.onStep('signed'); throw new Error('net'); }).buy('research', 'market-hour'), (e) => e.maybeSent === true); await assert.rejects(() => b(async () => { throw new Error('net'); }).buy('research', 'market-hour'), (e) => e.maybeSent === false);
 });
 
+test('the same direct payment is not sent twice while it is open, and the ledger decides what became of it', async () => {
+  const storage = store(), journal = createJournal({ scope: 'CACC', storage, locks: lockFake() }), st = { suspended: false, agent: { maxPerTxUsd: '5', dailyLimitUsd: '8', spentUsd24h: '0', recipients: [], revoked: false }, pool: { limitUsd: '12', spentUsd24h: '0' } }, H = 'a'.repeat(64);
+  let sends = 0, send = async () => { throw new Error('Failed to fetch'); }, status = 'NOT_FOUND', ready = { hash: H, send: async () => { sends++; assert.equal(journal.open()[0].hash, H, 'the hash is stored before anything is sent'); return send(); } };
+  const session = { contracts: {}, readAgent: async () => st, balance: async () => '9', prepareAgentPay: async () => ready, client: { server: { getTransaction: async () => ({ status }) } } }, b = createTestnetBackend({ session, rules: { research: 2 }, journal }), p = { symbol: 'USDC', amount: '1', to: PAYEES.shop };
+  const r = await b.pay('research', p); assert.deepEqual([r.outcome, r.evidence, r.fundsMoved], ['unknown', 'open', null]); await assert.rejects(b.pay('research', p), /not sent again/); assert.equal(sends, 1);
+  const key = b.open()[0].key; assert.equal((await b.settle(key)).state, 'unknown'); status = 'SUCCESS'; assert.equal((await b.settle(key)).state, 'confirmed'); assert.equal(b.open().length, 0);
+  send = async () => { throw new Error('send failed: txBadSeq'); }; const no = await b.pay('research', p); assert.deepEqual([no.outcome, no.evidence, no.fundsMoved], ['not-sent', 'not-accepted', false]); assert.equal(b.open().length, 0);
+  ready = { refused: { outcome: 'refused', name: 'PoolLimitExceeded', code: 5216, hash: null } }; const x = await b.pay('research', p); assert.deepEqual([x.evidence, x.code, x.needsHuman, x.hash], ['contract-simulation', 5216, true, null]);
+  journal.put('pay:dead', { state: 'started', hash: null }); assert.equal((await b.settle('pay:dead')).state, 'not-sent', 'nothing was written down, so nothing had left the page');
+});
+test('a lost x402 payment is found by its transfer, never guessed', async () => {
+  const { nativeToScVal } = await import('../sdk/node_modules/@stellar/stellar-sdk/lib/esm/index.js'), { findTransfer } = await import('../sdk/src/index.js'); const ev = (amount, txHash) => ({ value: nativeToScVal(amount, { type: 'i128' }), txHash, ledger: 5, inSuccessfulContractCall: true });
+  const at = (events, latestLedger) => ({ account: TOKENS.USDC, client: { server: { getEvents: async () => ({ events, latestLedger }) } } }), t = { asset: TOKENS.USDC, payTo: PAYEES.shop, amount: '20', fromLedger: 1, expiresLedger: 10 };
+  assert.deepEqual(await findTransfer(at([ev(20n, 'h1'), ev(21n, 'h2')], 6), t), { state: 'paid', hash: 'h1', ledger: 5 }); assert.equal((await findTransfer(at([ev(20n, 'h1')], 6), t, { known: ['h1'] })).state, 'open'); assert.equal((await findTransfer(at([ev(20n, 'h1'), ev(20n, 'h2')], 99), t)).state, 'open');
+  assert.equal((await findTransfer(at([], 11), t)).state, 'open'); assert.equal((await findTransfer(at([], 12), t)).state, 'not-paid'); assert.equal((await findTransfer(at([], 99), { ...t, expiresLedger: undefined })).state, 'open');
+});
+test('the challenge stops with a clear message when the shared budget is already used', async () => {
+  const { challenge } = await import('../web/agent/challenge.js'), s = sim(), x = await challenge(s); assert.equal(x.results.filter((r) => r.outcome === 'confirmed').length, 1); assert.equal(x.results.find((r) => r.outcome === 'refused').name, 'PoolLimitExceeded'); assert.equal(x.before.shared.leftUsd, '1'); await assert.rejects(challenge(s), /already spent its shared budget/);
+});
+
 // ------------------------------------------------------------------ the hosted planner
 const call = (h, body, o = {}) => h(new Request('http://site.test/api/agent', { method: body ? 'POST' : 'GET', headers: { host: 'site.test', origin: 'http://site.test', ...o.headers }, ...(body ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {}) }), { ip: o.ip ?? '1.1.1.1' }).then(async (r) => ({ status: r.status, ...(await r.json()) }));
 const model = (o = {}) => ({ kind: 'model', name: 'stand-in', complete: async (q) => { (o.seen ??= []).push(q); return { ...use('list_offers', {}), model: 'claude-opus-5-5', usage: { inputTokens: 10, outputTokens: 10, costUsd: 0.01 }, ...o.answer }; } });
@@ -174,14 +194,14 @@ test('a run continues only with its own unchanged conversation, one step at a ti
 });
 test('the hosted planner enforces its limits', async () => {
   const t = { agent: 'research', task: 't' }; let h = createService({ env: { AGENT_RUNS_PER_HOUR: '2' }, provider: model() }); await call(h, t); await call(h, t); assert.equal((await call(h, t)).error.code, 'rate'); assert.equal((await call(h, t, { ip: '2.2.2.2' })).status, 200);
-  h = createService({ env: { AGENT_DAY_USD: '0.1' }, provider: model() }); assert.equal((await call(h, t)).error.code, 'day-budget', 'the reservation is checked before the call'); h = createService({ env: { AGENT_RUN_USD: '0.1' }, provider: model() }); assert.equal((await call(h, t)).error.code, 'run-budget');
+  h = createService({ env: { AGENT_MODEL: 'claude-opus-5-5', AGENT_DAY_USD: '0.1' }, provider: model() }); assert.equal((await call(h, t)).error.code, 'day-budget', 'the reservation is checked before the call'); h = createService({ env: { AGENT_MODEL: 'claude-opus-5-5', AGENT_RUN_USD: '0.1' }, provider: model() }); assert.equal((await call(h, t)).error.code, 'run-budget');
   h = createService({ env: { AGENT_MAX_TURNS: '1' }, provider: model() }); const a = await call(h, t); assert.equal((await call(h, { agent: 'research', token: a.token, messages: a.messages, results: [{ id: 'c1', content: 'x' }] })).error.code, 'run-turns');
   h = createService({ env: { AGENT_PAUSED: '1' }, provider: model() }); assert.equal((await call(h, t)).error.code, 'paused'); h = createService({ env: {}, provider: model() }); assert.equal((await call(h, t, { headers: { origin: 'http://evil.test' } })).status, 403); assert.equal((await call(h, { ...t, task: 'x'.repeat(301) })).status, 400); assert.equal((await call(h, 'x'.repeat(250_001))).status, 413);
-  let n = 0; h = createService({ env: { AGENT_DAY_USD: '0.2' }, provider: { kind: 'model', name: 'x', complete: async () => { n++; throw new Error('secret detail sk-ant-123'); } } }); const e = await call(h, t); assert.equal(e.status, 500); assert.ok(!JSON.stringify(e).includes('sk-ant')); assert.equal((await call(h, t)).error.code, 'day-budget', 'a failed call keeps its reservation'); assert.equal(n, 1);
+  let n = 0; h = createService({ env: { AGENT_MODEL: 'claude-opus-5-5', AGENT_DAY_USD: '0.2' }, provider: { kind: 'model', name: 'x', complete: async () => { n++; throw new Error('secret detail sk-ant-123'); } } }); const e = await call(h, t); assert.equal(e.status, 500); assert.ok(!JSON.stringify(e).includes('sk-ant')); assert.equal((await call(h, t)).error.code, 'day-budget', 'a failed call keeps its reservation'); assert.equal(n, 1);
 });
 test('the log has no task text and no tool data', async () => { const out = []; const h = createService({ env: {}, provider: model(), log: (x) => out.push(x) }); await call(h, { agent: 'research', task: 'private words' }); assert.equal(out.length, 1); assert.ok(!JSON.stringify(out).includes('private')); });
 test('the Claude request: current parameters, no forced tool, fallback on, errors without details', async () => {
-  let q; const client = { beta: { messages: { create: async (x) => { q = x; return { content: [], stop_reason: 'end_turn', model: 'claude-opus-5-5', usage: { input_tokens: 1000, output_tokens: 100, cache_read_input_tokens: 2000 } }; } } } }, c = { ...configOf({}), client }, p = claudeProvider(c), r = await p.complete({ system: 's', tools: TOOLS, messages: [] });
+  let q; const client = { beta: { messages: { create: async (x) => { q = x; return { content: [], stop_reason: 'end_turn', model: 'claude-opus-5-5', usage: { input_tokens: 1000, output_tokens: 100, cache_read_input_tokens: 2000 } }; } } } }, c = { ...configOf({ AGENT_MODEL: 'claude-opus-5-5' }), client }, p = claudeProvider(c), r = await p.complete({ system: 's', tools: TOOLS, messages: [] });
   assert.equal(q.model, 'claude-opus-5-5'); for (const k of ['thinking', 'temperature', 'tool_choice']) assert.ok(!(k in q), k); assert.equal(q.fallbacks, 'default'); assert.equal(q.output_config.effort, 'low'); assert.ok(Math.abs(r.usage.costUsd - 0.0064) < 1e-9); assert.equal(r.usage.inputTokens, 3000);
   client.beta.messages.create = async () => { throw Object.assign(new Error('key sk-ant-1 bad'), { status: 401 }); }; await assert.rejects(() => p.complete({}), (e) => e.code === 'credential' && !e.message.includes('sk-ant')); assert.equal(await claudeProvider({ ...c, client: null, loadSdk: async () => { throw new Error('none'); } }).ready(), false);
 });

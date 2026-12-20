@@ -25,7 +25,7 @@ ok('shop names a foreign successful transaction: not verified, no goods', /Payme
 await check(first().locator('[data-settle]')); ok('checking again does not confirm it', /Still not verified: the ledger shows a different call/.test(await top()), await top()); await shot('liar');
 ok('it is not counted as paid', /Paid by agents\s+0 \(0\)/.test(await totals()), await totals());
 await first().locator('[data-receipt]').click(); const rc = await p.locator('#rc-body').innerText(); ok('its receipt says the same', /Payment record/.test(rc) && /Payment not verified/.test(rc) && /Transaction named by the shop/.test(rc) && !/Money moved\s+Yes/.test(rc), rc); await p.locator('#receipt [data-rc=close]').click();
-let asked = ''; p.once('dialog', (d) => { asked = d.message(); d.dismiss(); }); const n0 = paidCalls; await p.locator('[data-buy=sample]').click(); await p.waitForTimeout(800); ok('buying the same again asks first', /could pay twice/.test(asked) && paidCalls === n0);
+let asked = ''; p.once('dialog', (d) => { asked = d.message(); d.dismiss(); }); const n0 = paidCalls; await p.locator('[data-buy=sample]').click(); await p.waitForTimeout(800); ok('buying the same again is stopped, without a way around it', asked === '' && paidCalls === n0 && /not sent again/.test(await p.innerText('#pg-log')));
 
 await act(p.locator('[data-buy=premium]')); await p.locator('#pg-x402 [data-ask]').click(); await act(p.locator('#pg-inbox [data-approve]').first());
 const inbox = () => p.locator('#pg-inbox').innerText(); ok('owner approval with a foreign transaction: request stays, cannot be approved again', /Payment not verified/.test(await inbox()) && await p.locator('#pg-inbox [data-approve]').count() === 0, await inbox());
@@ -33,7 +33,7 @@ await check(p.locator('#pg-inbox [data-settle]').first()); ok('log and inbox agr
 await p.locator('#pg-inbox [data-reject]').first().click();
 
 shopMode = 'drop'; await act(p.locator('[data-buy=market-hour], [data-buy=spot], [data-buy]').first()); ok('answer lost after signing: open, no "try again"', /Payment not verified/.test(await top()) && /could pay twice/.test(await top()) && !/Try again/.test(await top()), await top());
-ok('without a transaction name it offers the explorer', await first().getByText('Look at the treasury').isVisible());
+ok('without a transaction name it offers to search the ledger', await first().getByText('Check the outcome').isVisible());
 
 shopMode = 'honest'; await p.locator('#pg-pay-agent').selectOption({ index: 1 }); await p.locator('#pg-pay-to').selectOption({ index: 1 }); await p.fill('#pg-pay-amt', '0.4'); blind = true; const s0 = sends; await p.locator('#pg-pay button').click(); await p.waitForFunction(() => /Submitted/.test(document.getElementById('pg-work').innerText), null, { timeout: 60_000 }); ok('in flight it says submitted, waiting', true, await p.locator('#pg-work').innerText());
 await p.reload(); await p.waitForTimeout(1500); ok('reload in the middle: the payment is listed as open', /outcome not known yet/.test(await top()), await top());

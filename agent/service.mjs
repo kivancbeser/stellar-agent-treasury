@@ -13,7 +13,7 @@ const num = (v, d) => (v !== undefined && v !== '' && Number.isFinite(Number(v))
 export function configOf(env = {}) {
   return {
     provider: ['claude', 'script'].includes(env.AGENT_PROVIDER) ? env.AGENT_PROVIDER : 'off', // live calls need an explicit choice; a key alone starts nothing
-    model: env.AGENT_MODEL || 'claude-opus-5-5', effort: ['low', 'medium', 'high'].includes(env.AGENT_EFFORT) ? env.AGENT_EFFORT : 'low',
+    model: env.AGENT_MODEL || 'claude-haiku-5-5', effort: ['low', 'medium', 'high'].includes(env.AGENT_EFFORT) ? env.AGENT_EFFORT : 'low',
     maxTokens: num(env.AGENT_MAX_TOKENS, 6000), timeoutMs: num(env.AGENT_TIMEOUT_MS, 50_000), maxTurns: num(env.AGENT_MAX_TURNS, 14), maxRunMs: num(env.AGENT_MAX_RUN_MS, 300_000),
     runUsd: num(env.AGENT_RUN_USD, 0.5), dayUsd: num(env.AGENT_DAY_USD, 5), runsPerHour: num(env.AGENT_RUNS_PER_HOUR, 4), runsPerDay: num(env.AGENT_RUNS_PER_DAY, 60), parallel: num(env.AGENT_PARALLEL, 4), maxBody: num(env.AGENT_MAX_BODY, 250_000),
     paused: env.AGENT_PAUSED === '1', secret: env.AGENT_RUN_SECRET || null,

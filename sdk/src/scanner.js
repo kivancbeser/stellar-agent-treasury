@@ -12,6 +12,7 @@
 // trust evidence gathered by inspectAccount (account Wasm, verifier/policy code identity, policy
 // configuration, complete and consistent rule reads, token approvals) holds. Without that evidence
 // the best possible status is "review".
+import { policyVersion } from './agent.js';
 
 /** Verifier contracts whose code this project reviewed: address -> label. Identity = address AND Wasm hash. */
 export const PQ_VERIFIERS = {
@@ -214,6 +215,10 @@ export function authorizationProfile(inspection, { agentPolicies = [], ruleBound
   const agent = active.filter((r) => r.rule.policies.some((p) => agentPolicies.includes(p)));
   add('agent', 'Delegated agent spending (experimental)', agent, agent.map((r) => `Rule ${r.rule.id} "${r.rule.name}"${r.rule.valid_until != null ? `, valid until ledger ${r.rule.valid_until}` : ''}`),
     'An agent key alone can pay within the limits of its agent policy (as configured on-chain); the owner can suspend or revoke.');
+  // Every agent-policy contract counts its own shared budget and cannot see another one's.
+  const onPolicy = agentPolicies.map((p) => [p, agent.filter((r) => r.rule.policies.includes(p))]).filter(([, rs]) => rs.length);
+  if (onPolicy.length > 1) add('agent-budgets', 'Agents on more than one agent policy', agent, onPolicy.map(([p, rs]) => `agent-policy ${policyVersion(p) ? `v${policyVersion(p)}` : p}: rule ${rs.map((r) => r.rule.id).join(', ')}`),
+    'Each agent policy keeps its own shared budget, so the limits add up. Remove the agents of one version.');
   // Review v0.3 #1/#3 (admin mistakes the contract cannot see): an agent key verified by agent-policy is valid
   // on ANY rule it is added to, and a passkey rule scoped to agent-policy itself can reach resume/set_pool_limit.
   const misuse = [], inert = [], inertRules = new Set();

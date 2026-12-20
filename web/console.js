@@ -112,8 +112,8 @@ function levelPill(level) {
   return `<span class="pill ${cls}">${esc(level)}</span>`;
 }
 
-const AGENT_POLICIES = [AGENT_TESTNET.agentPolicy, AGENT_TESTNET.agentPolicyV6];
-const PROFILE_CLS = { hybrid: 'on', 'passkey-limited': 'warn', agent: 'warn', approvals: 'warn', unverified: 'warn', inert: 'warn', emergency: 'warn', 'unlimited-classical': 'bad', unsupported: 'bad' };
+const AGENT_POLICIES = [AGENT_TESTNET.agentPolicy, AGENT_TESTNET.agentPolicyV6, AGENT_TESTNET.agentPolicyV8];
+const PROFILE_CLS = { hybrid: 'on', 'passkey-limited': 'warn', agent: 'warn', 'agent-budgets': 'bad', approvals: 'warn', unverified: 'warn', inert: 'warn', emergency: 'warn', 'unlimited-classical': 'bad', unsupported: 'bad' };
 function profileList(i) {
   const p = authorizationProfile(i, { agentPolicies: AGENT_POLICIES, ruleBoundAgentPolicies: AGENT_POLICIES, agentBrakes: [AGENT_TESTNET.agentBrake] });
   return `<h3>Who can act on this account</h3><ul class="profile-list">${p.map((c) => `<li><span class="pill ${PROFILE_CLS[c.key] ?? ''}">${esc(c.title)}</span>
@@ -224,7 +224,7 @@ function renderSimResult(r, a, p) {
 async function renderLiveAgents(i) {
   if (!i?.supported) return '<p class="fine">No readable account.</p>';
   const rules = i.rules.filter((r) => r.policies.some((p) => AGENT_POLICIES.includes(p)));
-  if (!rules.length) return `<p class="fine">No agent rules using agent-policy v7 (${esc(short(AGENT_TESTNET.agentPolicy))}) on this account.</p>`;
+  if (!rules.length) return `<p class="fine">No agent rules using a known agent policy (default: v7, ${esc(short(AGENT_TESTNET.agentPolicy))}) on this account.</p>`;
   const rows = await Promise.all(rules.map(async (r) => {
     try {
       const st = await readAgentState(client, r.policies.find((p) => AGENT_POLICIES.includes(p)), i.account, r.id);

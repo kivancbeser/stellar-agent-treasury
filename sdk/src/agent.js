@@ -370,11 +370,40 @@ export const AGENT_TESTNET = {
   agentBrake: 'CC772AEVOPQUJYL7KWT5RFF24BRTMCLIR47DKRXMUERP6MUMDBHOCM4Y',
   // Earlier version that is still recognised when scanning accounts created with v0.3.0-alpha.1 (same checks).
   agentPolicyV6: 'CCVIARDN7RA7IUEIQOZLEYPYDZC4RVXCRXNMI7KL2M2YULSQOCX2NKXF',
+  // EXPERIMENTAL, opt-in, unaudited: same rules as v7, cheaper later payments (docs/v030/BENCHMARKS.md). Never the default.
+  agentPolicyV8: 'CDZ4AGRYPHIW2TQ766I5JRYM75CP7HXCSY57ZX2OEXMHCIYMQD6DFBBN',
   fnGuardPolicy: 'CBKGOHKHP73RYSM454KJH4QEYSK7CX6WOFZA22KSYHVDP22W32KALM2O',
   note: 'fnGuardPolicy kept deployed but its emergency form is unsupported (N3). Superseded: agent-policy v6 CCVIARDN…, v5 CAQFHQ3C…, v4 CAC3EH72…, v3 CD7CY6U5…, agent-verifier CAMWX6LD… (deployments/testnet-v030-exp.json)',
 };
 
+/** Every agent-policy deployment this SDK knows on testnet. Each one keeps its own shared budget per account. */
+export const AGENT_POLICY_VERSIONS = {
+  [AGENT_TESTNET.agentPolicyV6]: { version: 6, status: 'superseded' },
+  [AGENT_TESTNET.agentPolicy]: { version: 7, status: 'default' },
+  [AGENT_TESTNET.agentPolicyV8]: { version: 8, status: 'experimental, opt-in' },
+};
+export const policyVersion = (address) => (Object.hasOwn(AGENT_POLICY_VERSIONS, address ?? '') ? AGENT_POLICY_VERSIONS[address].version : null);
+
 const dec = (v, d) => { const s = BigInt(v).toString().padStart(d + 1, '0'); return `${s.slice(0, -d)}.${s.slice(-d)}`.replace(/^(-?)0+(\d)/, '$1$2'); };
+
+/**
+ * The shared agent budgets an account has, one entry per known policy that holds one (read-only). Two entries that
+ * still count mean two budgets: the limits add up, because no contract sees the other one's spending.
+ * Throws when a policy cannot be read: an unreadable budget is never reported as an empty one.
+ */
+export async function agentBudgets(client, account, policies = Object.keys(AGENT_POLICY_VERSIONS)) {
+  const out = await Promise.all(policies.map(async (policy) => {
+    let p;
+    try { p = await client.view(policy, 'get_pool', [addr(account)]); } catch (e) { if (e?.codes?.includes(5200)) return null; throw e; }
+    return { policy, version: policyVersion(policy), agents: Number(p.agents), limitUsd: dec(p.limit, 7), spentUsd24h: dec(p.spent, 7), counts: Number(p.agents) > 0 || BigInt(p.spent) > 0n };
+  }));
+  return out.filter(Boolean);
+}
+/** Refuses to start agents on `policy` while another known policy still has agents, or spending younger than 24 hours, for this account. */
+export async function assertOneBudget(client, account, policy) {
+  const other = (await agentBudgets(client, account, Object.keys(AGENT_POLICY_VERSIONS).filter((p) => p !== policy))).find((b) => b.counts);
+  if (other) throw Object.assign(new Error(`This account already has an agent budget on agent-policy v${other.version} (${other.agents} agent(s), $${other.spentUsd24h} spent in 24 h). A second policy would start a second budget and the limits would add up. Remove those agents and wait 24 hours, or use a new account.`), { code: 'SECOND_AGENT_BUDGET', budget: other });
+}
 
 /**
  * Reads everything simulateAgentPayment needs from the chain (read-only): the agent's configuration,

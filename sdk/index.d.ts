@@ -209,8 +209,16 @@ export function liveHistory(history: { timestamp: number | bigint; value: number
 /** Payments that can still be recorded in the rolling 24 h window (a count, not money). Pass the result of readAgentState. */
 export function agentCapacity(state: any): { agentUsed: number | null; agentLeft: number | null; poolUsed: number; poolLeft: number; paymentsLeft?: number; nextFreeAt: number | null };
 export function readAgentState(client: Client, agentPolicy: string, account: string, ruleId: number): Promise<Record<string, unknown>>;
-export const AGENT_TESTNET: { network: 'testnet'; agentPolicy: string; agentPolicyV6: string; agentBrake: string; fnGuardPolicy: string; note: string };
-export function authorizationProfile(inspection: unknown, o?: { agentPolicies?: string[]; ruleBoundAgentPolicies?: string[]; agentBrakes?: string[] }): { key: 'hybrid' | 'passkey-limited' | 'agent' | 'inert' | 'emergency' | 'approvals' | 'unverified' | 'unlimited-classical' | 'unsupported'; title: string; ruleIds: number[]; details: string[]; risk: string }[];
+export const AGENT_TESTNET: { network: 'testnet'; agentPolicy: string; agentPolicyV6: string; /** Experimental, opt-in. */ agentPolicyV8: string; agentBrake: string; fnGuardPolicy: string; note: string };
+/** Known agent-policy deployments by address. Each keeps its own shared budget per account. */
+export const AGENT_POLICY_VERSIONS: Record<string, { version: number; status: string }>;
+export function policyVersion(address: string | null | undefined): number | null;
+export interface AgentBudget { policy: string; version: number | null; agents: number; limitUsd: string; spentUsd24h: string; counts: boolean }
+/** The shared agent budgets of an account, one per known policy. Throws when one cannot be read. */
+export function agentBudgets(client: Client, account: string, policies?: string[]): Promise<AgentBudget[]>;
+/** Throws SECOND_AGENT_BUDGET while another known policy still counts agents or spending for this account. */
+export function assertOneBudget(client: Client, account: string, policy: string): Promise<void>;
+export function authorizationProfile(inspection: unknown, o?: { agentPolicies?: string[]; ruleBoundAgentPolicies?: string[]; agentBrakes?: string[] }): { key: 'hybrid' | 'passkey-limited' | 'agent' | 'agent-budgets' | 'inert' | 'emergency' | 'approvals' | 'unverified' | 'unlimited-classical' | 'unsupported'; title: string; ruleIds: number[]; details: string[]; risk: string }[];
 /** agent-policy (v6 and later) signature bytes: sig(64) ‖ signature_payload(32) ‖ rule ids (u32 BE, 1..8). */
 export function agentSignature(sig64: Uint8Array, signaturePayload: Uint8Array, ruleIds: number[]): Uint8Array;
 /** Agent signer for the SDK client; refuses to sign for any rule but its bound one (code AGENT_WRONG_RULE). */
@@ -226,6 +234,8 @@ export interface ApprovalRequest { readonly id: string; readonly ruleId: number;
 export class AgentSession {
   constructor(o?: { client?: Client; state?: Record<string, unknown>; contracts?: Record<string, unknown>; passkeySigner?: unknown; fetchImpl?: typeof fetch; onStep?: (text: string) => void });
   readonly account: string;
+  /** The agent-policy contract of this account, fixed when the account was created. */
+  readonly policy: string;
   toJSON(): Record<string, unknown>;
   create(o?: { ownerKind?: 'software' | 'passkey'; passkey?: unknown; startXlm?: number }): Promise<{ account: string; deployHash: string; fundHash: string }>;
   enableEmergency(): Promise<{ hash: string; ruleId: number }>;

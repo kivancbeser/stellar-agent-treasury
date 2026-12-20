@@ -9,7 +9,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { xdr, Address, Keypair, Operation, nativeToScVal, scValToNative } from '@stellar/stellar-sdk';
 import { addr, u32, hex, unhex, concat, signerScVal, webauthnSigner, mldsa44Signer, TxError } from './core.js';
 import { createClient, TESTNET } from './client.js';
-import { AGENT_ERRORS, AGENT_TESTNET, agentSigner, boundAgentKeyData, nextContextRuleId, planAgentDelegation, planAgentRemove, planEmergencyCall, planEmergencyRule, planResumeAgents, readAgentState, simulateAgentPayment } from './agent.js';
+import { AGENT_ERRORS, AGENT_TESTNET, agentSigner, boundAgentKeyData, nextContextRuleId, planAgentDelegation, planAgentRemove, planEmergencyCall, planEmergencyRule, planResumeAgents, policyVersion, assertOneBudget, readAgentState, simulateAgentPayment } from './agent.js';
 
 export const SESSION_TESTNET = {
   accountWasm: '223a4d56afb6c75f251e559d973e6f0b7893b300d3a67337714c4ee06cf71c2c',
@@ -76,10 +76,15 @@ export class AgentSession {
   constructor({ client, state = {}, contracts = { ...SESSION_TESTNET, ...AGENT_TESTNET }, passkeySigner = null, fetchImpl = globalThis.fetch.bind(globalThis), onStep = () => {} } = {}) {
     Object.assign(this, { contracts, passkeyFactory: passkeySigner, fetch: fetchImpl, onStep });
     this.state = { v: 1, agents: [], ...state };
+    // An account keeps the agent policy it was created with: another policy contract would mean a second shared budget.
+    // Sessions saved before the address was stored were made with v7, or with a custom contract the caller passes in.
+    if (this.state.account && !this.state.agentPolicy) this.state.agentPolicy = policyVersion(contracts.agentPolicy) === 8 ? AGENT_TESTNET.agentPolicy : contracts.agentPolicy;
     this.client = client ?? createClient({ readSource: this.state.feePayer ? Keypair.fromSecret(this.state.feePayer).publicKey() : undefined });
   }
   toJSON() { return this.state; }
   get account() { return this.state.account; }
+  /** The agent-policy contract of this account. `contracts.agentPolicy` is only the choice for a new account. */
+  get policy() { return this.state.agentPolicy ?? this.contracts.agentPolicy; }
   get feePayer() { return Keypair.fromSecret(this.state.feePayer); }
   /** The owner's first factor: a real device passkey if one was created, otherwise the disposable software key. */
   get firstFactor() {
@@ -109,6 +114,7 @@ export class AgentSession {
       constructorArgs: [xdr.ScVal.scvVec(this.owner.map(signerScVal)), xdr.ScVal.scvMap([])],
     }));
     this.state.account = scValToNative(r.result);
+    this.state.agentPolicy = this.contracts.agentPolicy;
     this.state.adminRuleId = 0;
     this.onStep('Moving test XLM into the smart account');
     const f = await this.client.sendOp(payer, Operation.invokeContractFunction({ contract: this.contracts.tokens.XLM.token, function: 'transfer',
@@ -135,6 +141,7 @@ export class AgentSession {
     // `external` = { publicKey, sign(digest), label }: the key lives elsewhere (HSM, MPC cluster) and never enters this session.
     const key = external ? null : Keypair.random();
     const publicKey = external ? Uint8Array.from(external.publicKey) : new Uint8Array(key.rawPublicKey());
+    await assertOneBudget(this.client, this.account, this.policy);
     const ruleId = await nextContextRuleId(this.client, this.account, this.feePayer.publicKey());
     const { sequence } = await this.client.server.getLatestLedger();
     const { plan, config } = this.#delegation(name, limits, publicKey, ruleId, sequence);
@@ -154,7 +161,7 @@ export class AgentSession {
       expiresAt: ledgerTime + limits.lifetimeSeconds,
     };
     const keyData = boundAgentKeyData({ publicKey, ruleId, account: this.account });
-    const plan = planAgentDelegation({ agentPolicy: this.contracts.agentPolicy, agentSigner: { verifier: this.contracts.agentPolicy, keyData }, config, account: this.account, ruleId, name,
+    const plan = planAgentDelegation({ agentPolicy: this.policy, agentSigner: { verifier: this.policy, keyData }, config, account: this.account, ruleId, name,
       validUntilLedger: sequence + Math.ceil(limits.lifetimeSeconds / 4) + 720 });
     return { plan, config };
   }
@@ -167,6 +174,7 @@ export class AgentSession {
   async replaceAgent(ruleId, name, limits, external = null) {
     this.agent(ruleId);
     this.#delegation(name, limits, new Uint8Array(32).fill(1), ruleId, 1); // a bad name or limit must fail before the old rule is removed
+    await assertOneBudget(this.client, this.account, this.policy);
     const gone = await this.removeAgent(ruleId);
     return { ...await this.addAgent(name, limits, external), removedRuleId: ruleId, removedHash: gone.hash };
   }
@@ -184,7 +192,7 @@ export class AgentSession {
     const a = this.agent(ruleId), ext = this.#external.get(ruleId);
     if (!ext && !a.secret) throw new Error(`The key of agent "${a.name}" is held elsewhere (${a.custody}).`);
     const kp = ext ? null : Keypair.fromSecret(a.secret);
-    return agentSigner({ verifier: this.contracts.agentPolicy, ruleId, keyData: boundAgentKeyData({ publicKey: unhex(a.publicKey), ruleId, account: this.account }),
+    return agentSigner({ verifier: this.policy, ruleId, keyData: boundAgentKeyData({ publicKey: unhex(a.publicKey), ruleId, account: this.account }),
       sign: async (d) => (ext ? ext.sign(d) : new Uint8Array(kp.sign(globalThis.Buffer ? globalThis.Buffer.from(d) : d))) });
   }
 
@@ -210,10 +218,10 @@ export class AgentSession {
 
   /** Explains a payment check by check from live on-chain state (a model: the chain decides). */
   async explain(ruleId, { symbol = 'XLM', to, amount }) {
-    const st = await readAgentState(this.client, this.contracts.agentPolicy, this.account, ruleId);
+    const st = await readAgentState(this.client, this.policy, this.account, ruleId);
     return { state: st, sim: simulateAgentPayment(st, { token: this.#token(symbol).token, to, amount: String(amount) }) };
   }
-  readAgent(ruleId) { return readAgentState(this.client, this.contracts.agentPolicy, this.account, ruleId); }
+  readAgent(ruleId) { return readAgentState(this.client, this.policy, this.account, ruleId); }
 
   /** Freezes an exact payment for human review. Approving it signs this call once and grants nothing else. */
   requestApproval({ ruleId, symbol = 'XLM', to, amount, reason, x402 = null }) {
@@ -229,14 +237,14 @@ export class AgentSession {
 
   async #emergency(action, agentRuleId) {
     if (this.state.emergencyRuleId == null) throw new Error('The emergency rule is not enabled on this account.');
-    const p = planEmergencyCall({ agentBrake: this.contracts.agentBrake, agentPolicy: this.contracts.agentPolicy, account: this.account, emergencyRuleId: this.state.emergencyRuleId, action, agentRuleId });
+    const p = planEmergencyCall({ agentBrake: this.contracts.agentBrake, agentPolicy: this.policy, account: this.account, emergencyRuleId: this.state.emergencyRuleId, action, agentRuleId });
     const r = await this.#call({ contractId: p.contractId, fn: p.fn, args: p.args, signers: [this.firstFactor], ruleIds: p.ruleIds });
     return { outcome: 'confirmed', hash: r.hash };
   }
   suspend() { return this.#emergency('suspend'); }
   revoke(ruleId) { return this.#emergency('revoke', ruleId); }
   async resume() {
-    const p = planResumeAgents({ agentPolicy: this.contracts.agentPolicy, account: this.account, adminRuleId: this.state.adminRuleId });
+    const p = planResumeAgents({ agentPolicy: this.policy, account: this.account, adminRuleId: this.state.adminRuleId });
     const r = await this.#call({ contractId: p.contractId, fn: p.fn, args: p.args, signers: this.owner, ruleIds: p.ruleIds });
     return { outcome: 'confirmed', hash: r.hash };
   }

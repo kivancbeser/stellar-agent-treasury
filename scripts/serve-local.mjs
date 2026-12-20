@@ -8,6 +8,7 @@ const port = Number(process.argv[2] ?? 5180), dir = join(ROOT, process.argv[3] ?
 const headers = Object.fromEntries(JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8')).headers[0].headers.map((h) => [h.key, h.value]));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.vtt': 'text/vtt; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
+let agent; // the hosted planner (api/agent.mjs). AGENT_PROVIDER=script answers with the fixed script, not with a model.
 let x402; // the x402 merchant (api/x402.mjs), loaded on first use; needs: npm ci --prefix x402 --ignore-scripts
 createServer(async (req, res) => {
   if (req.url.split('?')[0] === '/api/x402') {
@@ -16,6 +17,12 @@ createServer(async (req, res) => {
       const r = await x402(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers: req.headers }));
       res.writeHead(r.status, { ...headers, ...Object.fromEntries(r.headers) }); return res.end(await r.text());
     } catch (e) { res.writeHead(503, headers); return res.end('x402 merchant not installed'); }
+  }
+  if (req.url.split('?')[0] === '/api/agent') {
+    agent ??= (await import('../agent/service.mjs')).createService({ log: (x) => console.log(JSON.stringify(x)) });
+    const chunks = []; for await (const c of req) chunks.push(c);
+    const r = await agent(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers: req.headers, ...(chunks.length ? { body: Buffer.concat(chunks) } : {}) }), { ip: req.socket.remoteAddress });
+    res.writeHead(r.status, { ...headers, ...Object.fromEntries(r.headers) }); return res.end(await r.text());
   }
   let p = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
   let f = join(dir, p);

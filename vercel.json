@@ -40,6 +40,9 @@
   "functions": {
     "api/x402.mjs": {
       "maxDuration": 60
+    },
+    "api/agent.mjs": {
+      "maxDuration": 60
     }
   }
 }

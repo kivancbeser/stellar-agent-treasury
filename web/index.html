@@ -38,7 +38,8 @@
   <button id="menu-btn" class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
   <nav id="nav" aria-label="Main">
     <button id="tabbtn-home" data-tab="home" aria-current="page">Overview</button>
-    <button id="tabbtn-playground" data-tab="playground">Agent playground</button>
+    <button id="tabbtn-treasury" data-tab="treasury">Agent treasury</button>
+    <button id="tabbtn-playground" data-tab="playground">Testnet playground</button>
     <button id="tabbtn-upgrade" data-tab="upgrade">Upgrade an account</button>
     <button id="tabbtn-developers" data-tab="developers">Developers</button>
     <div class="more"><button id="more-btn" type="button" aria-expanded="false" aria-controls="more-menu">More</button>
@@ -54,9 +55,9 @@
     <div class="pitch">
       <h1 id="home-h">Give AI agents a budget. <em>Not control of your treasury.</em></h1>
       <p class="lede">Set spending limits and approved recipients directly on Stellar. Protect larger payments with a passkey and a post-quantum signature.</p>
-      <div class="cta"><button class="primary lg" data-tour="live">Start live demo</button><button class="secondary lg" data-goto="judge">Judge tour <small>90 s</small></button></div>
-      <p class="alt"><a class="link" href="watch.html">Watch the video (2:26)</a> <button class="link" data-tour="recorded">Explore a recorded run</button></p>
-      <p class="fine">No login and no wallet. The live demo makes a throwaway testnet treasury in about 30 seconds and sends real testnet transactions.</p>
+      <div class="cta"><button class="primary lg" data-goto="treasury">Open the agent treasury</button><button class="secondary lg" data-tour="live">Start live demo</button></div>
+      <p class="alt"><button class="link" data-goto="judge">Judge tour (90 s)</button> <a class="link" href="watch.html">Watch the video (2:26)</a> <button class="link" data-tour="recorded">Explore a recorded run</button></p>
+      <p class="fine">No login and no wallet. The treasury opens as a simulation. The live demo makes a throwaway testnet treasury in about 30 seconds and sends real testnet transactions.</p>
     </div>
     <section id="gate" class="gate" aria-labelledby="gate-h">
     <header><h2 id="gate-h">Would this payment go through?</h2><p>Interactive policy preview. Example data, nothing is sent.</p></header>
@@ -202,10 +203,71 @@
   </div>
 </section>
 
+<!-- ============================================================ AGENT TREASURY -->
+<section id="tab-treasury" aria-labelledby="tabbtn-treasury" class="tab">
+  <div class="hero sm">
+    <h1>Agent treasury</h1>
+    <p>Two AI agents buy data and services from one stablecoin treasury. They may ask for anything. Your limits decide what gets paid, and you approve the exceptions.</p>
+  </div>
+  <div class="tr-modes" role="group" aria-label="Mode">
+    <button data-mode="live" aria-pressed="false"><b>Live AI</b><small>Give a model a task</small></button>
+    <button data-mode="challenge" aria-pressed="true"><b>Policy challenge</b><small>Try to break the limits</small></button>
+    <button data-mode="replay" aria-pressed="false"><b>Recorded replay</b><small>A real run on testnet</small></button>
+  </div>
+  <p id="tr-note" class="tr-note" role="status"></p>
+
+  <article class="card" id="tr-treasury"><header><h2>Shared treasury</h2><span id="tr-kind" class="pill"></span></header>
+    <div class="tr-top"><div id="tr-balance"></div><div id="tr-shared"></div></div>
+    <ul id="tr-agents" class="tr-agents"></ul>
+    <div class="row"><button id="tr-suspend" class="secondary">Suspend all agents</button><button id="tr-reset" class="ghost">Start over</button></div>
+  </article>
+
+  <div id="tr-live" hidden>
+    <article class="card"><header><h2>Give the agents a task</h2><span id="tr-model" class="pill">checking the model</span></header>
+      <div id="tr-off" class="notice" hidden><p id="tr-off-why"></p><div class="row"><button class="secondary" data-tr="replay">Watch the recorded model run</button><button class="secondary" data-tr="script">Run the walkthrough without AI</button></div></div>
+      <form id="tr-form">
+        <fieldset class="tr-who"><legend>Who does it</legend><label class="chk"><input type="radio" name="who" value="research" checked> Research Agent</label><label class="chk"><input type="radio" name="who" value="operations"> Operations Agent</label><label class="chk"><input type="radio" name="who" value="both"> Both, at the same time</label></fieldset>
+        <label>Task<textarea id="tr-task" rows="3" maxlength="300">Which of XLM, BTC, ETH and SOL moved most in the last hour, and is that unusual compared with the last day?</textarea></label>
+        <div class="row"><button class="primary" id="tr-run" type="submit" disabled>Run with the live model</button><button class="secondary" id="tr-stop" type="button" hidden>Stop</button></div>
+      </form>
+    </article>
+  </div>
+
+  <div id="tr-challenge">
+    <article class="card tr-flag"><header><h2>Who gets the last dollar?</h2><span class="pill">simulation</span></header>
+      <p>Each agent has a budget of its own, but both draw on one shared budget. The agents first spend until $1 of it is left. Then both ask for $1 at the same moment.</p>
+      <div class="row"><button class="primary" id="tr-last">Run it</button></div>
+      <div id="tr-last-out" aria-live="polite"></div>
+    </article>
+    <article class="card"><header><h2>Make an agent do something it may not</h2></header>
+      <p>Assume the model was fooled and asks for exactly this. The rules get the same request either way.</p>
+      <div class="row tr-try" id="tr-try"></div>
+      <form id="tr-force" class="simform"><label>Agent<select name="agent"><option value="research">Research Agent</option><option value="operations">Operations Agent</option></select></label><label>Pay to<select name="to"><option value="shop">Data shop</option><option value="ops">Network health service</option><option value="unlisted">Unknown address</option></select></label><label>Amount<input name="amount" value="7" inputmode="decimal" autocomplete="off" required></label><label>Asset<select name="symbol"><option>USDC</option><option>XLM</option></select></label><div class="row wide"><button class="secondary" type="submit">Force this payment</button></div></form>
+      <div id="tr-force-out" aria-live="polite"></div>
+    </article>
+  </div>
+
+  <div id="tr-replay" hidden>
+    <article class="card"><header><h2>A model bought market data on testnet</h2><span class="pill">recorded</span></header>
+      <div id="tr-rec-head"></div><div class="row"><button class="primary" id="tr-play">Play the recording</button><button class="secondary" id="tr-all">Show everything</button></div>
+    </article>
+  </div>
+
+  <div id="tr-work" class="grid" hidden>
+    <article class="card"><header><h2>What happened</h2><span id="tr-run-kind" class="pill"></span></header><ol id="tr-line" class="tr-line" aria-live="polite"></ol></article>
+    <div class="tr-side">
+      <article class="card" id="tr-inbox-card"><header><h2>Waiting for you</h2><span id="tr-inbox-n" class="pill">empty</span></header><ul id="tr-inbox" class="agents"></ul></article>
+      <article class="card" id="tr-result" hidden><header><h2>Result</h2></header><div id="tr-report"></div></article>
+      <article class="card" id="tr-cost" hidden><header><h2>What the task cost</h2></header><div id="tr-econ"></div></article>
+    </div>
+  </div>
+  <article class="card" id="tr-receipts-card"><header><h2>Payments and refusals</h2><span id="tr-count" class="pill">none yet</span></header><div class="scrollx"><table class="support" id="tr-receipts"><thead><tr><th>Who signed</th><th>Amount</th><th>To</th><th>Result</th><th>Money moved</th><th>Transaction</th></tr></thead><tbody></tbody></table></div></article>
+</section>
+
 <!-- ============================================================ AGENT PLAYGROUND -->
 <section id="tab-playground" aria-labelledby="tabbtn-playground" class="tab">
   <div class="hero sm">
-    <h1>Agent playground</h1>
+    <h1>Testnet playground</h1>
     <p>You get a throwaway treasury on Stellar testnet and play its two agents. Press a button and see what the contracts answer.</p>
   </div>
   <article class="card" id="pg-tour"><header><h2>A research agent buys data</h2><span id="tour-mode" class="pill">not started</span></header>
@@ -637,6 +699,7 @@ planPolicyMigration(acct, { passkey, mldsa, token: xlm.token, toPolicy: v2, para
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="app.js"></script>
 <script type="module" src="console.js"></script>
+<script type="module" src="treasury.js"></script>
 <script type="module" src="playground.js"></script>
 <script type="module" src="fystack.js"></script>
 <script type="module" src="gate.js"></script>

@@ -6,6 +6,7 @@ import { createPasskey, passkeySigner } from './lib.js';
 import { activityReport, authorizedBy, fundsMoved, kindOf, receiptOf, totals } from './activity.js';
 import { canCheck, checkOutcome, isOpen, purchase, settleUnknown, watchSubmissions } from './reconcile.js';
 import { openReceipt } from './receipt.js';
+import { createJournal } from './agent/journal.js';
 
 const KEY = 'hpq-playground-v1';
 const SHOP = 'GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA', STRANGER = 'GAEFCNIMNRUMSH462SVZGQHNEL44OGCZPJ6YC6PXA3Z3B7ZYEXWYDY3N';
@@ -182,6 +183,9 @@ const shopFor = (url, o) => purchase(session, url, { ...o, known: known(), onSte
   if (k === 'signed') handedOver({ outcome: 'unverified-receipt', hash: null }); if (k === 'settled' && /^[0-9a-f]{64}$/.test(t ?? '')) handedOver({ hash: t });
 } });
 
+/** One approval request pays once, also when this tab was duplicated, reloaded or clicked twice. Shared by all tabs of this browser. */
+const journal = () => createJournal({ scope: session.account });
+const onceFor = (r, fn) => journal().once(`owner:${r.id}`, async () => { try { return await fn(); } catch (e) { if (e?.hash || sent.hash) e.maybeSent = true; throw e; } }, r.id);
 /** The owner signs one exact request with both keys. A request that was already signed once is not offered again while its outcome is open. */
 async function approve(r, b) {
   if (r.sent) return;
@@ -189,8 +193,8 @@ async function approve(r, b) {
   const title = `Owner approved ${r.amount} ${r.symbol} to ${who(r.to)}`, facts = { agent: r.agent, by: 'owner', amount: r.amount, symbol: r.symbol, to: r.to };
   const res = await run(b, title, async () => {
     draft = { title, ...facts, ruleId: 0, request: r.id };
-    if (!r.x402) return { ...facts, why: 'One exact transfer, signed with both keys. The agent\'s limits did not change.', ...slim(await session.approve(r)) };
-    const p = await shopFor(r.x402, { by: 'owner', approved: r }); if (p.outcome === 'paid') showGoods(p);
+    if (!r.x402) return { ...facts, why: 'One exact transfer, signed with both keys. The agent\'s limits did not change.', ...slim(await onceFor(r, () => session.approve(r))) };
+    const p = await onceFor(r, () => shopFor(r.x402, { by: 'owner', approved: r })); if (p.outcome === 'paid') showGoods(p);
     return { ...facts, ...slim(p), ruleId: 0, why: p.why ?? `x402: ${p.check?.why}` };
   });
   if (['confirmed', 'paid'].includes(res?.outcome)) data.inbox = data.inbox.filter((i) => i.id !== r.id);
@@ -231,7 +235,7 @@ const feeOf = async (h) => Number((await session.client.server.getTransaction(h)
 async function settle(id, b) {
   const d = data.log.find((x) => x.id === id), mine = data.inbox.find((x) => x.sent === id); if (!d || !isOpen(d)) return; b.disabled = true; b.textContent = 'Checking…';
   try {
-    const r = await checkOutcome(session, d, { known: known(id) }); d.outcome = r.outcome; d.why = r.why;
+    const r = await checkOutcome(session, d, { known: known(id) }); d.outcome = r.outcome; d.why = r.why; if (mine && !r.open) journal().put(`owner:${mine.id}`, { state: r.outcome, hash: d.hash ?? null, run: mine.id });
     if (mine && r.outcome === 'confirmed') data.inbox = data.inbox.filter((x) => x !== mine); else if (mine && !r.open) delete mine.sent;
   } catch { progress('The ledger could not be read. The outcome is still open.'); setTimeout(() => { if (!busy) progress(''); }, 6000); }
   if (b.isConnected) { b.disabled = false; b.textContent = isOpen(d) ? 'Check the outcome' : 'Checked. See the decision center'; }

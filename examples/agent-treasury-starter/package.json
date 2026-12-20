@@ -1,0 +1,7 @@
+{
+  "name": "agent-treasury-starter",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": { "start": "node index.mjs", "testnet": "node testnet.mjs" }
+}

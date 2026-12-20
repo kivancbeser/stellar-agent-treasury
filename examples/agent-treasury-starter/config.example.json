@@ -1,0 +1,7 @@
+{
+  "sharedDailyUsd": "3",
+  "agents": {
+    "research": { "perPaymentUsd": "1", "dailyUsd": "2", "maySpendAt": ["shop"] },
+    "operations": { "perPaymentUsd": "1", "dailyUsd": "2", "maySpendAt": ["ops"] }
+  }
+}

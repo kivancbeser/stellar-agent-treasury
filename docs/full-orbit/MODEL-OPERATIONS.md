@@ -1,6 +1,6 @@
 # Running the live model
 
-The live model is **off** unless `AGENT_PROVIDER=claude` is set. A credential alone starts nothing. No model has been called from this code yet.
+The live model is **off** unless `AGENT_PROVIDER=claude` is set. A credential alone starts nothing. The first real run was on 21 December 2026 ([every run is recorded](model-runs.jsonl)).
 
 ## What it needs
 1. `npm ci --prefix agent --ignore-scripts`. It installs `@anthropic-ai/sdk` 1.23.0 (Apache-2.0, pinned, published with npm provenance from Anthropic's repository).

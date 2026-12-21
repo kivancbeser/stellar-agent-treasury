@@ -74,3 +74,18 @@ Model: 9 calls, 0.0028 USD for this attempt; 0.0044 USD with the first attempt.
 Started 22:51 UTC with `f5bc22a`. The browser script stopped after 15 seconds (finding 1) and closed the page. Before it closed, the Operations Agent's 0.8 XLM payment to the network health service went through ([5d8e31c6…](https://stellar.expert/explorer/testnet/tx/5d8e31c6df75a73f969d60f737f0e6a35802d6b94ae6ec381c7bce55869642d2), 22:52:47): paid, data not received, because the page was gone. Model cost 0.0016 USD. The attempt was repeated with a new throwaway treasury.
 
 Screenshots (not in Git): `.review/screens/live-two-agents-*.png`.
+
+# Third live run: both agents, after the two fixes and the sharing
+
+21 December 2026, 23:07 UTC, source `e660a10`, Claude Haiku 5.5, a new throwaway treasury, the same task. No owner request was made, so the browser script approved nothing.
+
+| Agent | What happened | Ledger |
+|---|---|---|
+| Operations | Bought the health report, 0.8 XLM. The report says the testnet is healthy (ledger 6374159, 5 s average ledger time, inclusion fee p50 100 stroops) | [6bfc77cb…](https://stellar.expert/explorer/testnet/tx/6bfc77cbdab75a88f2d551dad09a01ee853272704bf45de6f2c53b8dd7c8011f), ledger 6374162 |
+| Research | Bought the hourly prices, 2 USDC. SOL had the largest net change (+0.26%), ETH the widest range (0.81%) | [da519b3e…](https://stellar.expert/explorer/testnet/tx/da519b3ec230c0b81b2381e4d95a6ee99c1754f8ceb77ab2bf55f5962b69ce6d), ledger 6374163 |
+
+Model: 8 calls, 0.0028 USD. The page marks 15 of 15 numbers in the research report as computed figures (the health report has no price figures).
+
+What it shows:
+- **Both agents paid the shop within five seconds and both payments settled**, unlike the second run. One run; it is consistent with the fix, not proof that the failure cannot return.
+- **The sharing was not used.** Neither agent asked for an item the other had bought: the operations agent read the offers before the research agent's purchase, decided that the price data was outside its permissions and did not ask for it. So the two answers stayed split: each report answers one half of the task, and the operations report says the price half is "not answered" although the research agent had the data. Sharing only helps when an agent asks; nothing yet tells an agent later in its run that the other agent now has the item.

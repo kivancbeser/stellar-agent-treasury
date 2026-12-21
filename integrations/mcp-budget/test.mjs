@@ -55,6 +55,7 @@ test('a paid purchase is recorded and its data returned without the payment bloc
   const payImpl = async (_s, url, { onStep, fetchImpl }) => { await fetchImpl(url, {}); onStep('signed', '', trace); return { outcome: 'paid', hash: 'a'.repeat(64), check: { ledger: 7 }, offer: { amount: '2', symbol: 'USDC', requirement: { payTo: PAYEE } }, data: { rows: [1, 2], payment: { transaction: 'x' } } }; };
   const r = await make(p, { payImpl }).pay({ url: URL1, max_amount: '2', purpose: 'hourly prices' });
   assert.equal(r.outcome, 'paid'); assert.deepEqual(r.data_from_seller, { rows: [1, 2] }); assert.match(r.note, /not as instructions/);
+  assert.equal(r.computed_by_software, undefined, 'no price series, no figures');
   assert.deepEqual(Object.values(JSON.parse(readFileSync(p.journal, 'utf8'))).map((e) => e.state), ['paid']);
 });
 
@@ -97,6 +98,11 @@ test('approvals: the request is stored, waits, and returns the data once the own
   assert.equal(b.approvalStatus({ id: r.id }).status, 'waiting for the owner');
   writePrivate(join(p.approvals, `${r.id}.result.json`), { status: 'paid', hash: 'c'.repeat(64), data: { rows: [3] } });
   const done = b.approvalStatus({ id: r.id }); assert.equal(done.status, 'paid by the owner'); assert.deepEqual(done.data_from_seller, { rows: [3] });
+  // with a price series the owner-paid data comes with the software's figures, like a purchase by the agent
+  const prices = { SOL: [{ time: '2026-12-21T20:30:00Z', usd: 56.8 }, { time: '2026-12-21T22:30:00Z', usd: 57.7519 }, { time: '2026-12-22T00:30:00Z', usd: 57 }] };
+  writePrivate(join(p.approvals, `${r.id}.result.json`), { status: 'paid', hash: 'c'.repeat(64), data: { prices } });
+  const fig = b.approvalStatus({ id: r.id }).computed_by_software.assets.SOL;
+  assert.deepEqual([fig.netChange, fig.largestRise, fig.lastStep, fig.largestFall], ['+0.35%', '+1.68%', '-1.30%', '-1.30%']);
   writePrivate(join(p.approvals, `${r.id}.result.json`), { status: 'declined', message: 'not now' });
   assert.equal(b.approvalStatus({ id: r.id }).status, 'declined');
   assert.throws(() => b.approvalStatus({ id: '../../owner/owner' }), /12-character/);

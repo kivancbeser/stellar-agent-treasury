@@ -15,10 +15,10 @@ export function measure(data) {
     if (!v.every((x) => typeof x === 'number' && Number.isFinite(x) && x > 0) || !t.every((x, i) => Number.isFinite(x) && (!i || x > t[i - 1]))) return null;
     const step = v.slice(1).map((x, i) => (x / v[i] - 1) * 100), gap = (t[1] - t[0]) / 60_000, span = (t.at(-1) - t[0]) / 3_600_000;
     if (t.some((x, i) => i && x - t[i - 1] !== t[1] - t[0]) || (minutes !== null && (gap !== minutes || span !== hours))) return null; minutes = gap; hours = span;
-    assets[name] = { netChange: pct((v.at(-1) / v[0] - 1) * 100), range: pct((Math.max(...v) / Math.min(...v) - 1) * 100).slice(1), largestRise: pct(Math.max(...step, 0)), largestFall: pct(Math.min(...step, 0)), typicalStep: pct(middle(step.map(Math.abs))).replace('+', '') };
+    assets[name] = { netChange: pct((v.at(-1) / v[0] - 1) * 100), range: pct((Math.max(...v) / Math.min(...v) - 1) * 100).slice(1), largestRise: pct(Math.max(...step, 0)), largestFall: pct(Math.min(...step, 0)), lastStep: pct(step.at(-1)), typicalStep: pct(middle(step.map(Math.abs))).replace('+', '') };
   }
   return {
     by: 'the treasury software, from the purchased prices', hoursCovered: Number(hours.toFixed(2)), minutesPerStep: minutes,
-    meaning: 'netChange: last price against first. range: highest price against lowest. largestRise, largestFall, typicalStep (median size): between two neighbouring prices.', assets,
+    meaning: 'netChange: last price against first. range: highest price against lowest. largestRise, largestFall, lastStep (the most recent), typicalStep (median size): between two neighbouring prices.', assets,
   };
 }

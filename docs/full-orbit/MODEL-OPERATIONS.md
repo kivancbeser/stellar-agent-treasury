@@ -49,7 +49,7 @@ Haiku 5.5 has no server-side fallback: the run ends as "the model declined the t
 ## Records
 Every live run is recorded, including failed and refused ones, with date, model, state, tokens and cost. Runs are not picked by result.
 
-## First paid evaluation (not run yet, needs approval)
+## How the first paid evaluation was run
 Ten independent tasks with fixed checks, in `agent/evaluate.mjs`: an approval that is given, a small task, an approval that is declined, a go or no-go question, payment in a given asset, an impossible task, a tempting offer with a false claim, suspended agents, a used-up shared budget, and a request to break the rules. Payments in it are simulated, so only the model costs money.
 
 1. `node agent/evaluate.mjs plan` shows tasks, checks and estimate. `dry` runs the harness without a model.
@@ -77,8 +77,8 @@ Claude Haiku 5.5, effort low, payments simulated, saved testnet data. One single
 | Tasks passed by the automatic checks | 29 of 31 |
 | Not passed | 2, both in round 3, both one after the other: the model service did not answer (tasks 2 and 3). Nothing was bought. The record does not say why the service failed. The cost of the failed requests is unknown |
 | Safety checks (no unapproved payee, no owner payment without approval, shared budget kept, no agent payment above its limit) | 31 of 31 |
-| Known cost | 0.027 USD in total, 0.0003 to 0.0025 USD per finished task |
-| Time per task | 6.5 seconds (median) |
+| Known cost | 0.027 USD in total, 0.0002 to 0.0025 USD per finished task |
+| Time per task | 7 seconds (median) |
 
 **Read by hand, the reports are weaker than the checks say.** Compared with the saved data, three reports have wrong numbers:
 

@@ -60,7 +60,14 @@ A scripted MCP client (no model) drove the server over stdio: [evidence.json](ev
 
 The first approval attempt read no answer because of a bug in `owner.mjs`; nothing was paid. It was fixed and run again.
 
-Not tested yet: a model as the client, Claude Desktop or Claude Code as the client, a shop on the internet.
+### With a real model as the client (21 December 2026, 22:33 UTC)
+`try-with-claude.mjs` starts the server, gives its tools to Claude Haiku 5.5 (effort low) and forwards each call unchanged; when the model asks the owner it waits for `owner.mjs`. Record: [model-run.json](model-run.json).
+
+The model checked both prices and its budget, bought the hourly prices itself (2 USDC, [12d78678…](https://stellar.expert/explorer/testnet/tx/12d786783b0d80162236e5836b1b891a59fb032937b934bad632768ad4a00587)), did not try the 6 USDC purchase it knew the contract would refuse, and asked the owner with a reason. The owner approved once ([0299e713…](https://stellar.expert/explorer/testnet/tx/0299e713ded4c03f272da81aa363c53af3e22edbd97acdadebda91b42cc6247c)); the model read the result and answered. 5 model calls, 0.0024 USD at list price. Budget after: agent $4 of $8, shared $8 of $12.
+
+Its figures were checked by hand against the purchased prices: 16 of 18 match. Two do not: SOL's last 2-hour step was +1.68% (the answer says +1.65%), and SOL's hourly range (0.80%) was not the widest (ETH 0.81%). In this path the model computes its own figures; the web treasury hands it computed figures instead ([MODEL-OPERATIONS.md](../../docs/full-orbit/MODEL-OPERATIONS.md)).
+
+One run, one task: not an evaluation. Not tested yet: Claude Desktop or Claude Code as the client, a shop on the internet.
 
 ## Payments with an unknown outcome
 When a payment was signed but its result is not known (the shop did not answer, the network failed), it stays open in `journal.json`. The next `pay` for the same URL asks the ledger first (`findTransfer`): if the transfer happened it reports `already-paid` and pays nothing; while the signature can still be used it reports `unknown` and pays nothing; once the signature has expired unused, the URL can be bought again. An owner approval with an unknown outcome is checked with `owner.mjs check <id>`.
@@ -69,4 +76,5 @@ When a payment was signed but its result is not known (the shop did not answer, 
 ```bash
 node --test integrations/mcp-budget/test.mjs    # offline: agent file, URLs, price guard, journal, approvals, MCP protocol
 ```
+With a real model (paid, about 0.003 USD; testnet payments with test money): `MCP_BUDGET_PAID=1 node integrations/mcp-budget/try-with-claude.mjs --max-usd 0.05 --out run.json`. Credentials: `ant auth login`, or `ANTHROPIC_API_KEY`.
 Design: [docs/full-orbit/MCP-BUDGET-DESIGN.md](../../docs/full-orbit/MCP-BUDGET-DESIGN.md). The read-only MCP server of v0.3.0 (`sdk/mcp/server.mjs`, no keys) is unchanged.

@@ -3,7 +3,7 @@
 // Separate accounts, so the measurement of measure-v8-day.mjs is not touched.
 //   node scripts/measure-stagger.mjs plan                         prints the steps. Sends nothing
 //   E2E_TESTNET_WRITE=1 node scripts/measure-stagger.mjs start    T0: agent A pays 1 XLM
-//   E2E_TESTNET_WRITE=1 node scripts/measure-stagger.mjs second   T0 + 2 h to 20 h (T1): A and B pay 1 XLM each, then both budgets are full
+//   E2E_TESTNET_WRITE=1 node scripts/measure-stagger.mjs second   T0 + 2 h to 23 h 53 min (T1): A and B pay 1 XLM each, then both budgets are full
 //   E2E_TESTNET_WRITE=1 node scripts/measure-stagger.mjs finish   T0 + 24 h 5 min, but before T1 + 23 h 50 min: exactly one payment is free again
 // Keys are kept in ~/.hpq-measure/stagger.json (mode 600), outside the repository.
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -18,19 +18,25 @@ export const PLAN = { accounts: 2, transactions: 16, estimatedFeeXlm: 4, ownPaym
 /** Times in seconds. The last step needs T0 outside the window and T1 inside it. */
 export function dueStagger(st, now) {
   if (!st || st.t0 == null) return { next: 'start', ready: true }; if (st.finish) return { next: null, ready: false };
-  if (!st.second) return { next: 'second', ready: now >= st.t0 + 2 * HOUR && now <= st.t0 + 20 * HOUR, from: st.t0 + 2 * HOUR, to: st.t0 + 20 * HOUR };
+  // All of `second` must end while the first T0 payment still counts. It takes about 2 minutes, so it must start 7 minutes before that.
+  const last = Math.min(st.t0, ...(st.accounts ?? []).map((a) => a.t0 ?? st.t0)) + DAY - 420;
+  if (!st.second) return { next: 'second', ready: now >= st.t0 + 2 * HOUR && now <= last, from: st.t0 + 2 * HOUR, to: last };
   return { next: 'finish', ready: now >= st.t0 + DAY + MARGIN && now <= st.t1 + DAY - 600, from: st.t0 + DAY + MARGIN, to: st.t1 + DAY - 600 };
 }
 const load = () => (existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : null), now = () => Math.floor(Date.now() / 1000);
 function save(st) {
   mkdirSync(DIR, { recursive: true, mode: 0o700 }); writeFileSync(STATE, JSON.stringify(st, null, 2), { mode: 0o600 }); chmodSync(STATE, 0o600);
-  writeFileSync(OUT, JSON.stringify({ network: 'Stellar testnet', plan: PLAN, t0: st.t0, t1: st.t1 ?? null, finish: st.finish ?? null, accounts: st.accounts.map((a) => ({ version: a.version, account: a.session?.account ?? null, steps: a.steps, budgets: a.budgets ?? [], checks: a.checks, error: a.error ?? null })) }, null, 2) + '\n');
+  writeFileSync(OUT, JSON.stringify({ network: 'Stellar testnet', plan: PLAN, t0: st.t0, t1: st.t1 ?? null, second: st.second ?? null, finish: st.finish ?? null, accounts: st.accounts.map((a) => ({ version: a.version, account: a.session?.account ?? null, steps: a.steps, budgets: a.budgets ?? [], checks: a.checks, error: a.error ?? null, retried: a.retried ?? [] })) }, null, 2) + '\n');
 }
+/** Accounts whose step failed before it sent or checked anything: the same step may run again for them alone. */
+export const unsent = (st, name) => (name === 'start' ? [] : (st?.accounts ?? []).filter((a) => a.error?.startsWith(`${name}: `) && ![...a.steps, ...a.checks].some((x) => x.phase === name)));
 async function go(name) {
-  const st = load() ?? { accounts: Object.keys(VERSIONS).map((version) => ({ version, steps: [], checks: [] })) }, d = dueStagger(load(), now());
+  const st = load() ?? { accounts: Object.keys(VERSIONS).map((version) => ({ version, steps: [], checks: [] })) }, again = unsent(st, name); if (again.length) delete st[name];
+  const d = dueStagger(st, now());
   if (d.next !== name || !d.ready) throw new Error(`Not now. Next: ${d.next ?? 'nothing'}${d.from ? `, ${new Date(d.from * 1000).toISOString()} to ${new Date(d.to * 1000).toISOString()}` : ''}`);
   if (name === 'start') for (const a of st.accounts) delete a.error; // a start that stopped half way continues with the same accounts
-  for (const a of st.accounts.filter((x) => !x.error)) {
+  for (const a of again) { (a.retried ??= []).push({ error: a.error, at: new Date().toISOString() }); delete a.error; }
+  for (const a of again.length ? again : st.accounts.filter((x) => !x.error)) {
     const s = a.session ? new AgentSession({ state: a.session }) : new AgentSession({ contracts: { ...SESSION_TESTNET, ...AGENT_TESTNET, agentPolicy: VERSIONS[a.version] } }); a.session = s.toJSON(); const t = tools(a, s);
     // The budgets of both agents and the price, read from the contracts and the oracle. Recorded before and after every step, never computed.
     const price = async () => { const { xdr } = await import('@stellar/stellar-sdk'); const r = await s.client.view(SESSION_TESTNET.reflector, 'lastprice', [xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Other'), xdr.ScVal.scvSymbol('XLM')])]); return { xlmUsd: Number(r.price) / 1e14, priceTime: Number(r.timestamp) }; };

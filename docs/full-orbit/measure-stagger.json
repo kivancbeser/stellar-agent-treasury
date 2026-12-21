@@ -28,7 +28,8 @@
     ]
   },
   "t0": 1797798461,
-  "t1": null,
+  "t1": 1797882442,
+  "second": "2026-12-21T19:50:43.328Z",
   "finish": null,
   "accounts": [
     {
@@ -69,6 +70,20 @@
           "hash": "338f210f8883c4aa1e136e60d25dafcb45afe817b63612f2b1a663f945125e57",
           "fee": 6374242,
           "at": 1797798431
+        },
+        {
+          "phase": "second",
+          "name": "A pays at T1",
+          "hash": "60fa97b62f3699f1b0e82df9f6fa2a1485c020ba5a4f4207968f2f8b58cd7137",
+          "fee": 914500,
+          "at": 1797882627
+        },
+        {
+          "phase": "second",
+          "name": "B pays at T1",
+          "hash": "29744d4c5d5460fad2706da674afbf4115d9676ff859b2d5c593e4e2dcccdc90",
+          "fee": 7124985,
+          "at": 1797882637
         }
       ],
       "budgets": [
@@ -207,10 +222,371 @@
             "nextFreeAt": 1797884831,
             "agents": 2
           }
+        },
+        {
+          "phase": "second",
+          "label": "before: A pays at T1",
+          "readAt": "2026-12-21T19:50:21.016Z",
+          "latestLedger": 6371792,
+          "xlmUsd": 0.11127519679496,
+          "priceTime": 1797882300,
+          "historyAvailable": true,
+          "A": {
+            "revoked": false,
+            "expiresAt": 1798057616,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.1178788",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 1,
+            "nextFreeAt": 1797884831,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "1.0000000",
+                "historyLen": 1
+              }
+            }
+          },
+          "B": {
+            "revoked": false,
+            "expiresAt": 1798057623,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.0000000",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 0,
+            "nextFreeAt": null,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "0.0000000",
+                "historyLen": 0
+              }
+            }
+          },
+          "shared": {
+            "limitUsd": "0.4125800",
+            "spentUsd24h": "0.1178788",
+            "historyLen": 1,
+            "nextFreeAt": 1797884831,
+            "agents": 2
+          }
+        },
+        {
+          "phase": "second",
+          "label": "after: A pays at T1",
+          "readAt": "2026-12-21T19:50:30.056Z",
+          "latestLedger": 6371794,
+          "xlmUsd": 0.11127519679496,
+          "priceTime": 1797882300,
+          "historyAvailable": true,
+          "A": {
+            "revoked": false,
+            "expiresAt": 1798057616,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.2291540",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 2,
+            "nextFreeAt": 1797884831,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "2.0000000",
+                "historyLen": 2
+              }
+            }
+          },
+          "B": {
+            "revoked": false,
+            "expiresAt": 1798057623,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.0000000",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 0,
+            "nextFreeAt": null,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "0.0000000",
+                "historyLen": 0
+              }
+            }
+          },
+          "shared": {
+            "limitUsd": "0.4125800",
+            "spentUsd24h": "0.2291540",
+            "historyLen": 2,
+            "nextFreeAt": 1797884831,
+            "agents": 2
+          }
+        },
+        {
+          "phase": "second",
+          "label": "before: B pays at T1",
+          "readAt": "2026-12-21T19:50:31.400Z",
+          "latestLedger": 6371794,
+          "xlmUsd": 0.11127519679496,
+          "priceTime": 1797882300,
+          "historyAvailable": true,
+          "A": {
+            "revoked": false,
+            "expiresAt": 1798057616,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.2291540",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 2,
+            "nextFreeAt": 1797884831,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "2.0000000",
+                "historyLen": 2
+              }
+            }
+          },
+          "B": {
+            "revoked": false,
+            "expiresAt": 1798057623,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.0000000",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 0,
+            "nextFreeAt": null,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "0.0000000",
+                "historyLen": 0
+              }
+            }
+          },
+          "shared": {
+            "limitUsd": "0.4125800",
+            "spentUsd24h": "0.2291540",
+            "historyLen": 2,
+            "nextFreeAt": 1797884831,
+            "agents": 2
+          }
+        },
+        {
+          "phase": "second",
+          "label": "after: B pays at T1",
+          "readAt": "2026-12-21T19:50:40.261Z",
+          "latestLedger": 6371796,
+          "xlmUsd": 0.11121090369894,
+          "priceTime": 1797882600,
+          "historyAvailable": true,
+          "A": {
+            "revoked": false,
+            "expiresAt": 1798057616,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.2291540",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 2,
+            "nextFreeAt": 1797884831,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "2.0000000",
+                "historyLen": 2
+              }
+            }
+          },
+          "B": {
+            "revoked": false,
+            "expiresAt": 1798057623,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.1112110",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 1,
+            "nextFreeAt": 1797969037,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "1.0000000",
+                "historyLen": 1
+              }
+            }
+          },
+          "shared": {
+            "limitUsd": "0.4125800",
+            "spentUsd24h": "0.3403650",
+            "historyLen": 3,
+            "nextFreeAt": 1797884831,
+            "agents": 2
+          }
+        },
+        {
+          "phase": "second",
+          "label": "after both refusals",
+          "readAt": "2026-12-21T19:50:43.170Z",
+          "latestLedger": 6371797,
+          "xlmUsd": 0.11121090369894,
+          "priceTime": 1797882600,
+          "historyAvailable": true,
+          "A": {
+            "revoked": false,
+            "expiresAt": 1798057616,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.2291540",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 2,
+            "nextFreeAt": 1797884831,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "2.0000000",
+                "historyLen": 2
+              }
+            }
+          },
+          "B": {
+            "revoked": false,
+            "expiresAt": 1798057623,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.1112110",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 1,
+            "nextFreeAt": 1797969037,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "1.0000000",
+                "historyLen": 1
+              }
+            }
+          },
+          "shared": {
+            "limitUsd": "0.4125800",
+            "spentUsd24h": "0.3403650",
+            "historyLen": 3,
+            "nextFreeAt": 1797884831,
+            "agents": 2
+          }
         }
       ],
-      "checks": [],
-      "error": null
+      "checks": [
+        {
+          "phase": "second",
+          "name": "A used its own budget",
+          "ok": true,
+          "detail": "AgentUnitLimitExceeded",
+          "at": "2026-12-21T19:50:41.191Z"
+        },
+        {
+          "phase": "second",
+          "name": "the shared budget is used up, B still has its own",
+          "ok": true,
+          "detail": "PoolLimitExceeded",
+          "at": "2026-12-21T19:50:41.989Z"
+        }
+      ],
+      "error": null,
+      "retried": [
+        {
+          "error": "second: Account not found: GCLOCUVXE5W2GF6IIWK5KCKYU7WETNUIXRMSMMB36VEBUOTSAPE2YH3C",
+          "at": "2026-12-21T19:50:18.847Z"
+        }
+      ]
     },
     {
       "version": "v8",
@@ -250,6 +626,20 @@
           "hash": "d531734d308da5c0a8a0abf68e39bc11e7dc0ae56abadc6184354b5645e6bc30",
           "fee": 2035867,
           "at": 1797798461
+        },
+        {
+          "phase": "second",
+          "name": "A pays at T1",
+          "hash": "7eec58469da33b7a95640f49a0b7a4ecd833018e46ee52842ce3da2b5bb9a7d3",
+          "fee": 35782,
+          "at": 1797882442
+        },
+        {
+          "phase": "second",
+          "name": "B pays at T1",
+          "hash": "845339412d4f1e3b925122640e71dc29cc9f00155c20c48f9009f66653098396",
+          "fee": 1871346,
+          "at": 1797882492
         }
       ],
       "budgets": [
@@ -388,10 +778,366 @@
             "nextFreeAt": 1797884861,
             "agents": 2
           }
+        },
+        {
+          "phase": "second",
+          "label": "before: A pays at T1",
+          "readAt": "2026-12-21T19:47:07.592Z",
+          "latestLedger": 6371753,
+          "xlmUsd": 0.11127519679496,
+          "priceTime": 1797882300,
+          "historyAvailable": true,
+          "A": {
+            "revoked": false,
+            "expiresAt": 1798057648,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.1178788",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 1,
+            "nextFreeAt": 1797884861,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "1.0000000",
+                "historyLen": 1
+              }
+            }
+          },
+          "B": {
+            "revoked": false,
+            "expiresAt": 1798057654,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.0000000",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 0,
+            "nextFreeAt": null,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "0.0000000",
+                "historyLen": 0
+              }
+            }
+          },
+          "shared": {
+            "limitUsd": "0.4125800",
+            "spentUsd24h": "0.1178788",
+            "historyLen": 1,
+            "nextFreeAt": 1797884861,
+            "agents": 2
+          }
+        },
+        {
+          "phase": "second",
+          "label": "after: A pays at T1",
+          "readAt": "2026-12-21T19:48:02.156Z",
+          "latestLedger": 6371764,
+          "xlmUsd": 0.11127519679496,
+          "priceTime": 1797882300,
+          "historyAvailable": true,
+          "A": {
+            "revoked": false,
+            "expiresAt": 1798057648,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.2291540",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 2,
+            "nextFreeAt": 1797884861,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "2.0000000",
+                "historyLen": 2
+              }
+            }
+          },
+          "B": {
+            "revoked": false,
+            "expiresAt": 1798057654,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.0000000",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 0,
+            "nextFreeAt": null,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "0.0000000",
+                "historyLen": 0
+              }
+            }
+          },
+          "shared": {
+            "limitUsd": "0.4125800",
+            "spentUsd24h": "0.2291540",
+            "historyLen": 2,
+            "nextFreeAt": 1797884861,
+            "agents": 2
+          }
+        },
+        {
+          "phase": "second",
+          "label": "before: B pays at T1",
+          "readAt": "2026-12-21T19:48:05.368Z",
+          "latestLedger": 6371765,
+          "xlmUsd": 0.11127519679496,
+          "priceTime": 1797882300,
+          "historyAvailable": true,
+          "A": {
+            "revoked": false,
+            "expiresAt": 1798057648,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.2291540",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 2,
+            "nextFreeAt": 1797884861,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "2.0000000",
+                "historyLen": 2
+              }
+            }
+          },
+          "B": {
+            "revoked": false,
+            "expiresAt": 1798057654,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.0000000",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 0,
+            "nextFreeAt": null,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "0.0000000",
+                "historyLen": 0
+              }
+            }
+          },
+          "shared": {
+            "limitUsd": "0.4125800",
+            "spentUsd24h": "0.2291540",
+            "historyLen": 2,
+            "nextFreeAt": 1797884861,
+            "agents": 2
+          }
+        },
+        {
+          "phase": "second",
+          "label": "after: B pays at T1",
+          "readAt": "2026-12-21T19:48:14.017Z",
+          "latestLedger": 6371767,
+          "xlmUsd": 0.11127519679496,
+          "priceTime": 1797882300,
+          "historyAvailable": true,
+          "A": {
+            "revoked": false,
+            "expiresAt": 1798057648,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.2291540",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 2,
+            "nextFreeAt": 1797884861,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "2.0000000",
+                "historyLen": 2
+              }
+            }
+          },
+          "B": {
+            "revoked": false,
+            "expiresAt": 1798057654,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.1112752",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 1,
+            "nextFreeAt": 1797968892,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "1.0000000",
+                "historyLen": 1
+              }
+            }
+          },
+          "shared": {
+            "limitUsd": "0.4125800",
+            "spentUsd24h": "0.3404292",
+            "historyLen": 3,
+            "nextFreeAt": 1797884861,
+            "agents": 2
+          }
+        },
+        {
+          "phase": "second",
+          "label": "after both refusals",
+          "readAt": "2026-12-21T19:48:16.912Z",
+          "latestLedger": 6371767,
+          "xlmUsd": 0.11127519679496,
+          "priceTime": 1797882300,
+          "historyAvailable": true,
+          "A": {
+            "revoked": false,
+            "expiresAt": 1798057648,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.2291540",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 2,
+            "nextFreeAt": 1797884861,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "2.0000000",
+                "historyLen": 2
+              }
+            }
+          },
+          "B": {
+            "revoked": false,
+            "expiresAt": 1798057654,
+            "maxPerTxUsd": "0.2357600",
+            "dailyLimitUsd": "0.3536400",
+            "spentUsd24h": "0.1112752",
+            "recipients": [
+              "GC3QXBHDHFUM4NSEPRFBXVHAPONA3YWY6VYWH5KW5LNWWSWBUNVSMDYA"
+            ],
+            "historyLen": 1,
+            "nextFreeAt": 1797968892,
+            "tokens": {
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": {
+                "symbol": "XLM",
+                "decimals": 7,
+                "maxPerTxUnits": "1.0000000",
+                "dailyUnits": "2.0000000",
+                "priceBandUsd": [
+                  "0.0100000",
+                  "10.0000000"
+                ],
+                "spentUnits24h": "1.0000000",
+                "historyLen": 1
+              }
+            }
+          },
+          "shared": {
+            "limitUsd": "0.4125800",
+            "spentUsd24h": "0.3404292",
+            "historyLen": 3,
+            "nextFreeAt": 1797884861,
+            "agents": 2
+          }
         }
       ],
-      "checks": [],
-      "error": null
+      "checks": [
+        {
+          "phase": "second",
+          "name": "A used its own budget",
+          "ok": true,
+          "detail": "AgentUnitLimitExceeded",
+          "at": "2026-12-21T19:48:14.994Z"
+        },
+        {
+          "phase": "second",
+          "name": "the shared budget is used up, B still has its own",
+          "ok": true,
+          "detail": "PoolLimitExceeded",
+          "at": "2026-12-21T19:48:15.794Z"
+        }
+      ],
+      "error": null,
+      "retried": []
     }
   ]
 }

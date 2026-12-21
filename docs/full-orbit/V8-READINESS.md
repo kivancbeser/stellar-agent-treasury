@@ -36,4 +36,4 @@ In the measurement above the payments of `start` are seconds apart, and the `mid
 |---|---|
 | Contract test for v7 and v8: an agent pays at T0 and again at T0 + 3 h. At 24 h only the first leaves, own and shared rest are exact to the unit | Pass, local (`staggered_spends_expire_one_by_one_...`) |
 | `measure-v8-day.mjs observe`: reads the four accounts while payments made seconds apart leave the window one by one. Sends nothing | **Missed** on 21 December. It can only be measured with new payments |
-| `measure-stagger.mjs`: two more accounts, payments hours apart | `start` ran on 20 December ([record](measure-stagger.json)). `second` was not run in its planned window, which ended on 21 December at 16:27 UTC |
+| `measure-stagger.mjs`: two more accounts, payments hours apart | `start` ran on 20 December ([record](measure-stagger.json)). `second` ran on 21 December, 19:47 to 19:50 UTC, after its planned window but while the T0 payments still counted. On both versions A was then refused with `AgentUnitLimitExceeded` and B with `PoolLimitExceeded`. `finish` is **open** until 22 December, 19:37 UTC |

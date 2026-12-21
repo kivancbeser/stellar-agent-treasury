@@ -1,6 +1,6 @@
 # Schedule of the two testnet measurements
 
-**What happened on 21 December:** `mid`, `observe` and the staggered `second` were not run in their windows. The primary `finish` ran at 19:42 UTC and passed.
+**What happened on 21 December:** `mid`, `observe` and the staggered `second` were not run in their windows. The primary `finish` ran at 19:42 UTC and passed. The staggered `second` ran late, at 19:47 UTC (v8) and 19:50 UTC (v7), so its payments are about 23 h 20 min younger than those of T0. The script limit for `second` was moved to 7 minutes before the first T0 payment turns 24 hours old. The v7 account first failed on a read, had sent nothing, and was run again. The staggered `finish` is possible from 21 December, 20:32:41 UTC to 22 December, 19:37:22 UTC. The table below is the original plan.
 
 Both run on throwaway testnet accounts with Friendbot funds. Their keys are in separate files under `~/.hpq-measure/` (mode 600), outside the repository. Nothing runs by itself: each step is started by hand. Times are 21 December 2026 unless noted; Malta is UTC+1.
 

@@ -2,7 +2,7 @@
 // exercised on testnet by e2e.mjs.   node --test x402/test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, DATA_SHOP } from './merchant.mjs';
+import { handle, DATA_SHOP, oneAtATime } from './merchant.mjs';
 import { payX402, readPaymentRequired, SESSION_TESTNET } from '../sdk/src/index.js';
 
 const URL0 = 'http://localhost/api/x402?item=sample';
@@ -36,4 +36,12 @@ test('client: an owner approval is bound to url, payee, amount and asset', async
     await assert.rejects(payX402(session, URL0, { by: 'owner', approved: bad, fetchImpl: async () => answer() }), /differ from the payment you approved/);
   assert.equal(signed, 0);
   await assert.rejects(payX402(session, URL0, { by: 'owner', approved: good, fetchImpl: async () => answer() }), /stop here/); assert.equal(signed, 1);
+});
+
+test('own facilitator: settlements run one after another, and a failure does not block the next', async () => {
+  const order = []; let busy = false;
+  const settle = (name, ms, fail = false) => () => new Promise((ok, no) => { assert.equal(busy, false, `${name} started while another settled`); busy = true; order.push(name);
+    setTimeout(() => { busy = false; fail ? no(new Error(name)) : ok(name); }, ms); });
+  const r = await Promise.allSettled([oneAtATime(settle('a', 30)), oneAtATime(settle('b', 5, true)), oneAtATime(settle('c', 5))]);
+  assert.deepEqual(order, ['a', 'b', 'c']); assert.deepEqual(r.map((x) => x.status), ['fulfilled', 'rejected', 'fulfilled']);
 });

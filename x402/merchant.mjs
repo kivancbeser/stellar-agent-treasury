@@ -50,6 +50,10 @@ const same = (a, b) => ['scheme', 'network', 'amount', 'asset', 'payTo', 'maxTim
 const publicFacilitator = new HTTPFacilitatorClient({ url: 'https://x402.org/facilitator' });
 let own = null; // created on first use, in memory
 const ownFacilitator = () => (own ??= createFacilitator().catch((e) => { own = null; throw e; }));
+// The self-hosted facilitator sends every settlement from one account, so two at the same moment would share a sequence
+// number and one would fail (seen on 21 December 2026, two agents paying at once). Settlements therefore wait for each other.
+let settling = Promise.resolve();
+export const oneAtATime = (fn) => { const r = settling.then(fn, fn); settling = r.catch(() => {}); return r; };
 
 async function verifyAndSettle(payload, req, choose) {
   const first = choose === 'own' ? { isValid: false, invalidReason: FEE_REFUSAL, skipped: true } : await publicFacilitator.verify(payload, req).catch((e) => ({ isValid: false, invalidReason: e.invalidReason ?? 'facilitator_unreachable', invalidMessage: String(e.message ?? e).slice(0, 200) }));
@@ -59,7 +63,7 @@ async function verifyAndSettle(payload, req, choose) {
   const f = await ownFacilitator();
   const second = await f.verify(payload, req);
   if (!second.isValid) return { facilitator: 'self-hosted (official @x402/stellar)', publicNote, refused: second.invalidReason };
-  return { facilitator: 'self-hosted (official @x402/stellar)', publicNote, settle: await f.settle(payload, req) };
+  return { facilitator: 'self-hosted (official @x402/stellar)', publicNote, settle: await oneAtATime(() => f.settle(payload, req)) };
 }
 
 const json = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers } });

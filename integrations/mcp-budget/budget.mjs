@@ -67,6 +67,15 @@ export function createBudget({ paths, config, session = null, fetchImpl = global
     return null;
   }
 
+  /** What a payment did to the agent's budgets, read from the ledger after it. Never fails the tool: null if the read fails. */
+  async function budgetAfter(usedAgentBudget) {
+    let left = null;
+    try { const st = await readAgent(); left = { ownUsd: usd(Math.max(0, st.agent.dailyLimitUsd - st.agent.spentUsd24h)), sharedUsd: usd(Math.max(0, st.pool.limitUsd - st.pool.spentUsd24h)) }; } catch { /* reported as unknown */ }
+    return { usedYourBudget: usedAgentBudget,
+      paidWith: usedAgentBudget ? 'your agent key, counted against your own and the shared 24 h budget' : 'the owner\'s keys; it is not counted against your own or the shared budget',
+      leftAfter: left ?? 'could not be read now; call budget_status' };
+  }
+
   // ---------------------------------------------------------------- tools
   async function status() {
     const st = await readAgent(), cap = agentCapacity(st);
@@ -123,7 +132,7 @@ export function createBudget({ paths, config, session = null, fetchImpl = global
     if (r.outcome === 'paid') {
       journal.put(key, { state: 'paid', hash: r.hash });
       const { payment: _p, ...goods } = r.data ?? {};
-      return { outcome: 'paid', ...base, transaction: r.hash, explorer: EXPLORER + r.hash, ledger: r.check?.ledger ?? null, ...delivered(goods) };
+      return { outcome: 'paid', ...base, transaction: r.hash, explorer: EXPLORER + r.hash, ledger: r.check?.ledger ?? null, budget: await budgetAfter(true), ...delivered(goods) };
     }
     if (r.outcome === 'refused') {
       const advice = agentRefusalAdvice(r.name);
@@ -145,13 +154,13 @@ export function createBudget({ paths, config, session = null, fetchImpl = global
       message: 'The owner approves or declines this exact payment outside this conversation. Check with approval_status. Approval pays this once and changes no limit.' };
   }
 
-  function approvalStatus({ id }) {
+  async function approvalStatus({ id }) {
     const key = idArg(id), req = readJson(join(paths.approvals, `${key}.json`));
     if (!req) throw new InputError('id: no such request');
     const res = readJson(join(paths.approvals, `${key}.result.json`));
     if (!res) return { id: key, status: 'waiting for the owner' };
     if (res.status !== 'paid') return { id: key, status: res.status, message: res.message ?? null };
-    return { id: key, status: 'paid by the owner', transaction: res.hash, explorer: EXPLORER + res.hash, ...delivered(res.data) };
+    return { id: key, status: 'paid by the owner', transaction: res.hash, explorer: EXPLORER + res.hash, budget: await budgetAfter(false), ...delivered(res.data) };
   }
 
   return { status, checkPrice, pay, requestApproval, approvalStatus, session: s };

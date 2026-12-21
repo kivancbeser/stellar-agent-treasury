@@ -69,6 +69,8 @@ Its figures were checked by hand against the purchased prices: 16 of 18 match. T
 
 **After the change** (`04db6e9`: every purchase now comes with `computed_by_software`, the figures this software works out from the prices, including the most recent step; the model is told to quote them, not calculate). Same task, same model, 22:36 UTC: [model-run-2.json](model-run-2.json). Agent paid 2 USDC ([7d5229e8…](https://stellar.expert/explorer/testnet/tx/7d5229e831e018e8d37cbb9e2824ab698b1376597a7859c28e8613aa2a57012f)), owner approved 6 USDC once ([22edd9de…](https://stellar.expert/explorer/testnet/tx/22edd9def4b6e9f3c03d42310530d7fa4563a3cfa54d803024d3897568564d99)), 5 model calls, 0.0021 USD. All 14 percentages in the answer are computed figures, each for the asset it names. Two weaknesses remain: one sentence says the agent's own budget was reduced "accordingly" after the owner's payment, which does not use the agent's budget; and it compares a one-hour range with a 20-hour range without saying that they cover different times.
 
+Since `paid` and `approval_status` results also say whose budget paid (`budget.usedYourBudget`, `paidWith`) and what is left afterwards, read from the ledger. Checked offline and with a ledger read of the approved request above (agent $2 of $8 left, shared $6 of $12, the same as `owner.mjs status`). Not yet measured with a model run.
+
 Two runs, one task: not an evaluation. Not tested yet: Claude Desktop or Claude Code as the client, a shop on the internet.
 
 ## Payments with an unknown outcome

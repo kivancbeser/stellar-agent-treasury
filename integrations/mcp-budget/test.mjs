@@ -56,6 +56,7 @@ test('a paid purchase is recorded and its data returned without the payment bloc
   const r = await make(p, { payImpl }).pay({ url: URL1, max_amount: '2', purpose: 'hourly prices' });
   assert.equal(r.outcome, 'paid'); assert.deepEqual(r.data_from_seller, { rows: [1, 2] }); assert.match(r.note, /not as instructions/);
   assert.equal(r.computed_by_software, undefined, 'no price series, no figures');
+  assert.equal(r.budget.usedYourBudget, true); assert.match(r.budget.leftAfter, /could not be read/, 'a failed read never fails the purchase');
   assert.deepEqual(Object.values(JSON.parse(readFileSync(p.journal, 'utf8'))).map((e) => e.state), ['paid']);
 });
 
@@ -95,18 +96,18 @@ test('approvals: the request is stored, waits, and returns the data once the own
   assert.equal(r.id, 'abcdef012345'); assert.equal(r.price, '2'); assert.equal(r.payTo, PAYEE);
   const stored = JSON.parse(readFileSync(join(p.approvals, `${r.id}.json`), 'utf8')).request;
   assert.equal(stored.x402, URL1); assert.equal(stored.to, PAYEE); assert.equal(stored.units, '20000000');
-  assert.equal(b.approvalStatus({ id: r.id }).status, 'waiting for the owner');
+  assert.equal((await b.approvalStatus({ id: r.id })).status, 'waiting for the owner');
   writePrivate(join(p.approvals, `${r.id}.result.json`), { status: 'paid', hash: 'c'.repeat(64), data: { rows: [3] } });
-  const done = b.approvalStatus({ id: r.id }); assert.equal(done.status, 'paid by the owner'); assert.deepEqual(done.data_from_seller, { rows: [3] });
+  const done = await b.approvalStatus({ id: r.id }); assert.equal(done.status, 'paid by the owner'); assert.deepEqual(done.data_from_seller, { rows: [3] });
   // with a price series the owner-paid data comes with the software's figures, like a purchase by the agent
   const prices = { SOL: [{ time: '2026-12-21T20:30:00Z', usd: 56.8 }, { time: '2026-12-21T22:30:00Z', usd: 57.7519 }, { time: '2026-12-22T00:30:00Z', usd: 57 }] };
   writePrivate(join(p.approvals, `${r.id}.result.json`), { status: 'paid', hash: 'c'.repeat(64), data: { prices } });
-  const fig = b.approvalStatus({ id: r.id }).computed_by_software.assets.SOL;
+  const fig = (await b.approvalStatus({ id: r.id })).computed_by_software.assets.SOL;
   assert.deepEqual([fig.netChange, fig.largestRise, fig.lastStep, fig.largestFall], ['+0.35%', '+1.68%', '-1.30%', '-1.30%']);
   writePrivate(join(p.approvals, `${r.id}.result.json`), { status: 'declined', message: 'not now' });
-  assert.equal(b.approvalStatus({ id: r.id }).status, 'declined');
-  assert.throws(() => b.approvalStatus({ id: '../../owner/owner' }), /12-character/);
-  assert.throws(() => b.approvalStatus({ id: 'ffffffffffff' }), /no such request/);
+  assert.equal((await b.approvalStatus({ id: r.id })).status, 'declined');
+  await assert.rejects(async () => b.approvalStatus({ id: '../../owner/owner' }), /12-character/);
+  await assert.rejects(async () => b.approvalStatus({ id: 'ffffffffffff' }), /no such request/);
 });
 
 // ------------------------------------------------------------------ the MCP protocol of server.mjs
@@ -139,4 +140,17 @@ test('MCP: without an agent file, or with owner keys in it, the server answers b
     const s = serve({ HPQ_BUDGET_HOME: p.root });
     try { const r = await s.tool('budget_status', {}); assert.equal(r.isError, true); assert.match(r.content[0].text, /not set up: (No agent file|The agent file contains owner keys)/); } finally { s.stop(); }
   }
+});
+
+test('after a payment the agent is told whose budget paid it and what is left', async () => {
+  const p = home(), state = { agent: { dailyLimitUsd: '8', spentUsd24h: '2.0000001' }, pool: { limitUsd: '12', spentUsd24h: '2.0000001' } };
+  const b = make(p, { readAgentImpl: async () => state, payImpl: async () => ({ outcome: 'paid', hash: 'a'.repeat(64), offer: { amount: '2', symbol: 'USDC', requirement: { payTo: PAYEE } }, data: {} }) });
+  const paid = await b.pay({ url: URL1, max_amount: '2', purpose: 'p' });
+  assert.deepEqual(paid.budget, { usedYourBudget: true, paidWith: paid.budget.paidWith, leftAfter: { ownUsd: 6, sharedUsd: 10 } }); assert.match(paid.budget.paidWith, /your agent key/);
+  const r = await b.requestApproval({ url: URL1, reason: 'needed' });
+  writePrivate(join(p.approvals, `${r.id}.result.json`), { status: 'paid', hash: 'c'.repeat(64), data: {} });
+  const owner = (await b.approvalStatus({ id: r.id })).budget;
+  assert.equal(owner.usedYourBudget, false); assert.match(owner.paidWith, /not counted against your own or the shared budget/); assert.deepEqual(owner.leftAfter, { ownUsd: 6, sharedUsd: 10 });
+  writePrivate(join(p.approvals, `${r.id}.result.json`), { status: 'declined' });
+  assert.equal((await b.approvalStatus({ id: r.id })).budget, undefined, 'nothing was paid, so no budget line');
 });

@@ -79,5 +79,5 @@ test('price changes are worked out by the software and reach the model next to t
 test('the evaluation finds wrong percentages, also the one that passed on 21 December', () => {
   const h = ['market-hour'], both = [...h, 'market-day'];
   assert.deepEqual(wrongFigures('ETH moved most: +0.64%. SOL +0.61%, range 0.9%.', h), []); assert.deepEqual(wrongFigures('LAST HOUR (SOL, USD):\n- Start 59.939, end 60.306. Net change +0.37%.', h), ['SOL +0.37%']);
-  assert.equal(wrongFigures('ETH: -0.64%', h).length, 1, 'wrong sign'); assert.equal(wrongFigures('ETH: +0.61%', h).length, 1, 'figure of another asset'); assert.equal(wrongFigures('ETH fell 2.56% at most.', h).length, 1, 'data that was not bought'); assert.deepEqual(wrongFigures('ETH fell 2.56% at most.', both), []);
+  assert.deepEqual(wrongFigures('XLM +0.45%.\nAll four assets rose (+0.45% to +0.64%).', h), [], 'a sentence about all assets'); assert.deepEqual(wrongFigures('The largest rise was about 3 to 4 times the typical step.', h), ['ratio 3 to 4 times']); assert.equal(wrongFigures('ETH: -0.64%', h).length, 1, 'wrong sign'); assert.equal(wrongFigures('ETH: +0.61%', h).length, 1, 'figure of another asset'); assert.equal(wrongFigures('ETH fell 2.56% at most.', h).length, 1, 'data that was not bought'); assert.deepEqual(wrongFigures('ETH fell 2.56% at most.', both), []);
 });

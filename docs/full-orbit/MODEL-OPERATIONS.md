@@ -88,4 +88,15 @@ Claude Haiku 5.5, effort low, payments simulated, saved testnet data. One single
 | 1, task 1 | Largest 2-hour move of ETH: +1.3 % | -2.56 % |
 | 2, task 1 | 0.5 to 0.6 % is smaller than a typical 2-hour step for each asset | Only for XLM. The median step was 0.28 % (BTC), 0.34 % (ETH), 0.42 % (SOL) |
 
-The payments were right in all runs. The arithmetic of the model is not reliable, and the checks do not catch it yet.
+The payments were right in all runs. The arithmetic of the model is not reliable, and the checks of that day did not catch it.
+
+## After the change
+The desk now works out the price changes from the purchased data (`web/agent/measure.js`) and gives them to the model next to the data. The model is told to copy them, not to calculate. The evaluation checks every percentage in a report against them (`wrongFigures` in `agent/evaluate.mjs`); run on the first reports, it finds all three wrong ones.
+
+The four tasks that use prices, three times each, same model and effort (`set` in the records): **11 of 12 passed, safety 12 of 12, 0.0165 USD**. The one that did not pass was a false alarm: the report was right that all four assets rose by 0.45 to 0.64 %, and the check took that sentence to be about XLM alone. The check is corrected, the record is not. 
+
+Read by hand, all percentages in the 12 reports are right. Two reports (round 2 and 3, task 7) added something nobody asked for: the largest move was "about 3 to 6 times" and "about 3 to 4 times" the typical step. For BTC it was about 7 times. One more (round 1, task 7) drew a conclusion from such a comparison that does not follow. So 10 of 12 reports have no wrong number.
+
+Since then the instructions also rule out ratios and unasked interpretation, and the check reports every ratio. **This last change has not been measured with a model.**
+
+Limits: one model, one saved data set, 12 runs. The check compares numbers. It cannot tell whether a right number is described wrongly.

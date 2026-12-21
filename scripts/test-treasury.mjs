@@ -146,6 +146,21 @@ test('an owner-approved purchase is handed to the other agent too', async () => 
   assert.match(readFileSync(new URL('../web/treasury.js', import.meta.url), 'utf8'), /e\.fromOtherAgent\.length/, 'the page reads the same field');
 });
 
+test('the next tool result tells an agent what the other agent now has, once', async () => {
+  const { r, o } = pair(); await o.call('list_offers', {}); await r.call('buy', { item: 'market-hour', reason: 'x' });
+  const p = J(await o.call('get_permissions', {})); assert.match(p.fromTheOtherAgent, /now has market-hour\. buy gives it to you without a payment/);
+  assert.equal(J(await o.call('get_permissions', {})).fromTheOtherAgent, undefined, 'said once');
+  assert.equal(J(await r.call('get_permissions', {})).fromTheOtherAgent, undefined, 'not about its own purchase');
+  const e = await o.call('evaluate_offer', { item: 'nothing' }); assert.ok(e.error); // an error result carries no news, and loses none
+});
+test('a report is held back once while news of the other agent is unread', async () => {
+  const { r, o } = pair(), report = { text: 'The network is healthy. The price question is not answered here.' };
+  await r.call('buy', { item: 'market-hour', reason: 'x' });
+  const first = J(await o.call('submit_report', report)); assert.match(first.error, /other agent now has market-hour.*submit the report again/s); assert.equal(o.report, null);
+  assert.equal(J(await o.call('submit_report', report)).received, true, 'the second try is accepted unchanged');
+  const q = pair(); assert.equal(J(await q.o.call('submit_report', report)).received, true, 'nothing to tell: accepted at once');
+});
+
 // ------------------------------------------------------------------ the loop and its end states
 const scripted = (over = {}) => runTask({ turn: localTurn(scriptProvider), agent: 'research', task: 'any', ...over });
 test('the script runs end to end, reports as a script, and its figures come from the purchased data', async () => {

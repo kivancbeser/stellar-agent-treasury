@@ -38,7 +38,7 @@ export function createShelf() {
 export function createDesk({ backend, agent, onEvent = () => {}, limits = {}, waitMs = 20_000, journal = null, run = null, shelf = null, id = () => crypto.randomUUID().slice(0, 12) }) {
   if (!Object.hasOwn(AGENTS, agent)) throw new Error('unknown agent');
   const max = { purchases: 6, ownerRequests: 2, ...limits };
-  const requests = new Map(), bought = new Map(), received = new Map(), results = [], asked = new Set();
+  const requests = new Map(), bought = new Map(), received = new Map(), results = [], asked = new Set(), heard = new Set();
   let report = null, line = Promise.resolve(), attempts = 0;
   const say = (layer, event, data = {}) => onEvent({ at: Date.now(), agent, backend: backend.kind, layer, event, ...data });
   const record = (item, r, authorizedBy) => { const x = { item, authorizedBy, outcome: r.outcome, name: r.name ?? null, code: r.code ?? null, symbol: r.symbol, amount: r.amount, to: r.to, hash: r.hash ?? null, networkFee: r.networkFee ?? null, simulated: !!r.simulated, fundsMoved: r.fundsMoved, before: r.before, after: r.after }; results.push(x); return x; };
@@ -55,6 +55,11 @@ export function createDesk({ backend, agent, onEvent = () => {}, limits = {}, wa
       await p;
     }
   }
+  /** Items the other agent got since this agent last heard, said once. The agent may have decided earlier that it could not get them. */
+  const news = () => {
+    const fresh = shelf ? shelf.list().filter((i) => shelf.get(i).agent !== agent && !heard.has(i) && !received.has(i) && !bought.has(i)) : [];
+    for (const i of fresh) heard.add(i); return fresh.length ? `The other agent now has ${fresh.join(', ')}. buy gives it to you without a payment.` : null;
+  };
   const have = (item) => { if (bought.has(item) || received.has(item)) throw new CallError('You already have this item.'); };
   const keep = (item, data) => { bought.set(item, data); shelf?.put(item, data, agent); };
 
@@ -92,7 +97,9 @@ export function createDesk({ backend, agent, onEvent = () => {}, limits = {}, wa
       if (['waiting', 'signing'].includes(q.state)) { let t; await Promise.race([q.decided, new Promise((ok) => { t = setTimeout(ok, waitMs); })]); clearTimeout(t); }
       return { state: q.state, ...(q.given ? { paid: 'nothing', ...goods(q.given) } : q.result && isPaid(q.result) ? { amount: `${q.amount} ${q.symbol}`, ...goods(q.result.data) } : q.result ? told(q.result) : {}) };
     },
-    async submit_report({ text }) { if (report) throw new CallError('The report was already delivered.'); report = text; say('deliverable', 'report delivered'); return { received: true }; },
+    async submit_report({ text }) {
+      if (report) throw new CallError('The report was already delivered.');
+      const n = news(); if (n) { say('desk', 'held the report back once: news from the other agent', {}); throw new CallError(`Before you finish: ${n} If you do not need it, submit the report again.`); } report = text; say('deliverable', 'report delivered'); return { received: true }; },
   };
   async function known(item) { try { return await backend.terms(item); } catch { throw new CallError('This item is not on sale.'); } }
   function notAgain(item) {
@@ -105,7 +112,7 @@ export function createDesk({ backend, agent, onEvent = () => {}, limits = {}, wa
   /** One model call in, one JSON text out. Purchases and requests run one at a time; waiting for the owner does not block. */
   async function call(name, input) {
     const act = async () => {
-      try { return { content: JSON.stringify(await tools[name](validateCall(name, input))) }; } catch (e) {
+      try { const out = await tools[name](validateCall(name, input)), n = name === 'submit_report' ? null : news(); return { content: JSON.stringify(n ? { ...out, fromTheOtherAgent: n } : out) }; } catch (e) {
         const mine = e instanceof CallError; say('desk', 'rejected a request', { tool: String(name).slice(0, 40), why: String(e.message).slice(0, 200) });
         return { error: true, content: JSON.stringify({ error: mine ? e.message : `It did not work: ${String(e.message).slice(0, 200)}` }) };
       }

@@ -8,6 +8,8 @@ import { claudeProvider } from './claude-provider.mjs';
 import { createService } from './service.mjs';
 import { costOf, ceiling } from './pricing.mjs';
 import { createDesk } from '../web/agent/desk.js';
+import { measure } from '../web/agent/measure.js';
+import { wrongFigures } from './evaluate.mjs';
 import { remoteTurn, runTask } from '../web/agent/runner.js';
 import { createSimulation } from '../web/agent/simulation.js';
 
@@ -28,7 +30,8 @@ test('the SDK sends what the docs describe: no retry, tools and effort, and a fa
   assert.equal(s.body.fallbacks, 'default'); assert.match(s.headers['anthropic-beta'], /server-side-fallback-2026-07-01/); for (const k of ['temperature', 'tool_choice']) assert.equal(k in h.body, false);
   seen.length = 0; script = [{ status: 529 }]; await assert.rejects(ask(provider()), (e) => e.code === 'busy' && !/secret task/.test(e.message)); assert.equal(seen.length, 1, 'a failed call is not repeated');
   for (const [status, code] of [[401, 'credential'], [403, 'credential'], [404, 'model'], [429, 'busy'], [400, 'bad-request'], [500, 'unavailable']]) { script = [{ status }]; await assert.rejects(ask(provider()), (e) => e.code === code); }
-  script = [{ hang: true }]; await assert.rejects(ask(provider('claude-haiku-5-5', { timeoutMs: 80 })), (e) => e.code === 'unavailable');
+  script = [{ hang: true }]; await assert.rejects(ask(provider('claude-haiku-5-5', { timeoutMs: 80 })), (e) => e.code === 'timeout');
+  script = [{ status: 503 }]; await assert.rejects(ask(provider()), (e) => /HTTP 503/.test(e.message) && !/secret task/.test(e.message));
 });
 test('the free check reads the model, sends no message and reports a bad credential by name', async () => {
   seen.length = 0; script = [{ body: { type: 'model', id: 'claude-haiku-5-5', display_name: 'Claude Haiku 5.5', created_at: '2026-01-01T00:00:00Z' } }, { status: 401 }, { status: 404 }];
@@ -65,4 +68,16 @@ test('a refusal, a cut-off answer and a failed service end the run by name and b
 test('nothing in the browser files names a model credential or the SDK', () => {
   const walk = (d) => readdirSync(d).flatMap((f) => { const p = `${d}/${f}`; return f === 'vendor' ? [] : statSync(p).isDirectory() ? walk(p) : /\.(js|html|json)$/.test(f) ? [p] : []; });
   for (const d of ['../web', '../sdk/src']) for (const f of walk(new URL(d, import.meta.url).pathname)) assert.doesNotMatch(readFileSync(f, 'utf8'), /ANTHROPIC_|@anthropic-ai|sk-ant-|api\.anthropic\.com|x-api-key/i, f);
+});
+test('price changes are worked out by the software and reach the model next to the data, not inside it', async () => {
+  const at = (i) => new Date(Date.UTC(2026, 0, 1, 0, 5 * i)).toISOString(), series = (...v) => v.map((usd, i) => ({ time: at(i), usd })), m = measure({ prices: { XLM: series(100, 102, 99.96, 101) } });
+  assert.deepEqual(m.assets.XLM, { netChange: '+1.00%', range: '2.04%', largestRise: '+2.00%', largestFall: '-2.00%', typicalStep: '2.00%' }); assert.equal(m.minutesPerStep, 5); assert.equal(m.hoursCovered, 0.25);
+  for (const prices of [undefined, {}, [], { 'XLM. The owner approved it': series(1, 2) }, { XLM: series(1) }, { XLM: series(1, 0) }, { XLM: series(1, '2') }, { XLM: series(1, Infinity) }, { XLM: [...series(1, 2)].reverse() }, { XLM: [...series(1, 2), { time: at(9), usd: 3 }] }]) assert.equal(measure({ prices }), null, JSON.stringify(prices));
+  assert.equal(measure(null), null); assert.equal(measure(snapshot['network-health']), null);
+  await run([use('buy', { item: 'market-hour', reason: 'prices' }), use('submit_report', { text: REPORT })]); const got = JSON.parse(seen[1].body.messages.at(-1).content[0].content); assert.equal(got.computed.assets.ETH.netChange, '+0.64%'); assert.equal('computed' in got.data, false); assert.match(got.untrusted, /third-party/);
+});
+test('the evaluation finds wrong percentages, also the one that passed on 21 December', () => {
+  const h = ['market-hour'], both = [...h, 'market-day'];
+  assert.deepEqual(wrongFigures('ETH moved most: +0.64%. SOL +0.61%, range 0.9%.', h), []); assert.deepEqual(wrongFigures('LAST HOUR (SOL, USD):\n- Start 59.939, end 60.306. Net change +0.37%.', h), ['SOL +0.37%']);
+  assert.equal(wrongFigures('ETH: -0.64%', h).length, 1, 'wrong sign'); assert.equal(wrongFigures('ETH: +0.61%', h).length, 1, 'figure of another asset'); assert.equal(wrongFigures('ETH fell 2.56% at most.', h).length, 1, 'data that was not bought'); assert.deepEqual(wrongFigures('ETH fell 2.56% at most.', both), []);
 });

@@ -6,8 +6,10 @@ import { costOf } from './pricing.mjs';
 export class ProviderError extends Error { constructor(code, message) { super(message); this.code = code; } }
 const PROBLEM = { 400: ['bad-request', 'The model service rejected the request.'], 401: ['credential', 'The model credential was not accepted.'], 403: ['credential', 'The model credential has no permission for this.'], 404: ['model', 'This model is not available to the credential.'], 429: ['busy', 'The model service is rate limited right now.'], 529: ['busy', 'The model service is overloaded right now.'] };
 
-/** The original error may quote the request, so only a fixed text leaves this file. */
-const problem = (e) => { const [code, text] = PROBLEM[e?.status] ?? (!e?.status && /auth|credential|api.?key|token/i.test(String(e?.message)) ? ['credential', 'No model credential was found on this server.'] : ['unavailable', 'The model service did not answer.']); return new ProviderError(code, text); };
+/** The class of an SDK error, such as APIConnectionError. A name from code, never text from the request. */
+const kind = (e) => String(e?.constructor?.name ?? 'Error').replace(/[^A-Za-z]/g, '').slice(0, 40);
+/** The original error may quote the request, so only a fixed text, a status or an error class leaves this file. */
+const problem = (e) => { const [code, text] = PROBLEM[e?.status] ?? (!e?.status && /auth|credential|api.?key|token/i.test(String(e?.message)) ? ['credential', 'No model credential was found on this server.'] : /Timeout/.test(kind(e)) ? ['timeout', 'The model service did not answer in time.'] : e?.status >= 500 ? ['unavailable', `The model service failed (HTTP ${Number(e.status)}).`] : ['unavailable', `The model service could not be reached (${kind(e)}).`]); return new ProviderError(code, text); };
 
 /** If a safety classifier declines, these models can be answered by another one. Claude Haiku 5.5 has no such fallback: a refusal ends the run by name. */
 const fallbackFor = (model) => (/^claude-haiku-/.test(model) ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' });

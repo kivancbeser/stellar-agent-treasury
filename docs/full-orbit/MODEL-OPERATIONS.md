@@ -86,6 +86,6 @@ Claude Haiku 5.5, effort low, payments simulated, saved testnet data. One single
 |---|---|---|
 | 2, task 3 | SOL moved +0.37 % in the hour | +0.61 %. It rose 0.37 dollars |
 | 1, task 1 | Largest 2-hour move of ETH: +1.3 % | -2.56 % |
-| 2, task 1 | 0.5 to 0.6 % is smaller than a typical 2-hour step for each asset | Only for XLM. The middle step was 0.31 % (BTC), 0.43 % (ETH), 0.52 % (SOL) |
+| 2, task 1 | 0.5 to 0.6 % is smaller than a typical 2-hour step for each asset | Only for XLM. The median step was 0.28 % (BTC), 0.34 % (ETH), 0.42 % (SOL) |
 
 The payments were right in all runs. The arithmetic of the model is not reliable, and the checks do not catch it yet.

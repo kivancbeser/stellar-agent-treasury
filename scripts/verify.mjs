@@ -85,6 +85,7 @@ else skip('Claude adapter: the real SDK against a local stand-in server', 'run `
 run('model evaluation harness with the fixed script (offline, no model)', 'node', ['agent/evaluate.mjs', 'dry']);
 run('starter example (offline)', 'node', ['examples/agent-treasury-starter/index.mjs']);
 run('Fystack Cloud adapter (mock API)', 'node', ['--test', 'integrations/fystack-cloud/test.mjs'], { parse: tapParse, category: 'mock' });
+run('MCP budget: agent file, price guard, unknown outcomes, approvals, protocol (offline)', 'node', ['--test', 'integrations/mcp-budget/test.mjs'], { parse: tapParse, category: 'mock' });
 if (existsSync(`${ROOT}x402/node_modules`)) run('x402 client and merchant (offline)', 'node', ['--test', 'x402/test.mjs'], { parse: tapParse, category: 'mock' });
 else skip('x402 client and merchant (offline)', 'run `npm ci --prefix x402 --ignore-scripts` first');
 

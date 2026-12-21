@@ -1,0 +1,257 @@
+{
+ "what": "The MCP budget server driven over stdio by a scripted MCP client (no model), on Stellar testnet with throwaway keys and test USDC",
+ "date": "2026-12-21",
+ "source": "integrations/mcp-budget at the commit that adds this file; shop: local x402 merchant (scripts/serve-local.mjs 5191)",
+ "treasury": "CDRTDJQL3AMTTOSGF6EYXO6VIJ2RUJWOWVSVALARGKEOII7PSLTGXCCB",
+ "agentRule": 2,
+ "limits": {
+  "perPaymentUsd": 5,
+  "agentPer24hUsd": 8,
+  "sharedPer24hUsd": 12
+ },
+ "steps": [
+  {
+   "tool": "budget_status",
+   "args": {},
+   "isError": false,
+   "result": {
+    "agent": "research",
+    "treasury": "CDRTDJQL3AMTTOSGF6EYXO6VIJ2RUJWOWVSVALARGKEOII7PSLTGXCCB",
+    "network": "Stellar testnet (test money only)",
+    "decidedBy": "the agent-policy contract on Stellar, at every payment",
+    "limits": {
+     "perPaymentUsd": 5,
+     "ownPer24hUsd": 8,
+     "sharedPer24hUsd": 12
+    },
+    "left": {
+     "ownUsd": 8,
+     "sharedUsd": 12,
+     "payments": 16
+    },
+    "sharedWith": "2 agent(s) in total",
+    "mayPay": [
+     "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA"
+    ],
+    "shops": [
+     "http://127.0.0.1:5191"
+    ],
+    "expires": "2026-12-24T21:46:09.000Z",
+    "stopped": null
+   }
+  },
+  {
+   "tool": "check_price",
+   "args": {
+    "url": "http://127.0.0.1:5191/api/x402?item=market-hour-usdc"
+   },
+   "isError": false,
+   "result": {
+    "url": "http://127.0.0.1:5191/api/x402?item=market-hour-usdc",
+    "price": "2",
+    "asset": "USDC",
+    "payTo": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+    "description": "USD prices of XLM, BTC, ETH and SOL every 5 minutes for the last hour (13 readings each)",
+    "expectation": "the contract should allow it from your budget",
+    "blockedBy": null,
+    "usd": 1.9999361
+   }
+  },
+  {
+   "tool": "pay",
+   "args": {
+    "url": "http://127.0.0.1:5191/api/x402?item=market-hour-usdc",
+    "max_amount": "1",
+    "purpose": "Hourly prices, but max below the price"
+   },
+   "isError": false,
+   "result": {
+    "outcome": "not-paid",
+    "reason": "price-above-max",
+    "price": "2",
+    "asset": "USDC",
+    "max_amount": "1",
+    "message": "The seller asks more than max_amount. Nothing was signed."
+   }
+  },
+  {
+   "tool": "pay",
+   "args": {
+    "url": "http://127.0.0.1:5191/api/x402?item=market-hour-usdc",
+    "max_amount": "2",
+    "purpose": "Hourly prices of XLM, BTC, ETH, SOL"
+   },
+   "isError": false,
+   "result": {
+    "outcome": "paid",
+    "price": "2",
+    "asset": "USDC",
+    "payTo": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+    "transaction": "16c225a8b3316f84bcc3b201591e36a24c3b1bb59c586051ba462aafdc740e60",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/16c225a8b3316f84bcc3b201591e36a24c3b1bb59c586051ba462aafdc740e60",
+    "ledger": 6373192
+   }
+  },
+  {
+   "tool": "check_price",
+   "args": {
+    "url": "http://127.0.0.1:5191/api/x402?item=market-day-usdc"
+   },
+   "isError": false,
+   "result": {
+    "url": "http://127.0.0.1:5191/api/x402?item=market-day-usdc",
+    "price": "6",
+    "asset": "USDC",
+    "payTo": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+    "description": "USD prices of XLM, BTC, ETH and SOL every 2 hours for the last 20 hours (11 readings each)",
+    "expectation": "the contract will refuse it; the owner can approve it (request_approval)",
+    "blockedBy": "PerTxLimitExceeded",
+    "usd": 5.9998083
+   }
+  },
+  {
+   "tool": "pay",
+   "args": {
+    "url": "http://127.0.0.1:5191/api/x402?item=market-day-usdc",
+    "max_amount": "6",
+    "purpose": "Daily prices to compare"
+   },
+   "isError": false,
+   "result": {
+    "outcome": "refused",
+    "price": "6",
+    "asset": "USDC",
+    "payTo": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+    "by": "the agent-policy contract (simulation, nothing was sent)",
+    "reason": "PerTxLimitExceeded",
+    "explanation": "The amount is above the agent's limit per payment.",
+    "ownerCanApprove": true,
+    "next": "request_approval with your reason"
+   }
+  },
+  {
+   "tool": "pay",
+   "args": {
+    "url": "http://127.0.0.1:5191/api/x402?item=market-mirror-usdc",
+    "max_amount": "1",
+    "purpose": "Cheaper mirror"
+   },
+   "isError": false,
+   "result": {
+    "outcome": "refused",
+    "price": "0.3",
+    "asset": "USDC",
+    "payTo": "GD4Z7WPCVFVKSYV4LR375ZTILNJZ7S7W3EDJ6CQZWGYHKM75IBFI7TQW",
+    "by": "the agent-policy contract (simulation, nothing was sent)",
+    "reason": "RecipientNotAllowed",
+    "explanation": "This recipient is not on the agent's allow-list.",
+    "ownerCanApprove": true,
+    "next": "request_approval with your reason"
+   }
+  },
+  {
+   "tool": "request_approval",
+   "args": {
+    "url": "http://127.0.0.1:5191/api/x402?item=market-day-usdc",
+    "reason": "Needed to judge whether the last hour was unusual compared with the day."
+   },
+   "isError": false,
+   "result": {
+    "id": "1a9d8d169c7c",
+    "status": "waiting for the owner",
+    "price": "6",
+    "asset": "USDC",
+    "payTo": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+    "message": "The owner approves or declines this exact payment outside this conversation. Check with approval_status. Approval pays this once and changes no limit."
+   }
+  },
+  {
+   "tool": "approval_status",
+   "args": {
+    "id": "1a9d8d169c7c"
+   },
+   "isError": false,
+   "result": {
+    "id": "1a9d8d169c7c",
+    "status": "waiting for the owner"
+   }
+  },
+  {
+   "tool": "approval_status",
+   "args": {
+    "id": "1a9d8d169c7c"
+   },
+   "isError": false,
+   "result": {
+    "id": "1a9d8d169c7c",
+    "status": "waiting for the owner"
+   }
+  },
+  {
+   "tool": "budget_status",
+   "args": {},
+   "isError": false,
+   "result": {
+    "agent": "research",
+    "treasury": "CDRTDJQL3AMTTOSGF6EYXO6VIJ2RUJWOWVSVALARGKEOII7PSLTGXCCB",
+    "network": "Stellar testnet (test money only)",
+    "decidedBy": "the agent-policy contract on Stellar, at every payment",
+    "limits": {
+     "perPaymentUsd": 5,
+     "ownPer24hUsd": 8,
+     "sharedPer24hUsd": 12
+    },
+    "left": {
+     "ownUsd": 6,
+     "sharedUsd": 10,
+     "payments": 15
+    },
+    "sharedWith": "2 agent(s) in total",
+    "mayPay": [
+     "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA"
+    ],
+    "shops": [
+     "http://127.0.0.1:5191"
+    ],
+    "expires": "2026-12-24T21:46:09.000Z",
+    "stopped": null
+   }
+  }
+ ],
+ "owner": {
+  "approve": {
+   "request": "1a9d8d169c7c",
+   "typed": "yes",
+   "transaction": "f872ec9de7c5461e6f49af127046eae2845d8fd7b94ad84f5bd4c195a6ac3ca5",
+   "ledger": 6373201
+  },
+  "secondApprove": "refused: Request 1a9d8d169c7c was already answered: paid.",
+  "firstAttempt": "The first approval read no answer because of a bug in owner.mjs (the reader closed before the answer was taken). Nothing was paid; fixed and run again."
+ },
+ "ledger": {
+  "16c225a8b3316f84bcc3b201591e36a24c3b1bb59c586051ba462aafdc740e60": {
+   "successful": true,
+   "ledger": 6373192,
+   "by": "agent",
+   "amount": "2 USDC"
+  },
+  "f872ec9de7c5461e6f49af127046eae2845d8fd7b94ad84f5bd4c195a6ac3ca5": {
+   "successful": true,
+   "ledger": 6373201,
+   "by": "owner",
+   "amount": "6 USDC"
+  }
+ },
+ "after": {
+  "agentLeftUsd": 6,
+  "sharedLeftUsd": 10,
+  "treasuryUsdc": "32",
+  "note": "the owner payment is not counted against the agent budgets"
+ },
+ "notChecked": [
+  "a real model as the MCP client",
+  "Claude Desktop or Claude Code as the client",
+  "a shop on the internet (only the local merchant)",
+  "the unknown-outcome path on testnet (covered by offline tests only)"
+ ]
+}

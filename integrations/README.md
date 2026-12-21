@@ -8,6 +8,7 @@ Fystack in detail, both use cases: [FYSTACK.md](FYSTACK.md). Gaian is **not** in
 | [Fystack MPC engine (`mpcium`)](fystack-mpc/README.md) | An agent key split into three shares; two must cooperate for each payment | [fystack-mpc/evidence.json](fystack-mpc/evidence.json) |
 | [Fystack Cloud sandbox](fystack-cloud/README.md) | A shop's x402 revenue is forwarded to a hosted Fystack MPC wallet; the API confirms the deposit and accepts a withdrawal request (completion pending). **Direct deposits from a smart account are not supported in our test** | [fystack-cloud/evidence.json](fystack-cloud/evidence.json) |
 | [MCP server](../docs/v030/MCP.md) | Read-only tools for AI assistants | `node scripts/test-mcp.mjs` |
+| [MCP budget](mcp-budget/README.md) | An MCP agent pays x402 sellers from a shared budget without holding a treasury key; the owner approves exceptions from the command line | [mcp-budget/evidence.json](mcp-budget/evidence.json) |
 
 The two Fystack rows are independent: the first is open-source software we host, the second is Fystack's hosted API.
 

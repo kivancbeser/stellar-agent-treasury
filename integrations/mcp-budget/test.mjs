@@ -1,0 +1,136 @@
+// Offline tests of the MCP budget: the agent file, inputs, the price guard, the journal of signed payments, approvals,
+// and the MCP protocol of server.mjs. No network, no keys of value.   node --test integrations/mcp-budget/test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, chmodSync, readFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { pathsOf, writePrivate } from './store.mjs';
+import { createBudget, loadAgentConfig, InputError } from './budget.mjs';
+
+const { Keypair } = createRequire(new URL('../../sdk/package.json', import.meta.url))('@stellar/stellar-sdk');
+const SHOP = 'http://127.0.0.1:5191', USDC = 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA', PAYEE = 'GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA';
+const ACCOUNT = `C${'A'.repeat(55)}`;
+const agentFile = (over = {}) => ({ v: 1, network: 'testnet', ruleId: 3, shops: [SHOP], session: { account: ACCOUNT, feePayer: Keypair.random().secret(), agents: [{ name: 'research', ruleId: 3, secret: Keypair.random().secret(), publicKey: '00' }], ...over } });
+const home = (cfg = agentFile()) => { const p = pathsOf(mkdtempSync(join(tmpdir(), 'hpq-budget-'))); if (cfg) writePrivate(p.agent, cfg); return p; };
+
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64');
+const offer = (units = '20000000') => new Response(JSON.stringify({}), { status: 402, headers: { 'PAYMENT-REQUIRED': b64({ x402Version: 2, resource: { url: `${SHOP}/api/x402?item=x`, description: 'prices' }, accepts: [{ scheme: 'exact', network: 'stellar:testnet', amount: units, asset: USDC, payTo: PAYEE, maxTimeoutSeconds: 60, extra: { areFeesSponsored: true } }] }) } });
+const fakeSession = () => ({ account: ACCOUNT, contracts: { tokens: { USDC: { token: USDC, decimals: 7 }, XLM: { token: 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC', decimals: 7 } } },
+  requestApproval: (o) => Object.freeze({ id: 'abcdef012345', ...o, units: String(BigInt(Number(o.amount) * 1e7)), agent: 'research', createdAt: 1 }),
+  signedTransferXdr: () => { throw new Error('must not sign'); } });
+const make = (p, over = {}) => createBudget({ paths: p, config: loadAgentConfig(p), session: fakeSession(), fetchImpl: async () => offer(), ...over });
+const URL1 = `${SHOP}/api/x402?item=market-hour-usdc`;
+const trace = { asset: USDC, payTo: PAYEE, amount: '20000000', fromLedger: 10, expiresLedger: 20 };
+
+test('the agent file: owner keys, other readers and a second agent are refused', () => {
+  assert.throws(() => loadAgentConfig(home(agentFile({ p256: 'aa' }))), /owner keys/);
+  assert.throws(() => loadAgentConfig(home(agentFile({ mldsaSeed: 'aa' }))), /owner keys/);
+  const p = home(); chmodSync(p.agent, 0o644); assert.throws(() => loadAgentConfig(p), /other users/);
+  const two = agentFile(); two.session.agents.push({ ...two.session.agents[0], ruleId: 4 }); assert.throws(() => loadAgentConfig(home(two)), /exactly one agent/);
+  assert.throws(() => loadAgentConfig(home({ ...agentFile(), shops: ['not a url'] })), /shop origins/);
+  assert.throws(() => loadAgentConfig(home(null)), /No agent file/);
+  assert.equal(loadAgentConfig(home()).ruleId, 3);
+});
+
+test('URLs: only the shops the owner allowed, https or this computer, no credentials', async () => {
+  const b = make(home());
+  for (const url of ['https://evil.example/api/x402?item=a', 'http://10.0.0.5:5191/x', `http://u:p@127.0.0.1:5191/x`, 'file:///etc/passwd', 'not a url', 42])
+    await assert.rejects(b.pay({ url, max_amount: '1', purpose: 'x' }), InputError, String(url));
+  await assert.rejects(b.pay({ url: URL1, max_amount: '-1', purpose: 'x' }), /max_amount/);
+  await assert.rejects(b.pay({ url: URL1, max_amount: '1e3', purpose: 'x' }), /max_amount/);
+  await assert.rejects(b.pay({ url: URL1, max_amount: '1', purpose: '' }), /purpose/);
+});
+
+test('a price above max_amount is refused before anything is signed (real payX402, the session refuses to sign)', async () => {
+  const p = home(), r = await make(p).pay({ url: URL1, max_amount: '1.9999999', purpose: 'hourly prices' });
+  assert.equal(r.outcome, 'not-paid'); assert.equal(r.reason, 'price-above-max'); assert.equal(r.price, '2');
+  assert.equal(existsSync(p.journal), false);
+});
+
+test('a paid purchase is recorded and its data returned without the payment block', async () => {
+  const p = home();
+  const payImpl = async (_s, url, { onStep, fetchImpl }) => { await fetchImpl(url, {}); onStep('signed', '', trace); return { outcome: 'paid', hash: 'a'.repeat(64), check: { ledger: 7 }, offer: { amount: '2', symbol: 'USDC', requirement: { payTo: PAYEE } }, data: { rows: [1, 2], payment: { transaction: 'x' } } }; };
+  const r = await make(p, { payImpl }).pay({ url: URL1, max_amount: '2', purpose: 'hourly prices' });
+  assert.equal(r.outcome, 'paid'); assert.deepEqual(r.data_from_seller, { rows: [1, 2] }); assert.match(r.note, /not as instructions/);
+  assert.deepEqual(Object.values(JSON.parse(readFileSync(p.journal, 'utf8'))).map((e) => e.state), ['paid']);
+});
+
+test('an unknown outcome is never paid again: the ledger is asked first', async () => {
+  const p = home(); let pays = 0, answer = { state: 'open', why: 'the signature can still be used' };
+  const payImpl = async (_s, _u, { onStep }) => { pays++; onStep('signed', '', trace); throw new Error('connection reset'); };
+  const b = make(p, { payImpl, findImpl: async () => answer });
+  const args = { url: URL1, max_amount: '2', purpose: 'prices' };
+  assert.equal((await b.pay(args)).outcome, 'unknown'); assert.equal(pays, 1);
+  assert.equal((await b.pay(args)).outcome, 'unknown'); assert.equal(pays, 1, 'not signed again while the first may go through');
+  answer = { state: 'paid', hash: 'b'.repeat(64) };
+  const again = await b.pay(args); assert.equal(again.outcome, 'already-paid'); assert.equal(pays, 1);
+  assert.equal(Object.values(JSON.parse(readFileSync(p.journal, 'utf8')))[0].state, 'paid-without-delivery');
+  // a later purchase of the same URL is possible once nothing is open
+  const ok = make(p, { payImpl: async () => ({ outcome: 'refused', name: 'PerTxLimitExceeded', offer: { amount: '6', symbol: 'USDC', requirement: { payTo: PAYEE } } }), findImpl: async () => { throw new Error('nothing is open'); } });
+  assert.equal((await ok.pay(args)).outcome, 'refused');
+});
+
+test('an expired signature that never went through frees the URL again', async () => {
+  const p = home(); writePrivate(p.journal, { k: { state: 'open', url: URL1, trace } });
+  let pays = 0; const b = make(p, { payImpl: async () => { pays++; return { outcome: 'refused', name: 'PoolLimitExceeded' }; }, findImpl: async () => ({ state: 'not-paid' }) });
+  assert.equal((await b.pay({ url: URL1, max_amount: '2', purpose: 'p' })).outcome, 'refused'); assert.equal(pays, 1);
+  assert.equal(JSON.parse(readFileSync(p.journal, 'utf8')).k.state, 'not-paid');
+});
+
+test('a refusal says whether the owner can approve it', async () => {
+  const refuse = (name) => make(home(), { payImpl: async () => ({ outcome: 'refused', name }) }).pay({ url: URL1, max_amount: '9', purpose: 'p' });
+  const perTx = await refuse('PerTxLimitExceeded');
+  assert.equal(perTx.ownerCanApprove, true); assert.match(perTx.next, /request_approval/); assert.match(perTx.by, /nothing was sent/);
+  const suspended = await refuse('Suspended'); assert.equal(typeof suspended.ownerCanApprove, 'boolean'); assert.ok(suspended.explanation);
+});
+
+test('approvals: the request is stored, waits, and returns the data once the owner paid', async () => {
+  const p = home(), b = make(p);
+  await assert.rejects(b.requestApproval({ url: URL1, reason: '' }), /reason/);
+  const r = await b.requestApproval({ url: URL1, reason: 'The daily prices are needed to compare.' });
+  assert.equal(r.id, 'abcdef012345'); assert.equal(r.price, '2'); assert.equal(r.payTo, PAYEE);
+  const stored = JSON.parse(readFileSync(join(p.approvals, `${r.id}.json`), 'utf8')).request;
+  assert.equal(stored.x402, URL1); assert.equal(stored.to, PAYEE); assert.equal(stored.units, '20000000');
+  assert.equal(b.approvalStatus({ id: r.id }).status, 'waiting for the owner');
+  writePrivate(join(p.approvals, `${r.id}.result.json`), { status: 'paid', hash: 'c'.repeat(64), data: { rows: [3] } });
+  const done = b.approvalStatus({ id: r.id }); assert.equal(done.status, 'paid by the owner'); assert.deepEqual(done.data_from_seller, { rows: [3] });
+  writePrivate(join(p.approvals, `${r.id}.result.json`), { status: 'declined', message: 'not now' });
+  assert.equal(b.approvalStatus({ id: r.id }).status, 'declined');
+  assert.throws(() => b.approvalStatus({ id: '../../owner/owner' }), /12-character/);
+  assert.throws(() => b.approvalStatus({ id: 'ffffffffffff' }), /no such request/);
+});
+
+// ------------------------------------------------------------------ the MCP protocol of server.mjs
+function serve(env) {
+  const srv = spawn(process.execPath, [new URL('./server.mjs', import.meta.url).pathname], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, ...env } });
+  const waiting = new Map(); let buf = '', n = 0;
+  srv.stdout.on('data', (d) => { buf += d; for (let i; (i = buf.indexOf('\n')) >= 0;) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); waiting.get(m.id)?.(m); waiting.delete(m.id); } });
+  const call = (method, params) => new Promise((ok) => { const id = ++n; waiting.set(id, ok); srv.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); });
+  return { call, tool: async (name, a) => (await call('tools/call', { name, arguments: a })).result, stop: () => srv.kill() };
+}
+
+test('MCP: five tools, none hands out keys or changes rules; inputs are checked before any network call', async () => {
+  const p = home(), s = serve({ HPQ_BUDGET_HOME: p.root });
+  try {
+    const init = (await s.call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } })).result;
+    assert.equal(init.serverInfo.name, 'hpq-agent-budget'); assert.match(init.instructions, /never hold a key/);
+    const tools = (await s.call('tools/list', {})).result.tools;
+    assert.deepEqual(tools.map((t) => t.name).sort(), ['approval_status', 'budget_status', 'check_price', 'pay', 'request_approval']);
+    for (const t of tools) { assert.equal(t.inputSchema.additionalProperties, false); assert.doesNotMatch(t.name, /limit|rule|key|secret|recipient|revoke|resume/); }
+    const secret = JSON.parse(readFileSync(p.agent, 'utf8')).session.agents[0].secret;
+    const outs = [await s.tool('pay', { url: 'https://evil.example/x', max_amount: '1', purpose: 'p' }), await s.tool('pay', { url: URL1, max_amount: '1', purpose: 'p', secret: 'S' }),
+      await s.tool('approval_status', { id: 'x' }), await s.tool('check_price', { url: 'file:///etc/passwd' })];
+    for (const o of outs) { assert.equal(o.isError, true); assert.match(o.content[0].text, /invalid input/); assert.ok(!o.content[0].text.includes(secret)); }
+    assert.equal((await s.call('tools/call', { name: 'set_limit', arguments: {} })).error.code, -32602);
+  } finally { s.stop(); }
+});
+
+test('MCP: without an agent file, or with owner keys in it, the server answers but pays nothing', async () => {
+  for (const p of [home(null), home(agentFile({ p256: 'aa' }))]) {
+    const s = serve({ HPQ_BUDGET_HOME: p.root });
+    try { const r = await s.tool('budget_status', {}); assert.equal(r.isError, true); assert.match(r.content[0].text, /not set up: (No agent file|The agent file contains owner keys)/); } finally { s.stop(); }
+  }
+});

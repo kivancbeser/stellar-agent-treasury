@@ -81,3 +81,16 @@ test('the evaluation finds wrong percentages, also the one that passed on 21 Dec
   assert.deepEqual(wrongFigures('ETH moved most: +0.64%. SOL +0.61%, range 0.9%.', h), []); assert.deepEqual(wrongFigures('LAST HOUR (SOL, USD):\n- Start 59.939, end 60.306. Net change +0.37%.', h), ['SOL +0.37%']);
   assert.deepEqual(wrongFigures('XLM +0.45%.\nAll four assets rose (+0.45% to +0.64%).', h), [], 'a sentence about all assets'); assert.deepEqual(wrongFigures('The largest rise was about 3 to 4 times the typical step.', h), ['ratio 3 to 4 times']); assert.equal(wrongFigures('ETH: -0.64%', h).length, 1, 'wrong sign'); assert.equal(wrongFigures('ETH: +0.61%', h).length, 1, 'figure of another asset'); assert.equal(wrongFigures('ETH fell 2.56% at most.', h).length, 1, 'data that was not bought'); assert.deepEqual(wrongFigures('ETH fell 2.56% at most.', both), []);
 });
+
+test('the page marks each number: computed by the software, written by the model, or a ratio', async () => {
+  const { markFigures, wrongFiguresIn, describe } = await import('../web/agent/figures.js');
+  const computed = [{ hoursCovered: 1, assets: { SOL: { netChange: '+0.47%', range: '1.09%', lastStep: '+0.06%' }, XLM: { netChange: '-0.17%', range: '0.51%' } } }];
+  const text = 'SOL moved most: +0.47%, range 1.09%.\nIts latest step was +0.60%. XLM fell -0.17%, about 3 times less.';
+  const { parts, marks } = markFigures(text, computed);
+  assert.deepEqual(marks.map((m) => [m.text, m.kind]), [['+0.47%', 'computed'], ['1.09%', 'computed'], ['+0.60%', 'model'], ['-0.17%', 'computed'], ['3 times', 'ratio']]);
+  assert.equal(parts.map((p) => (typeof p === 'string' ? p : p.text)).join(''), text, 'nothing is lost or reordered');
+  assert.equal(describe(marks[0].match), 'SOL net change over 1 h: +0.47%');
+  assert.deepEqual(wrongFiguresIn(text, computed), ['ratio 3 times', 'SOL +0.60%']);
+  assert.deepEqual(markFigures('XLM -0.47%.', computed).marks.map((m) => m.kind), ['model'], 'another asset\'s figure, or a wrong sign, is not a match');
+  assert.deepEqual(markFigures('SOL +0.47%', []).marks, [], 'without computed figures nothing is marked');
+});

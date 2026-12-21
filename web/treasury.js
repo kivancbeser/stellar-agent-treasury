@@ -19,6 +19,7 @@ import { END, remoteTurn, runTask } from './agent/runner.js';
 import { localTurn, scriptProvider } from './agent/script-provider.js';
 import { taskEconomics } from './agent/economics.js';
 import { esc, isHash, txUrl } from './receipt.js';
+import { markFigures, describe } from './agent/figures.js';
 
 const $ = (id) => document.getElementById(id), root = $('tab-treasury'), short = (s) => `${s.slice(0, 5)}…${s.slice(-5)}`;
 const usd = (v) => { const [i, f = ''] = String(v).split('.'); return `$${i}.${f.padEnd(2, '0').slice(0, 2)}`.replace(/\.00$/, ''); }; // whole cents, never rounded up
@@ -141,9 +142,19 @@ async function start(turn, script) {
   await Promise.all(runs.map(async (r) => { r.out = await runTask({ turn, desk: r.desk, agent: r.agent, task, signal: stopper.signal }); r.econ = taskEconomics({ run: r.out, desk: r.desk, snapshot: await bank.snapshot() }); drawResults(); })).catch((e) => doing(esc(String(e.message).slice(0, 200))));
   busy = false; drawOpen(); $('tr-stop').hidden = true; $('tr-run').disabled = !(status?.available && status.provider?.kind === 'model'); for (const b of root.querySelectorAll('[data-tr=script]')) b.disabled = false; drawInbox();
 }
+/** The report, with every percentage marked: a figure the software computed from the purchased prices, or one the model wrote itself. */
+function reportHtml(text, computed, writer = 'the model') {
+  const { parts, marks } = markFigures(text, computed);
+  const body = parts.map((p) => (typeof p === 'string' ? esc(p) : p.kind === 'computed'
+    ? `<span class="fig fig-ok" title="${esc(`Computed by the treasury software from the purchased prices. ${describe(p.match)}`)}">${esc(p.text)}</span>`
+    : `<span class="fig fig-model" title="${esc(p.kind === 'ratio' ? `A ratio. The software computes none, so ${writer} wrote it.` : `Not one of the figures the software computed. ${writer[0].toUpperCase()}${writer.slice(1)} wrote it.`)}">${esc(p.text)}</span>`)).join('');
+  if (!marks.length) return `<pre class="report" tabindex="0">${body}</pre>`;
+  const ok = marks.filter((m) => m.kind === 'computed').length, other = marks.length - ok;
+  return `<pre class="report" tabindex="0">${body}</pre><p class="fig-note"><span class="fig fig-ok">${ok}</span> of ${marks.length} numbers are figures the treasury software computed from the purchased prices; ${writer} copied them.${other ? ` <span class="fig fig-model">${other}</span> ${other === 1 ? 'was' : 'were'} written by ${writer} and ${other === 1 ? 'is' : 'are'} not among them: check ${other === 1 ? 'it' : 'them'}.` : ''} Point at a number to see where it comes from.</p>`;
+}
 function drawResults() {
   const done = runs.filter((r) => r.out); $('tr-result').hidden = $('tr-cost').hidden = !done.length;
-  $('tr-report').innerHTML = done.map((r) => `<h3>${esc(AGENTS[r.agent].name)}</h3>${r.out.report ? `<pre class="report" tabindex="0">${esc(r.out.report)}</pre>` : `<p><b>No result.</b> ${esc(r.out.detail?.message ?? END[r.out.state])}</p>`}`).join('');
+  $('tr-report').innerHTML = done.map((r) => `<h3>${esc(AGENTS[r.agent].name)}</h3>${r.out.report ? reportHtml(r.out.report, r.desk.computed(), r.out.provider?.kind === 'model' ? 'the model' : 'the fixed script') : `<p><b>No result.</b> ${esc(r.out.detail?.message ?? END[r.out.state])}</p>`}`).join('');
   $('tr-econ').innerHTML = done.map((r) => econ(done.length > 1 ? AGENTS[r.agent].name : '', r.econ)).join('');
 }
 function clearWork() { runs = []; loose = []; $('tr-line').innerHTML = ''; $('tr-result').hidden = $('tr-cost').hidden = true; drawInbox(); }

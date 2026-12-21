@@ -89,5 +89,7 @@ export function createDesk({ backend, agent, onEvent = () => {}, limits = {}, wa
     q.settle(); return { state: q.state, result: q.result };
   }
   const close = () => { for (const q of requests.values()) if (q.state === 'waiting') { q.state = 'closed'; q.settle(); } };
-  return { call, decide, close, say, get report() { return report; }, results, requests: () => [...requests.values()], purchases: () => [...bought.keys()] };
+  return { call, decide, close, say, get report() { return report; }, results, requests: () => [...requests.values()], purchases: () => [...bought.keys()],
+    /** The figures this software worked out from every item the agent received, by the agent or on the owner's approval. */
+    computed: () => [...bought.values()].map(measure).filter(Boolean) };
 }

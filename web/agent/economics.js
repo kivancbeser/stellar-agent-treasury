@@ -10,7 +10,7 @@ export function taskEconomics({ run, desk, snapshot }) {
     networkFees: sim || !paid.length ? { text: sim ? 'None: simulated, nothing was sent' : 'None', basis: 'none' } : fees.every((f) => f?.stroops >= 0) ? { text: `${formatAmount(BigInt(fees.reduce((n, f) => n + f.stroops, 0)))} XLM, paid by ${[...new Set(fees.map((f) => f.paidBy))].join(' and ')}`, basis: 'measured' } : { text: 'Not all fees could be read from the ledger', basis: 'incomplete' },
     model: run.provider?.kind !== 'model' ? { text: 'No model was called', basis: 'none', costUsd: null }
       : { turns: run.usage.length, inputTokens: run.usage.reduce((n, u) => n + u.inputTokens, 0), outputTokens: run.usage.reduce((n, u) => n + u.outputTokens, 0), costUsd: costs.length === run.turns && costs.every((c) => typeof c === 'number') ? Number(costs.reduce((a, b) => a + b, 0).toFixed(6)) : null, basis: 'tokens measured by the API, multiplied by the list price' },
-    approvals: { asked: reqs.length, approved: reqs.filter((q) => q.state.startsWith('approved')).length, declined: reqs.filter((q) => q.state === 'declined').length },
+    approvals: { asked: reqs.length, approved: reqs.filter((q) => q.state.startsWith('approved')).length, declined: reqs.filter((q) => q.state === 'declined').length }, fromOtherAgent: desk.received?.() ?? [],
     refused: refused.map((r) => ({ item: r.item, name: r.name })), sharedLeftUsd: snapshot.shared.leftUsd, delivered: run.state === 'delivered',
   };
 }

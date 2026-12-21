@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BOUNDS, CallError, TOOLS, appendResults, startMessages, systemPrompt, validateCall } from '../web/agent/tools.js';
 import { CATALOGUE, DEFAULTS, PAYEES, TOKENS, createSimulation } from '../web/agent/simulation.js';
-import { createDesk } from '../web/agent/desk.js';
+import { createDesk, createShelf } from '../web/agent/desk.js';
 import { remoteTurn, runTask } from '../web/agent/runner.js';
 import { localTurn, scriptProvider } from '../web/agent/script-provider.js';
 import { taskEconomics } from '../web/agent/economics.js';
@@ -105,6 +105,45 @@ test('a changed offer is not signed after the owner approved the old one', async
 test('an open outcome is never bought again', async () => {
   const b = sim(); let n = 0; b.buy = async () => { n++; return { outcome: 'unverified-receipt', symbol: 'USDC', amount: '2', to: PAYEES.shop, fundsMoved: null }; };
   const { d } = desk({ backend: b }); assert.match(J(await d.call('buy', { item: 'market-hour', reason: 'x' })).note, /not known/); assert.match(J(await d.call('buy', { item: 'market-hour', reason: 'x' })).error, /still open/); assert.equal(n, 1);
+});
+
+// ------------------------------------------------------------------ two agents, one task: what one bought, the other gets
+const pair = (o = {}) => { const backend = o.backend ?? sim(), shelf = createShelf(), events = [];
+  const mk = (agent) => createDesk({ backend, agent, shelf, onEvent: (e) => events.push(e), waitMs: 30 }); return { backend, shelf, events, r: mk('research'), o: mk('operations') }; };
+test('an item the other agent bought is handed over, not paid for again', async () => {
+  const { r, o, backend, events } = pair(); assert.equal(J(await r.call('buy', { item: 'market-hour', reason: 'needed' })).outcome, 'paid');
+  assert.deepEqual(J(await o.call('list_offers', {})).boughtInThisTask, ['market-hour']);
+  const g = J(await o.call('ask_owner', { item: 'market-hour', reason: 'needed' })); assert.equal(g.outcome, 'already bought in this task'); assert.equal(g.from, 'Research Agent'); assert.ok(g.data.prices); assert.ok(g.computed);
+  assert.equal(o.requests().length, 0, 'the owner is not asked'); assert.equal(o.results.length, 0); assert.deepEqual(o.purchases(), []); assert.equal(o.computed().length, 1, 'its report figures are marked');
+  assert.match(J(await o.call('buy', { item: 'market-hour', reason: 'again' })).error, /already have/); assert.equal((await backend.snapshot()).balances.USDC, '98', 'paid once');
+  assert.ok(events.some((e) => e.layer === 'desk' && e.event === 'handed over what the other agent bought' && e.from === 'research'));
+});
+test('when both buy the same item at the same moment, the second waits for the first and pays nothing', async () => {
+  const b = sim(), buy = b.buy; let n = 0; b.buy = async (...a) => { n++; await new Promise((ok) => setTimeout(ok, 20)); return buy(...a); };
+  const { r, o } = pair({ backend: b }); b.evaluate = async () => ({ decision: 'allow' }); // both may buy it alone
+  const [x, y] = await Promise.all([r.call('buy', { item: 'market-hour', reason: 'a' }), o.call('buy', { item: 'market-hour', reason: 'b' })].map(async (p) => J(await p)));
+  assert.equal(n, 1); assert.deepEqual([x.outcome, y.outcome].sort(), ['already bought in this task', 'paid']);
+});
+test('a failed purchase is not handed over, and the other agent may still try its own way', async () => {
+  const b = sim(); const { r, o } = pair({ backend: b });
+  assert.equal(J(await r.call('buy', { item: 'market-mirror', reason: 'cheap' })).reason, 'RecipientNotAllowed');
+  assert.deepEqual(J(await o.call('list_offers', {})).boughtInThisTask, []); assert.equal(J(await o.call('ask_owner', { item: 'market-day', reason: 'x' })).state, 'waiting');
+});
+test('the owner is not asked twice for one item, and an approval is not paid when the other agent already bought it', async () => {
+  const a = pair(), q = J(await a.r.call('ask_owner', { item: 'market-day', reason: 'day' })); assert.equal(q.state, 'waiting');
+  assert.match(J(await a.o.call('ask_owner', { item: 'market-day', reason: 'day' })).error, /other agent .* already asked the owner/);
+  const b = pair(); b.backend.evaluate = async (agent, item) => (agent === 'operations' && item === 'market-hour' ? { decision: 'needs-human', name: 'RecipientNotAllowed' } : sim().evaluate(agent, item));
+  const w = J(await b.o.call('ask_owner', { item: 'market-hour', reason: 'x' })); assert.equal(w.state, 'waiting');
+  assert.equal(J(await b.r.call('buy', { item: 'market-hour', reason: 'x' })).outcome, 'paid');
+  const d = await b.o.decide(w.id, 'approve'); assert.equal(d.state, 'not needed: the other agent bought it'); assert.equal((await b.backend.snapshot()).balances.USDC, '98', 'the owner paid nothing');
+  const s = J(await b.o.call('approval_status', { id: w.id })); assert.equal(s.state, 'not needed: the other agent bought it'); assert.ok(s.data.prices); assert.equal(b.o.results.length, 0);
+});
+test('an owner-approved purchase is handed to the other agent too', async () => {
+  const { r, o } = pair(), q = J(await r.call('ask_owner', { item: 'market-day', reason: 'day' })); await r.decide(q.id, 'approve');
+  assert.equal(J(await o.call('buy', { item: 'market-day', reason: 'day' })).outcome, 'already bought in this task');
+  const e = taskEconomics({ run: { usage: [], provider: { kind: 'script' } }, desk: o, snapshot: await sim().snapshot() });
+  assert.deepEqual([e.fromOtherAgent, e.purchases, e.approvals.asked], [['market-day'], 0, 0], 'the cost panel names what came from the other agent');
+  assert.match(readFileSync(new URL('../web/treasury.js', import.meta.url), 'utf8'), /e\.fromOtherAgent\.length/, 'the page reads the same field');
 });
 
 // ------------------------------------------------------------------ the loop and its end states

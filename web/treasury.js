@@ -9,7 +9,7 @@
 import { agentRefusalAdvice, parseAmount, formatAmount } from '../sdk/src/index.js';
 import { AGENTS } from './agent/tools.js';
 import { createSimulation, PAYEE_NAMES } from './agent/simulation.js';
-import { createDesk, isPaid } from './agent/desk.js';
+import { createDesk, createShelf, isPaid } from './agent/desk.js';
 import { challenge } from './agent/challenge.js';
 import { createTestnetBackend, TESTNET_PAYEES } from './agent/testnet-backend.js';
 import { isReady, LIVE, setUpTreasury, STEPS } from './agent/testnet-setup.js';
@@ -99,7 +99,7 @@ function onEvent(script) {
     const paid = isPaid(e), no = e.outcome === 'refused', what = e.item ? ` ${e.item}` : '', price = e.amount ? ` for ${e.amount} ${e.symbol}` : '';
     const text = e.event === 'asks to buy' ? `Asks to buy${what}${price}` : e.event === 'asks the owner' ? `Asks the owner to approve${what}${price}` : e.event === 'owner payment settled' ? `Paid ${e.amount} ${e.symbol}` : e.event === 'request is valid, passed to the agent key' ? `Request for${what} is valid. Passed to the agent's key` : e.event === 'evaluated an offer' ? `Checked${what}: ${{ allow: 'within its limits', 'needs-human': `not allowed alone (${e.name})`, reject: `not possible (${e.name})` }[e.outcome]}`
       : e.layer === 'contract' ? (paid ? `Allowed. ${e.amount} ${e.symbol} paid to ${who(e.to)}` : no ? `Refused${what}: ${e.name}${e.code ? ` (#${e.code})` : ''}` : `Outcome not known for${what}`) : e.event === 'approval request is waiting' ? `Asks you to approve ${e.amount} ${e.symbol}${what ? ` for${what}` : ''}` : e.event === 'approved one exact payment' ? `Approved once: ${e.amount} ${e.symbol}`
-      : e.event === 'rejected a request' ? 'Rejected a request before it reached the rules' : e.event === 'received the task' ? 'Received the task' : `${e.event[0].toUpperCase()}${e.event.slice(1)}${what}`;
+      : e.event === 'handed over what the other agent bought' ? `Got ${e.item} from ${AGENTS[e.from]?.name ?? 'the other agent'}. Nothing paid` : e.event === 'approval not needed: the other agent bought it' ? `Not paid: the other agent already bought ${e.item}` : e.event === 'rejected a request' ? 'Rejected a request before it reached the rules' : e.event === 'received the task' ? 'Received the task' : `${e.event[0].toUpperCase()}${e.event.slice(1)}${what}`;
     addLine(e.layer, text, { agent: e.agent, cls: paid ? 'ok' : no || e.outcome === 'error' ? 'no' : '', quote: e.event === 'received the task' ? e.task : e.reason && e.event !== 'approval request is waiting' ? e.reason : no ? reason(e) : e.layer === 'desk' && e.why ? e.why : e.event === 'ended without a result' ? e.why : null, hash: e.hash, label: e.layer === 'model' && script ? 'Script, no AI' : e.layer === 'contract' ? (e.simulated ? 'Budget rules, simulated' : 'Contract') : undefined });
     if (e.layer === 'contract' || (e.layer === 'settlement' && e.authorizedBy)) { keep({ ...e, evidence: e.simulated ? 'simulated' : isPaid(e) ? 'ledger' : no ? 'contract-simulation' : 'open' }); drawTreasury(); }
     drawInbox();
@@ -123,7 +123,7 @@ async function decide(id, what) {
 }
 const pairs = (o) => Object.entries(o).map(([k, v]) => `${v} ${k}`).join(' and ') || 'nothing';
 const econ = (title, e) => `${title ? `<h3>${esc(title)}</h3>` : ''}<div class="kv"><span>Purchases</span><b>${e.purchases}</b><span>Paid by the agent</span><b>${esc(pairs(e.spentByAgent))}</b><span>Paid on your approval</span><b>${esc(pairs(e.spentByOwner))}</b><span>Network fees</span><b>${esc(e.networkFees.text)}</b>
-  <span>Model</span><b>${e.model.text ?? `${e.model.costUsd === null ? 'Cost not known' : `$${e.model.costUsd.toFixed(4)}`}<br><small>${e.model.inputTokens} tokens in, ${e.model.outputTokens} out, at list price</small>`}</b><span>Approval requests</span><b>${e.approvals.asked} (${e.approvals.approved} approved, ${e.approvals.declined} declined)</b><span>Refused purchases</span><b>${e.refused.length}${e.refused.length ? `: ${esc(e.refused.map((r) => r.name).join(', '))}` : ''}</b>${e.openPayments ? `<span>Outcome not known</span><b>${e.openPayments}</b>` : ''}<span>Shared budget left</span><b>${usd(e.sharedLeftUsd)}</b></div>`;
+  <span>Model</span><b>${e.model.text ?? `${e.model.costUsd === null ? 'Cost not known' : `$${e.model.costUsd.toFixed(4)}`}<br><small>${e.model.inputTokens} tokens in, ${e.model.outputTokens} out, at list price</small>`}</b><span>Approval requests</span><b>${e.approvals.asked} (${e.approvals.approved} approved, ${e.approvals.declined} declined)</b>${e.fromOtherAgent.length ? `<span>From the other agent</span><b>${esc(e.fromOtherAgent.join(', '))}, nothing paid</b>` : ''}<span>Refused purchases</span><b>${e.refused.length}${e.refused.length ? `: ${esc(e.refused.map((r) => r.name).join(', '))}` : ''}</b>${e.openPayments ? `<span>Outcome not known</span><b>${e.openPayments}</b>` : ''}<span>Shared budget left</span><b>${usd(e.sharedLeftUsd)}</b></div>`;
 
 // ------------------------------------------------------------------ mode 1: a task
 async function checkModel() {
@@ -137,7 +137,7 @@ async function checkModel() {
 async function start(turn, script) {
   if (busy) return; if (!bank) { doing('Create the test treasury first, or switch to simulated payments.'); return $('tr-treasury').scrollIntoView({ behavior: 'smooth' }); } busy = true; stopper = new AbortController(); const pick = $('tr-form').elements.who.value === 'both' ? ['research', 'operations'] : [$('tr-form').elements.who.value];
   clearWork(); $('tr-work').hidden = false; $('tr-run-kind').textContent = `${script ? 'fixed script, no AI' : `live model: ${status.provider.name}`} · ${real() ? 'real testnet payments' : 'simulated payments'}`; $('tr-run-kind').className = `pill ${script ? 'warn' : 'on'}`; $('tr-stop').hidden = false; $('tr-run').disabled = true; for (const b of root.querySelectorAll('[data-tr=script]')) b.disabled = true; // who decided, and how it was paid; stop is possible while it runs
-  const task = $('tr-task').value, run = crypto.randomUUID(); runs = pick.map((agent) => ({ agent, desk: createDesk({ backend: bank, agent, onEvent: onEvent(script), waitMs: 30_000, journal, run }) }));
+  const task = $('tr-task').value, run = crypto.randomUUID(), shelf = createShelf(); runs = pick.map((agent) => ({ agent, desk: createDesk({ backend: bank, agent, onEvent: onEvent(script), waitMs: 30_000, journal, run, shelf }) }));
   $('tr-work').scrollIntoView({ behavior: 'smooth', block: 'start' });
   await Promise.all(runs.map(async (r) => { r.out = await runTask({ turn, desk: r.desk, agent: r.agent, task, signal: stopper.signal }); r.econ = taskEconomics({ run: r.out, desk: r.desk, snapshot: await bank.snapshot() }); drawResults(); })).catch((e) => doing(esc(String(e.message).slice(0, 200))));
   busy = false; drawOpen(); $('tr-stop').hidden = true; $('tr-run').disabled = !(status?.available && status.provider?.kind === 'model'); for (const b of root.querySelectorAll('[data-tr=script]')) b.disabled = false; drawInbox();

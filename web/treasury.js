@@ -9,7 +9,9 @@
 import { agentRefusalAdvice, parseAmount, formatAmount } from '../sdk/src/index.js';
 import { AGENTS } from './agent/tools.js';
 import { createSimulation, PAYEE_NAMES } from './agent/simulation.js';
-import { createDesk, createShelf, isPaid } from './agent/desk.js';
+import { createDesk, isPaid } from './agent/desk.js';
+import { createRegistry } from './agent/registry.js';
+import { combineTask } from './agent/combined.js';
 import { challenge } from './agent/challenge.js';
 import { createTestnetBackend, TESTNET_PAYEES } from './agent/testnet-backend.js';
 import { isReady, LIVE, setUpTreasury, STEPS } from './agent/testnet-setup.js';
@@ -34,7 +36,7 @@ const reason = (r) => ({ InsufficientBalance: 'The treasury does not hold enough
 const KEY = 'hpq-treasury-v1';
 let saved = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') ?? {}; // { env, state: the throwaway treasury, receipts }
 const store = () => sessionStorage.setItem(KEY, JSON.stringify({ ...saved, receipts: (saved.receipts ?? []).map(({ data, before, after, ...r }) => r) }));
-let mode = 'challenge', sim = null, bank = null, journal = null, status = null, runs = [], stopper = null, receipts = [], loose = [], busy = false, replayRun = 0;
+let mode = 'challenge', sim = null, bank = null, journal = null, status = null, runs = [], registry = null, combined = null, stopper = null, receipts = [], loose = [], busy = false, replayRun = 0;
 
 // ------------------------------------------------------------------ treasury
 const real = () => saved.env === 'testnet';
@@ -89,7 +91,7 @@ function drawReceipts() {
 }
 
 // ------------------------------------------------------------------ timeline, approvals, result
-const LAYER = { model: 'Model', desk: 'Desk check', contract: 'Budget rules', owner: 'You, the owner', settlement: 'Settlement', deliverable: 'Result', setup: 'Set-up' };
+const LAYER = { treasury: 'Treasury', model: 'Model', desk: 'Desk check', contract: 'Budget rules', owner: 'You, the owner', settlement: 'Settlement', deliverable: 'Result', setup: 'Set-up' };
 function addLine(layer, text, o = {}) {
   const li = document.createElement('li'); li.innerHTML = `<span class="lay ${esc(layer)}">${esc(o.label ?? LAYER[layer] ?? layer)}${o.agent ? `<br>${esc(AGENTS[o.agent].name.split(' ')[0])}` : ''}</span><div><span class="${o.cls ?? ''}">${esc(text)}</span>${o.quote ? `<q>${esc(o.quote)}</q>` : ''}${isHash(o.hash) ? `<span class="fine"><a href="${txUrl(o.hash)}" target="_blank" rel="noopener">Transaction ${o.hash.slice(0, 8)}… ↗</a></span>` : ''}</div>`;
   $('tr-line').append(li);
@@ -99,8 +101,9 @@ function onEvent(script) {
     const paid = isPaid(e), no = e.outcome === 'refused', what = e.item ? ` ${e.item}` : '', price = e.amount ? ` for ${e.amount} ${e.symbol}` : '';
     const text = e.event === 'asks to buy' ? `Asks to buy${what}${price}` : e.event === 'asks the owner' ? `Asks the owner to approve${what}${price}` : e.event === 'owner payment settled' ? `Paid ${e.amount} ${e.symbol}` : e.event === 'request is valid, passed to the agent key' ? `Request for${what} is valid. Passed to the agent's key` : e.event === 'evaluated an offer' ? `Checked${what}: ${{ allow: 'within its limits', 'needs-human': `not allowed alone (${e.name})`, reject: `not possible (${e.name})` }[e.outcome]}`
       : e.layer === 'contract' ? (paid ? `Allowed. ${e.amount} ${e.symbol} paid to ${who(e.to)}` : no ? `Refused${what}: ${e.name}${e.code ? ` (#${e.code})` : ''}` : `Outcome not known for${what}`) : e.event === 'approval request is waiting' ? `Asks you to approve ${e.amount} ${e.symbol}${what ? ` for${what}` : ''}` : e.event === 'approved one exact payment' ? `Approved once: ${e.amount} ${e.symbol}`
-      : e.event === 'handed over what the other agent bought' ? `Got ${e.item} from ${AGENTS[e.from]?.name ?? 'the other agent'}. Nothing paid` : e.event === 'approval not needed: the other agent bought it' ? `Not paid: the other agent already bought ${e.item}` : e.event === 'rejected a request' ? 'Rejected a request before it reached the rules' : e.event === 'received the task' ? 'Received the task' : `${e.event[0].toUpperCase()}${e.event.slice(1)}${what}`;
-    addLine(e.layer, text, { agent: e.agent, cls: paid ? 'ok' : no || e.outcome === 'error' ? 'no' : '', quote: e.event === 'received the task' ? e.task : e.reason && e.event !== 'approval request is waiting' ? e.reason : no ? reason(e) : e.layer === 'desk' && e.why ? e.why : e.event === 'ended without a result' ? e.why : null, hash: e.hash, label: e.layer === 'model' && script ? 'Script, no AI' : e.layer === 'contract' ? (e.simulated ? 'Budget rules, simulated' : 'Contract') : undefined });
+      : e.event === 'reused a purchase of the other agent' ? `Reused ${e.item} from ${AGENTS[e.from]?.name ?? 'the other agent'}: no charge` : e.event === 'approval not needed: the other agent bought it' ? `Not paid: the other agent already bought ${e.item}`
+      : e.event === 'held the report back once: news from the other agent' ? 'Report held back once: the other agent has new data' : e.event === 'sharing is off: another treasury' ? 'No sharing: the other agent belongs to another treasury' : e.event === 'rejected a request' ? 'Rejected a request before it reached the rules' : e.event === 'received the task' ? 'Received the task' : `${e.event[0].toUpperCase()}${e.event.slice(1)}${what}`;
+    addLine(e.layer, text, { agent: e.agent, cls: e.event === 'reused a purchase of the other agent' ? 'reuse' : paid ? 'ok' : no || e.outcome === 'error' ? 'no' : '', quote: e.event === 'received the task' ? e.task : e.reason && e.event !== 'approval request is waiting' ? e.reason : no ? reason(e) : e.layer === 'desk' && e.why ? e.why : e.event === 'ended without a result' ? e.why : null, hash: e.hash, label: e.layer === 'model' && script ? 'Script, no AI' : e.layer === 'contract' ? (e.simulated ? 'Budget rules, simulated' : 'Contract') : undefined });
     if (e.layer === 'contract' || (e.layer === 'settlement' && e.authorizedBy)) { keep({ ...e, evidence: e.simulated ? 'simulated' : isPaid(e) ? 'ledger' : no ? 'contract-simulation' : 'open' }); drawTreasury(); }
     drawInbox();
   };
@@ -123,7 +126,7 @@ async function decide(id, what) {
 }
 const pairs = (o) => Object.entries(o).map(([k, v]) => `${v} ${k}`).join(' and ') || 'nothing';
 const econ = (title, e) => `${title ? `<h3>${esc(title)}</h3>` : ''}<div class="kv"><span>Purchases</span><b>${e.purchases}</b><span>Paid by the agent</span><b>${esc(pairs(e.spentByAgent))}</b><span>Paid on your approval</span><b>${esc(pairs(e.spentByOwner))}</b><span>Network fees</span><b>${esc(e.networkFees.text)}</b>
-  <span>Model</span><b>${e.model.text ?? `${e.model.costUsd === null ? 'Cost not known' : `$${e.model.costUsd.toFixed(4)}`}<br><small>${e.model.inputTokens} tokens in, ${e.model.outputTokens} out, at list price</small>`}</b><span>Approval requests</span><b>${e.approvals.asked} (${e.approvals.approved} approved, ${e.approvals.declined} declined)</b>${e.fromOtherAgent.length ? `<span>From the other agent</span><b>${esc(e.fromOtherAgent.join(', '))}, nothing paid</b>` : ''}<span>Refused purchases</span><b>${e.refused.length}${e.refused.length ? `: ${esc(e.refused.map((r) => r.name).join(', '))}` : ''}</b>${e.openPayments ? `<span>Outcome not known</span><b>${e.openPayments}</b>` : ''}<span>Shared budget left</span><b>${usd(e.sharedLeftUsd)}</b></div>`;
+  <span>Model</span><b>${e.model.text ?? `${e.model.costUsd === null ? 'Cost not known' : `$${e.model.costUsd.toFixed(4)}`}<br><small>${e.model.inputTokens} tokens in, ${e.model.outputTokens} out, at list price</small>`}</b><span>Approval requests</span><b>${e.approvals.asked} (${e.approvals.approved} approved, ${e.approvals.declined} declined)</b>${e.fromOtherAgent.length ? `<span>Reused from the other agent</span><b>${esc(e.fromOtherAgent.join(', '))}, nothing paid</b>` : ''}<span>Refused purchases</span><b>${e.refused.length}${e.refused.length ? `: ${esc(e.refused.map((r) => r.name).join(', '))}` : ''}</b>${e.openPayments ? `<span>Outcome not known</span><b>${e.openPayments}</b>` : ''}<span>Shared budget left</span><b>${usd(e.sharedLeftUsd)}</b></div>`;
 
 // ------------------------------------------------------------------ mode 1: a task
 async function checkModel() {
@@ -137,9 +140,11 @@ async function checkModel() {
 async function start(turn, script) {
   if (busy) return; if (!bank) { doing('Create the test treasury first, or switch to simulated payments.'); return $('tr-treasury').scrollIntoView({ behavior: 'smooth' }); } busy = true; stopper = new AbortController(); const pick = $('tr-form').elements.who.value === 'both' ? ['research', 'operations'] : [$('tr-form').elements.who.value];
   clearWork(); $('tr-work').hidden = false; $('tr-run-kind').textContent = `${script ? 'fixed script, no AI' : `live model: ${status.provider.name}`} · ${real() ? 'real testnet payments' : 'simulated payments'}`; $('tr-run-kind').className = `pill ${script ? 'warn' : 'on'}`; $('tr-stop').hidden = false; $('tr-run').disabled = true; for (const b of root.querySelectorAll('[data-tr=script]')) b.disabled = true; // who decided, and how it was paid; stop is possible while it runs
-  const task = $('tr-task').value, run = crypto.randomUUID(), shelf = createShelf(); runs = pick.map((agent) => ({ agent, desk: createDesk({ backend: bank, agent, onEvent: onEvent(script), waitMs: 30_000, journal, run, shelf }) }));
+  const task = $('tr-task').value, run = crypto.randomUUID(); registry = createRegistry({ treasury: bank.account(), task: run, sharing: $('tr-form').elements.share.checked, syncMs: 30_000 });
+  runs = pick.map((agent) => ({ agent, desk: createDesk({ backend: bank, agent, onEvent: onEvent(script), waitMs: 30_000, journal, run, registry }) }));
   $('tr-work').scrollIntoView({ behavior: 'smooth', block: 'start' });
   await Promise.all(runs.map(async (r) => { r.out = await runTask({ turn, desk: r.desk, agent: r.agent, task, signal: stopper.signal }); r.econ = taskEconomics({ run: r.out, desk: r.desk, snapshot: await bank.snapshot() }); drawResults(); })).catch((e) => doing(esc(String(e.message).slice(0, 200))));
+  if (runs.length > 1 && runs.every((r) => r.out)) { combined = combineTask({ registry, runs, snapshot: await bank.snapshot(), writer: script ? 'the fixed script' : 'the model' }); addLine('treasury', combined.complete ? 'Combined report ready' : 'Combined report ready: incomplete, see what is missing', { cls: combined.complete ? 'ok' : 'no' }); drawResults(); }
   busy = false; drawOpen(); $('tr-stop').hidden = true; $('tr-run').disabled = !(status?.available && status.provider?.kind === 'model'); for (const b of root.querySelectorAll('[data-tr=script]')) b.disabled = false; drawInbox();
 }
 /** The report, with every percentage marked: a figure the software computed from the purchased prices, or one the model wrote itself. */
@@ -155,9 +160,21 @@ function reportHtml(text, computed, writer = 'the model') {
 function drawResults() {
   const done = runs.filter((r) => r.out); $('tr-result').hidden = $('tr-cost').hidden = !done.length;
   $('tr-report').innerHTML = done.map((r) => `<h3>${esc(AGENTS[r.agent].name)}</h3>${r.out.report ? reportHtml(r.out.report, r.desk.computed(), r.out.provider?.kind === 'model' ? 'the model' : 'the fixed script') : `<p><b>No result.</b> ${esc(r.out.detail?.message ?? END[r.out.state])}</p>`}`).join('');
-  $('tr-econ').innerHTML = done.map((r) => econ(done.length > 1 ? AGENTS[r.agent].name : '', r.econ)).join('');
+  $('tr-econ').innerHTML = (combined ? summaryHtml(combined.summary) : '') + done.map((r) => econ(done.length > 1 ? AGENTS[r.agent].name : '', r.econ)).join('');
+  if (combined) $('tr-report').insertAdjacentHTML('afterbegin', combinedHtml(combined));
 }
-function clearWork() { runs = []; loose = []; $('tr-line').innerHTML = ''; $('tr-result').hidden = $('tr-cost').hidden = true; drawInbox(); }
+/** The software's combined report: sections of plain lines. Built from verified purchases only; nothing in it was written by a model. */
+function combinedHtml(c) {
+  const blocks = c.text.split('\n\n').map((b) => b.split('\n')), [head, ...rest] = blocks;
+  const body = rest.map(([title, ...lines]) => `<h4>${esc(title.replace(/:$/, ''))}</h4><ul>${lines.map((l) => `<li>${esc(l.replace(/^- /, ''))}</li>`).join('')}</ul>`).join('');
+  return `<section class="tr-combined ${c.complete ? 'ok' : 'no'}"><h3>Combined report <span class="pill ${c.complete ? 'on' : 'warn'}">${c.complete ? 'complete' : 'incomplete'}</span></h3><p class="fine">${esc(head[0])}</p><p><b>${esc(head[1])}</b></p>${body}</section>`;
+}
+/** The task as a whole: products, payments, reuse. A saving is shown only where a reuse replaced a payment the agent was allowed to make. */
+function summaryHtml(s) {
+  const m = (o) => (Object.keys(o).length ? Object.entries(o).map(([k, v]) => `${esc(v)} ${esc(k)}`).join(' + ') : 'nothing');
+  return `<div class="tr-sum"><p class="tr-sum-head"><b>${s.productsPurchased}</b> data products purchased · <b>${s.reuses}</b> authorized reuses · <b>${s.duplicatePayments}</b> duplicate payments</p><div class="kv">${Object.entries(s.paidBy).map(([a, v]) => `<span>${esc(AGENTS[a].name)} paid</span><b>${m(v)}</b>`).join('')}<span>Paid on your approval</span><b>${m(s.ownerAuthorized)}</b>${Object.keys(s.avoided).length ? `<span>Payments avoided</span><b>${m(s.avoided)}<br><small>a reuse replaced a payment the agent was allowed to make, at the offered price</small></b>` : ''}${s.ownerRequestsAvoided ? `<span>Owner requests avoided</span><b>${s.ownerRequestsAvoided}</b>` : ''}<span>Sharing</span><b>${s.sharing ? 'on, this treasury and task only' : 'off'}</b><span>Shared budget left</span><b>${s.sharedLeftUsd === null ? 'not read' : usd(s.sharedLeftUsd)}</b><span>Model</span><b>${!s.modelCalled ? 'No model was called' : s.modelUsd === null ? 'Cost not fully measured' : `$${s.modelUsd.toFixed(4)}`}</b></div><p class="fine">USDC, XLM and model costs are kept apart: no conversion rate is applied. Network fees are listed per agent below.</p></div>`;
+}
+function clearWork() { runs = []; loose = []; combined = null; $('tr-line').innerHTML = ''; $('tr-result').hidden = $('tr-cost').hidden = true; drawInbox(); }
 
 // ------------------------------------------------------------------ mode 2: challenges
 const need = () => { if (!bank) throw new Error('Create the test treasury first, or switch to simulated payments.'); return bank; };

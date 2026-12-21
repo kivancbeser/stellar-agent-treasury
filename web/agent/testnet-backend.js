@@ -73,6 +73,9 @@ export function createTestnetBackend({ session, rules, items = TESTNET_ITEMS, se
   });
   return {
     kind: 'testnet', payees: TESTNET_PAYEES, snapshot, terms, pay, race, ownerPay, settle, open: () => journal?.open() ?? [], account: () => session.account,
+    payeeName: (to) => ({ [TESTNET_PAYEES.shop]: 'Data shop', [TESTNET_PAYEES.ops]: 'Network health service' }[to] ?? null),
+    /** The seller's licence for reuse, read from its offer (no payment). No licence stated: no reuse. */
+    license: async (item) => { if (!items.includes(item)) return null; const b = await (await fetchImpl(shopUrl(item))).json().catch(() => ({})); const reuse = b?.extensions?.dataLicense?.reuse; return { reuse: typeof reuse === 'string' ? reuse.slice(0, 40) : 'none', source: 'merchant' }; },
     offers: () => Promise.all(items.map(async (item) => { const r = await fetchImpl(shopUrl(item)), o = await readPaymentRequired(r.clone(), session.contracts); const b = await r.json().catch(() => ({})); return { item, merchantDescription: String(b.resource?.description ?? '').slice(0, 200), price: `${o.amount} ${o.symbol}`, payTo: o.requirement.payTo }; })),
     evaluate: async (agent, item) => { const t = await terms(item), r = simulateAgentPayment(await session.readAgent(rules[agent]), { token: t.token, to: t.to, amount: t.amount }); return { decision: r.decision, name: r.error ?? null, why: r.why }; },
     buy: (agent, item, note) => go(item, { by: rules[agent] }, note),

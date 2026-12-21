@@ -41,8 +41,9 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
     const x = await turn(r.request().postDataJSON()); return r.fulfill({ json: { ...x, provider: who, usage: { inputTokens: 100, outputTokens: 10, costUsd: 0.001 } } });
   });
   await p.goto(`${BASE}/#treasury`, { waitUntil: 'networkidle' }); await p.click('[data-mode=live]'); await p.waitForSelector('#tr-run:not([disabled])'); await p.check('input[value=both]'); await p.click('#tr-run'); await p.waitForSelector('#tr-inbox [data-no]', { timeout: 20_000 }); await p.click('#tr-inbox [data-no]');
-  await p.waitForFunction(() => document.querySelectorAll('#tr-report h3').length === 2, null, { timeout: 30_000 }); const t = await p.innerText('#tr-work');
+  await p.waitForFunction(() => document.querySelectorAll('#tr-report > h3').length === 2 && document.querySelector('.tr-combined'), null, { timeout: 30_000 }); const t = await p.innerText('#tr-work');
   ok('live path: two agents each deliver, cost is shown per agent, a declined request pays nothing', /Research Agent/.test(t) && /Operations Agent/.test(t) && (t.match(/at list price/g) ?? []).length === 2 && /1 \(0 approved, 1 declined\)/.test(t) && !/You, the owner\s+\d/.test(await p.innerText('#tr-receipts')), t);
+  ok('live path: with both agents the treasury adds a combined report and a task summary', /Combined report/.test(t) && /Treasury\s+Combined report ready/.test(t) && /data products purchased/.test(t) && /Shared budget left/.test(t), t.slice(0, 400));
   posts = 0; failAt = 2; await p.check('input[value=research]'); await p.click('#tr-run'); await p.waitForFunction(() => /No result/.test(document.getElementById('tr-report').innerText)); const f = await p.innerText('#tr-work');
   ok('live path: a failed model ends the run with the reason and nothing takes over', /overloaded/.test(f) && posts === 3 && !/script/i.test(f), `${posts} ${f}`); ok('live path: another run can be started', await p.isEnabled('#tr-run'));
 }

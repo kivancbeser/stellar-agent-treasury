@@ -426,3 +426,11 @@ input:not([type=range]):focus-visible { outline: var(--focus); outline-offset: 1
 /* figures in a report: computed by the software, or written by the model */
 .fig { border-radius: 3px; padding: 0 .15em; } .fig-ok { background: color-mix(in srgb, var(--em) 18%, transparent); color: var(--fg); } .fig-model { background: color-mix(in srgb, var(--amber) 24%, transparent); color: var(--fg); outline: 1px dashed var(--amber); }
 .fig-note { color: var(--muted); font-size: .9em; margin-top: .5rem; }
+
+/* two agents, one task: reuse and the combined report */
+.tr-share { flex-basis: 100%; color: var(--muted); font-size: .86rem; }
+.tr-line .reuse { color: var(--s-info); }
+.tr-combined { border-left: 3px solid var(--em); padding: .2rem 0 .4rem .9rem; margin: 0 0 1.4rem; } .tr-combined.no { border-color: var(--amber); }
+.tr-combined h3 { display: flex; gap: .6rem; align-items: center; } .tr-combined h4 { margin: 1rem 0 .3rem; font-size: .92rem; }
+.tr-combined ul { margin: 0; padding-left: 1.1rem; } .tr-combined li { margin: .15rem 0; overflow-wrap: anywhere; font-size: .9rem; }
+.tr-sum { margin: 0 0 1.2rem; padding-bottom: 1rem; border-bottom: var(--hair); } .tr-sum-head { font-size: 1.02rem; margin: 0 0 .7rem; }

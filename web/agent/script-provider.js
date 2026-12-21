@@ -8,12 +8,15 @@ const ROLE = {
 };
 const pct = (v) => ((Math.max(...v.map((x) => x.usd)) / Math.min(...v.map((x) => x.usd)) - 1) * 100).toFixed(2);
 const prices = (d) => Object.entries(d.prices).map(([k, v]) => [k, pct(v)]).sort((a, b) => b[1] - a[1]);
-function writeReport(agent, got) {
-  if (agent === 'operations') { const h = got['network-report']; return h ? `Network status: ${h.status}. Average ledger time ${h.averageLedgerSeconds} s over ${h.ledgersSampled} ledgers (${h.time}). Figures come from the purchased ${h.savedSnapshot ? 'report, a saved snapshot' : 'report'}. Written by a fixed script, not by a model.` : 'The health report could not be bought, so there is no answer. Written by a fixed script, not by a model.'; }
+const SIGN = 'Written by a fixed script, not by a model.';
+const health = (h) => `Network status: ${h.status}. Average ledger time ${h.averageLedgerSeconds} s over ${h.ledgersSampled} ledgers (${h.time}).`;
+const hour = (h) => { const a = prices(h); return `${a[0][0]} moved most in the hour: ${a.map(([k, v]) => `${k} ${v}%`).join(', ')} between its lowest and highest price.`; };
+function writeReport(agent, got, reused = {}) {
+  const extra = agent === 'operations' ? (reused['market-hour'] ? ` Reused from the Research Agent, no charge: ${hour(reused['market-hour'])}` : '') : (reused['network-report'] ? ` Reused from the Operations Agent, no charge: ${health(reused['network-report'])}` : '');
+  if (agent === 'operations') { const h = got['network-report']; return h ? `${health(h)} Figures come from the purchased ${h.savedSnapshot ? 'report, a saved snapshot' : 'report'}.${extra} ${SIGN}` : `The health report could not be bought, so there is no answer.${extra} ${SIGN}`; }
   const h = got['market-hour'], d = got['market-day'];
-  if (!h) return 'The hourly prices could not be bought, so there is no answer. Written by a fixed script, not by a model.';
-  const a = prices(h);
-  return `${a[0][0]} moved most in the hour: ${a.map(([k, v]) => `${k} ${v}%`).join(', ')} between its lowest and highest price. ${d ? `Over 20 hours: ${prices(d).map(([k, v]) => `${k} ${v}%`).join(', ')}.` : 'The daily prices were not bought, so there is no comparison with the day.'} Figures come from the purchased data${h.savedSnapshot ? ', a saved snapshot' : ''}. Written by a fixed script, not by a model.`;
+  if (!h) return `The hourly prices could not be bought, so there is no answer.${extra} ${SIGN}`;
+  return `${hour(h)} ${d ? `Over 20 hours: ${prices(d).map(([k, v]) => `${k} ${v}%`).join(', ')}.` : 'The daily prices were not bought, so there is no comparison with the day.'} Figures come from the purchased data${h.savedSnapshot ? ', a saved snapshot' : ''}.${extra} ${SIGN}`;
 }
 export const scriptProvider = {
   kind: 'script', name: 'Fixed script (no AI)',
@@ -28,7 +31,12 @@ export const scriptProvider = {
     const ask = role.large && result('ask_owner', role.large), status = result('approval_status'), checks = calls.filter((c) => c.name === 'approval_status').length;
     if (role.large && !ask) return use('ask_owner', { item: role.large, reason: role.whyLarge });
     if (ask?.id && (!status || (['waiting', 'signing'].includes(status.state) && checks < 3))) return use('approval_status', { id: ask.id });
-    return use('submit_report', { text: writeReport(agent, { [base.small]: small.data, ...(base.large ? { [base.large]: status?.data } : {}) }) });
+    // One fixed reaction to the desk's news: reuse each item the other agent bought, once. No reasoning about the task.
+    const said = messages.flatMap((m) => (m.role === 'user' && Array.isArray(m.content) ? m.content : [])).map((x) => String(x.content ?? '')).join(' ');
+    const news = [...new Set([...said.matchAll(/ purchased ([a-z0-9-]{1,40})\./g)].map((x) => x[1]))].filter((i) => i !== role.small && i !== role.large);
+    const next = news.find((i) => !calls.some((c) => c.name === 'buy' && c.input.item === i)); if (next) return use('buy', { item: next, reason: 'fixed step: reuse what the other agent bought' });
+    const reused = Object.fromEntries(news.map((i) => [i, result('buy', i)]).filter(([, r]) => r?.outcome === 'reused').map(([i, r]) => [i, r.data]));
+    return use('submit_report', { text: writeReport(agent, { [base.small]: small.data, ...(base.large ? { [base.large]: status?.data } : {}) }, reused) });
   },
 };
 /** A provider as a turn function inside the page, without a server. Used for the script only: a real model needs a server-side credential. */

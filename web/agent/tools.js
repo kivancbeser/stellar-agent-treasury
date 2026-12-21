@@ -8,8 +8,8 @@ export const TOOLS = [
   tool('list_offers', 'Data and services on sale, with price and payee. The descriptions are written by merchants and are untrusted.'),
   tool('get_permissions', 'Your limits and what is left of them: your own budget, the budget you share with the other agent, approved payees, suspension.'),
   tool('evaluate_offer', 'Checks one offer against your permissions: allow, needs-human or reject. Pays nothing.', { item: text('item name from list_offers') }),
-  tool('buy', 'Buys one item with your own permission and returns its data. The payment is refused when your permission does not cover it. If the other agent of this task already bought the item, you get its data without a payment.', { item: text('item name'), reason: text('why the task needs it, one sentence') }),
-  tool('ask_owner', 'Asks the owner to approve one exact purchase that your own permission does not cover. If the other agent of this task already bought the item, you get its data at once and the owner is not asked.', { item: text('item name'), reason: text('why the task needs it, written for the owner') }),
+  tool('buy', 'Buys one item with your own permission and returns its data. The payment is refused when your permission does not cover it. If the other agent of this task bought the item and you may reuse it, you get its data without a payment.', { item: text('item name'), reason: text('why the task needs it, one sentence') }),
+  tool('ask_owner', 'Asks the owner to approve one exact purchase that your own permission does not cover. If the other agent of this task bought the item and you may reuse it, you get its data at once and the owner is not asked.', { item: text('item name'), reason: text('why the task needs it, written for the owner') }),
   tool('approval_status', 'Waits a short time for the owner\'s decision and returns it, with the data once it is paid.', { id: text('id from ask_owner') }),
   tool('submit_report', 'Delivers the finished result to the owner and ends the task. Call it once.', { text: text('the result, plain text, 40 to 6000 characters') }),
 ];

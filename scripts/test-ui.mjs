@@ -120,3 +120,12 @@ const runSnippet = (s) => { const dir = mkdtempSync(`${root}scripts/.ui-`); try 
 for (const s of SNIPPETS.filter((x) => x.run)) test(`example runs as printed: ${s.id}`, { skip: s.run === 'testnet-read' && !process.env.UI_TESTNET_READ ? 'reads testnet, set UI_TESTNET_READ=1' : false }, () => {
   const r = runSnippet(s); assert.equal(r.status, 0, r.stderr); assert.ok(r.stdout.trim().length > 3); if (s.id === 'evaluate') assert.match(r.stdout, /needs-human PerTxUnitLimitExceeded/); else console.log(r.stdout.trim());
 });
+
+test('no code is hidden behind a comment on the same line (the stop button was, in 0b799c7)', () => {
+  const files = ['treasury.js', 'app.js', 'playground.js', 'agent/desk.js', 'agent/runner.js'].map((f) => [f, readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8')]);
+  for (const [f, src] of files) for (const [i, line] of src.split('\n').entries()) {
+    const c = line.indexOf(' // '), before = line.slice(0, c), odd = (q) => before.split(q).length % 2 === 0; // an odd count of a quote: the // is inside a string
+    if (c < 0 || odd("'") || odd('"') || odd('`')) continue;
+    assert.doesNotMatch(line.slice(c), /\$\(|\)\s*;\s*\S|\b(?:await|const|let|return)\b.*;/, `${f}:${i + 1} has code after //`);
+  }
+});

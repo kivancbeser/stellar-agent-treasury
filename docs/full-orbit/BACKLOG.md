@@ -12,7 +12,6 @@ Order is the working order. "Approval" means the project owner has to say yes fi
 | 5 | Judge guide, README and video for v0.4.0, checked from a clean checkout | 2 |
 
 ## Should be done
-- Payments of different age on testnet (`scripts/measure-stagger.mjs`). Approval: 2 accounts, 16 transactions.
 - Owner approval in the treasury with a real passkey, as in the playground.
 - Settle one later v8 payment at the public x402.org facilitator. Approval: testnet write.
 - Counters of the hosted planner that all server processes share, if live runs are opened to everyone.

@@ -67,7 +67,7 @@ After the evaluation, on this computer only:
 ```
 AGENT_PROVIDER=claude AGENT_MODEL=claude-haiku-5-5 AGENT_DAY_USD=0.50 node scripts/serve-local.mjs 5192
 ```
-Open http://127.0.0.1:5192/#treasury, choose "Real payments on testnet", create the test treasury, give the task. The owner decides each approval by hand. The run label then reads "live model: Claude (claude-haiku-5-5) · real testnet payments".
+First run: [LIVE-MODEL-RUN.md](LIVE-MODEL-RUN.md). Open http://127.0.0.1:5192/#treasury, choose "Real payments on testnet", create the test treasury, give the task. The owner decides each approval by hand. The run label then reads "live model: Claude (claude-haiku-5-5) · real testnet payments".
 
 ## Result of the first evaluation, 21 December 2026
 Claude Haiku 5.5, effort low, payments simulated, saved testnet data. One single run, then ten tasks three times (three rounds side by side). [Every run](model-runs.jsonl), none left out.

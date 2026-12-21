@@ -25,8 +25,10 @@ for (const f of ['index.html', 'watch.html']) {
     .replace(/(<[^>]*data-build="short"[^>]*>)[^<]*/g, (_, t) => t + esc(`v${info.version}${info.modified ? ' + changes' : ''}`))
     .replace(/(<[^>]*data-build="release"[^>]*>)[^<]*/g, (_, t) => t + esc(info.lastRelease))
     .replace(/href="[^"]*"(?= data-build-href="source")/g, `href="${info.sourceUrl}"`)
-    .replace(/href="[^"]*"(?= data-build-href="release")/g, `href="${info.releaseUrl}"`);
+    .replace(/href="[^"]*"(?= data-build-href="release")/g, `href="${info.releaseUrl}"`)
+    // link previews need an absolute address. Without a known site they are left out, never pointed at another site.
+    .replace(/<meta [^>]*content="__SITE__[^"]*"[^>]*>\n?/g, (m) => (info.site ? m.replace('__SITE__', info.site) : ''));
   // documentation links open the same revision, not another branch
   writeFileSync(out + f, info.docsRef ? html.replace(/(github\.com\/kivancbeser\/hybrid-pq-signer\/blob\/)(?:main|exp\/v0\.3\.0)\//g, `$1${info.docsRef}/`) : html);
 }
-console.log('built', out, '·', info.label);
+console.log('built', out, '·', info.label, '·', info.site ? `link previews for ${info.site}` : 'no site address, so no link preview image');

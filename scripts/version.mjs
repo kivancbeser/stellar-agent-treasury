@@ -9,20 +9,23 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const REPO = 'https://github.com/kivancbeser/hybrid-pq-signer';
-const OWN_REPO = null; // set to the address of this repository once it is public. Until then no link may point at a commit nobody can open.
+// The addresses of this version, in version.json: null until they are public. Until then no link may point at a commit or a site nobody can open.
+const OWN_REPO = (() => { try { return JSON.parse(readFileSync(new URL('../version.json', import.meta.url), 'utf8')).repository ?? null; } catch { return null; } })();
 const read = (f) => readFileSync(ROOT + f, 'utf8');
 export const versionFile = () => JSON.parse(read('version.json'));
 const git = (...a) => { const r = spawnSync('git', ['-C', ROOT, ...a], { encoding: 'utf8' }); return r.status === 0 ? r.stdout.trim() : null; };
 
 /** What this tree is: version, channel, source commit and whether the tree has changes that the commit does not contain. */
 export function buildInfo(env = process.env) {
-  const { version, lastRelease } = versionFile();
+  const { version, lastRelease, site: fixedSite = null } = versionFile();
+  // where the site is served: version.json, else SITE_URL, else the production address Vercel gives the build
+  const site = [fixedSite, env.SITE_URL, env.VERCEL_PROJECT_PRODUCTION_URL && `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`].find((u) => /^https:\/\/[a-z0-9.-]+$/.test(u ?? '')) ?? null;
   const commit = /^[0-9a-f]{40}$/.test(env.VERCEL_GIT_COMMIT_SHA ?? '') ? env.VERCEL_GIT_COMMIT_SHA : git('rev-parse', 'HEAD');
   const status = env.VERCEL_GIT_COMMIT_SHA ? '' : git('status', '--porcelain');
   const modified = status === null ? null : status !== '';
   const channel = version.endsWith('-dev') ? 'development preview' : 'release build';
   return { version, channel, lastRelease, commit, modified, label: `v${version} · ${channel}${commit ? ` · source ${commit.slice(0, 7)}` : ''}${modified ? ' + local changes' : ''}`,
-    sourceUrl: OWN_REPO && commit ? `${OWN_REPO}/tree/${commit}` : `${REPO}/tree/${lastRelease}`, docsRef: OWN_REPO ? commit : lastRelease, releaseUrl: `${REPO}/releases/tag/${lastRelease}` };
+    sourceUrl: OWN_REPO && commit ? `${OWN_REPO}/tree/${commit}` : `${REPO}/tree/${lastRelease}`, docsRef: OWN_REPO ? commit : lastRelease, releaseUrl: `${REPO}/releases/tag/${lastRelease}`, site };
 }
 
 const DOCS = ['README.md', 'docs/JUDGE_GUIDE.md', 'docs/v030/DEVELOPER_QUICKSTART.md', 'docs/v030/STATUS_v0.3.0.md'];

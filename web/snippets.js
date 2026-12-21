@@ -23,7 +23,7 @@ const agent = await session.addAgent('buyer', { symbols: ['XLM'], maxPerTxUnits:
   maxPerTxUsd: '0.5', dailyLimitUsd: '1', poolLimitUsd: '1.5',
   recipients: [shop], lifetimeSeconds: 86400 });
 
-const url = 'https://hybrid-pq-signer-experimental.vercel.app/api/x402?item=sample';
+const url = '${globalThis.location?.origin ?? 'https://your-site'}/api/x402?item=sample'; // this site's testnet shop
 const r = await payX402(session, url, { by: agent.ruleId });
 console.log(r.outcome, r.hash); // paid | refused (nothing sent) | declined` },
   { id: 'inspect', for: 'wallets', title: 'Inspect a smart account', text: 'Reads every authorization rule and lists what one classical key can still do alone.', run: 'testnet-read', code: `import { createClient, inspectAccount } from 'hybrid-pq-signer-sdk';

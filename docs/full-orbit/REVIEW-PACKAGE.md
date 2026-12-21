@@ -37,7 +37,7 @@ Paid model runs are not part of this review. `agent/evaluate.mjs run` refuses wi
 | [treasury-testnet.json](treasury-testnet.json) | Full live run: set-up, USDC and XLM payments, refusals #5212 and #5213, owner approval, x402 purchases, suspend, resume, revoke |
 | [races-testnet.json](races-testnet.json) | Four more shared-budget races |
 | [faults-testnet.json](faults-testnet.json) | 14 fault checks: late confirmation, reload, two tabs, lost connection, repeated approval, silent shop, signature never delivered |
-| [measure-v8-day.json](measure-v8-day.json), [measure-stagger.json](measure-stagger.json) | The two measurements, in progress ([schedule](MEASUREMENT-SCHEDULE.md)) |
+| [measure-v8-day.json](measure-v8-day.json), [measure-stagger.json](measure-stagger.json) | The 24-hour measurement (finished, `mid` and `observe` missed) and the staggered one (only `start` so far) ([schedule](MEASUREMENT-SCHEDULE.md)) |
 | [PROGRESS.md](PROGRESS.md) | Starter example run with links |
 
 ### Five shared-budget races

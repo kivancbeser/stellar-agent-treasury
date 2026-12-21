@@ -5,7 +5,7 @@ Order is the working order. "Approval" means the project owner has to say yes fi
 ## Must be done before a release
 | # | Work | Needs |
 |---|---|---|
-| 1 | 24-hour v7/v8 measurement: `mid`, `observe`, `finish` on 21 December | Approved, running |
+| 1 | 24-hour v7/v8 measurement: `mid`, `observe`, `finish` on 21 December | `finish` passed on four accounts; `mid` and `observe` missed |
 | 2 | First paid evaluation, then one live run with testnet payments, all recorded | Approval: credential, spending |
 | 3 | Replace the replay with a run from this version, if there is a complete one | 2 |
 | 4 | Public repository, own Vercel project, spend limit, first deployment. Never the Build Your Bridge project or address | Approval: each |

@@ -1,5 +1,7 @@
 # Schedule of the two testnet measurements
 
+**What happened on 21 December:** `mid`, `observe` and the staggered `second` were not run in their windows. The primary `finish` ran at 19:42 UTC and passed.
+
 Both run on throwaway testnet accounts with Friendbot funds. Their keys are in separate files under `~/.hpq-measure/` (mode 600), outside the repository. Nothing runs by itself: each step is started by hand. Times are 21 December 2026 unless noted; Malta is UTC+1.
 
 | Step | Earliest | Latest | Recommended | Sends | Takes |

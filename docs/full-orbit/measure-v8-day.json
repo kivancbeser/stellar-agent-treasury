@@ -7,7 +7,12 @@
   },
   "started": "2026-12-20T18:10:51.455Z",
   "mid": null,
-  "finish": null,
+  "missed": [
+    "mid",
+    "observed"
+  ],
+  "finish": "2026-12-21T19:43:57.955Z",
+  "observed": null,
   "design": {
     "perVersion": 2,
     "pay": "1",
@@ -90,6 +95,34 @@
           "hash": "5a6a633c41d981b9ce7293bd7e7743c8acf5936f47dc057d666b16758ab92a4b",
           "fee": 798593,
           "at": 1797790301
+        },
+        {
+          "phase": "finish",
+          "name": "first payment, next day",
+          "hash": "da396b38149e7a894d0b7abb04d36e305cef48e95c0d26656f8cca0a1db6023a",
+          "fee": 427275,
+          "at": 1797882202
+        },
+        {
+          "phase": "finish",
+          "name": "remove agent B",
+          "hash": "caf64164dc91c4daad0c4c6aaef29b1bf54ec2d5d4e603259cad08c368ac5fe4",
+          "fee": 150695,
+          "at": 1797882207
+        },
+        {
+          "phase": "finish",
+          "name": "add agent C",
+          "hash": "bfdfc78fb34bb0f67bde795123e02dfcc061b2dad891554063985b0da7249886",
+          "fee": 1992572,
+          "at": 1797882212
+        },
+        {
+          "phase": "finish",
+          "name": "new agent, first payment",
+          "hash": "6b895eda8d6c533b244a58fab9d00d0be08971d7ed836f2831a2c58493b7ada5",
+          "fee": 6867255,
+          "at": 1797882217
         }
       ],
       "checks": [
@@ -99,9 +132,36 @@
           "ok": true,
           "detail": "PoolLimitExceeded",
           "at": "2026-12-20T18:11:42.942Z"
+        },
+        {
+          "phase": "finish",
+          "name": "spending older than 24 hours no longer counts",
+          "ok": true,
+          "detail": "{\"pool\":0,\"own\":0,\"historyAvailable\":true}",
+          "at": "2026-12-21T19:43:15.528Z"
+        },
+        {
+          "phase": "finish",
+          "name": "the new payment counts",
+          "ok": true,
+          "detail": "{\"pool\":0.1112871,\"own\":0.1112871,\"historyAvailable\":true}",
+          "at": "2026-12-21T19:43:23.722Z"
+        },
+        {
+          "phase": "finish",
+          "name": "replacing an agent does not reset the shared budget",
+          "ok": true,
+          "detail": "{\"pool\":0.1112871,\"own\":0,\"historyAvailable\":true}",
+          "at": "2026-12-21T19:43:34.092Z"
         }
       ],
-      "error": null
+      "error": null,
+      "retried": [
+        {
+          "error": "finish: Account not found: GAGFWDOT3OYLXVLZC22ZVSFMGGNWWH4BUVCYPIDLUB7GCQOVZJVOBFYZ",
+          "at": "2026-12-21T19:43:14.113Z"
+        }
+      ]
     },
     {
       "version": "v8",
@@ -169,6 +229,34 @@
           "hash": "171fbf52e35cc8af4814181deccf64c94a561a19ac59230866de06f225fef546",
           "fee": 22413,
           "at": 1797790351
+        },
+        {
+          "phase": "finish",
+          "name": "first payment, next day",
+          "hash": "46daf655dd601851ef60a4562967fee0740714d819ca8fa0c191fcc4dbafd4b8",
+          "fee": 174357,
+          "at": 1797882222
+        },
+        {
+          "phase": "finish",
+          "name": "remove agent B",
+          "hash": "1fbaf36685ed7126cabcdcd024b9ef9f388a36da277638960871dfd64a27505e",
+          "fee": 147895,
+          "at": 1797882227
+        },
+        {
+          "phase": "finish",
+          "name": "add agent C",
+          "hash": "8f632e6c6b192a5ded79810e6a6a5256ad35a05b347a090c93eea02676100766",
+          "fee": 4128029,
+          "at": 1797882232
+        },
+        {
+          "phase": "finish",
+          "name": "new agent, first payment",
+          "hash": "f7076f9ac0773e2f783fae3c23137347b48d8239aa62939a3a6eda8846d21fa9",
+          "fee": 1796455,
+          "at": 1797882237
         }
       ],
       "checks": [
@@ -178,9 +266,36 @@
           "ok": true,
           "detail": "PoolLimitExceeded",
           "at": "2026-12-20T18:12:33.007Z"
+        },
+        {
+          "phase": "finish",
+          "name": "spending older than 24 hours no longer counts",
+          "ok": true,
+          "detail": "{\"pool\":0,\"own\":0,\"historyAvailable\":true}",
+          "at": "2026-12-21T19:43:39.977Z"
+        },
+        {
+          "phase": "finish",
+          "name": "the new payment counts",
+          "ok": true,
+          "detail": "{\"pool\":0.1112871,\"own\":0.1112871,\"historyAvailable\":true}",
+          "at": "2026-12-21T19:43:44.520Z"
+        },
+        {
+          "phase": "finish",
+          "name": "replacing an agent does not reset the shared budget",
+          "ok": true,
+          "detail": "{\"pool\":0.1112871,\"own\":0,\"historyAvailable\":true}",
+          "at": "2026-12-21T19:43:54.553Z"
         }
       ],
-      "error": null
+      "error": null,
+      "retried": [
+        {
+          "error": "finish: Account not found: GCMXBTONQ3JVC7VGM5BCCPI5P5VCF6E5GQA7RYHD6N7WSIJSZ5UFKMZS",
+          "at": "2026-12-21T19:43:14.114Z"
+        }
+      ]
     },
     {
       "version": "v7",
@@ -248,6 +363,34 @@
           "hash": "90cf891c42225977aad1828bfdb0a21ad1977bc7b24f03e4781e23352824f6bb",
           "fee": 798992,
           "at": 1797790401
+        },
+        {
+          "phase": "finish",
+          "name": "first payment, next day",
+          "hash": "c900c98ca882458101b3aae5ecf558abe4803726ad431da4b7ffece32d4c347d",
+          "fee": 426498,
+          "at": 1797882122
+        },
+        {
+          "phase": "finish",
+          "name": "remove agent B",
+          "hash": "eebf523d659468a88b80cdd903ec70d9e2986c7522466123686f9c9ef9e85cff",
+          "fee": 150471,
+          "at": 1797882127
+        },
+        {
+          "phase": "finish",
+          "name": "add agent C",
+          "hash": "fa13d2aa76e24ee5d9b2c6e699939462b7fa6200631a6b59b9a359ea2608b993",
+          "fee": 1992534,
+          "at": 1797882132
+        },
+        {
+          "phase": "finish",
+          "name": "new agent, first payment",
+          "hash": "ea1d2c081d17bb8ae0cef267be75291459de9323fc8c137d4e7051319a5b25ad",
+          "fee": 6867269,
+          "at": 1797882142
         }
       ],
       "checks": [
@@ -257,9 +400,31 @@
           "ok": true,
           "detail": "PoolLimitExceeded",
           "at": "2026-12-20T18:13:23.177Z"
+        },
+        {
+          "phase": "finish",
+          "name": "spending older than 24 hours no longer counts",
+          "ok": true,
+          "detail": "{\"pool\":0,\"own\":0,\"historyAvailable\":true}",
+          "at": "2026-12-21T19:41:59.854Z"
+        },
+        {
+          "phase": "finish",
+          "name": "the new payment counts",
+          "ok": true,
+          "detail": "{\"pool\":0.1112871,\"own\":0.1112871,\"historyAvailable\":true}",
+          "at": "2026-12-21T19:42:04.649Z"
+        },
+        {
+          "phase": "finish",
+          "name": "replacing an agent does not reset the shared budget",
+          "ok": true,
+          "detail": "{\"pool\":0.1112871,\"own\":0,\"historyAvailable\":true}",
+          "at": "2026-12-21T19:42:15.204Z"
         }
       ],
-      "error": null
+      "error": null,
+      "retried": []
     },
     {
       "version": "v8",
@@ -327,6 +492,34 @@
           "hash": "d9d0c18da6c362ffe7612edf7b6b4347550d5935071cfab150b95bb1c4b72c85",
           "fee": 22416,
           "at": 1797790451
+        },
+        {
+          "phase": "finish",
+          "name": "first payment, next day",
+          "hash": "9948fda74e145de7e78d25eccaec3feb55fada405035c3183c55c110c6952914",
+          "fee": 173893,
+          "at": 1797882147
+        },
+        {
+          "phase": "finish",
+          "name": "remove agent B",
+          "hash": "4a26c02921e16435b761f71718245a72530a6ff40abed04d107e9cca7a9f4c41",
+          "fee": 147545,
+          "at": 1797882152
+        },
+        {
+          "phase": "finish",
+          "name": "add agent C",
+          "hash": "39ad072cf5476aa926f53f85b342db3e327ad0f9076fbac4f4b21228d59b02fd",
+          "fee": 4123071,
+          "at": 1797882157
+        },
+        {
+          "phase": "finish",
+          "name": "new agent, first payment",
+          "hash": "214147fe8d09184b93c2de838c773c56a60ab68f297ce5727581cf68fad18a6e",
+          "fee": 1794340,
+          "at": 1797882162
         }
       ],
       "checks": [
@@ -336,9 +529,31 @@
           "ok": true,
           "detail": "PoolLimitExceeded",
           "at": "2026-12-20T18:14:12.923Z"
+        },
+        {
+          "phase": "finish",
+          "name": "spending older than 24 hours no longer counts",
+          "ok": true,
+          "detail": "{\"pool\":0,\"own\":0,\"historyAvailable\":true}",
+          "at": "2026-12-21T19:42:24.894Z"
+        },
+        {
+          "phase": "finish",
+          "name": "the new payment counts",
+          "ok": true,
+          "detail": "{\"pool\":0.1112871,\"own\":0.1112871,\"historyAvailable\":true}",
+          "at": "2026-12-21T19:42:29.637Z"
+        },
+        {
+          "phase": "finish",
+          "name": "replacing an agent does not reset the shared budget",
+          "ok": true,
+          "detail": "{\"pool\":0.1112871,\"own\":0,\"historyAvailable\":true}",
+          "at": "2026-12-21T19:42:40.285Z"
         }
       ],
-      "error": null
+      "error": null,
+      "retried": []
     }
   ]
 }

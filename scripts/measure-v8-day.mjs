@@ -52,8 +52,8 @@ export function due(state, now) {
 const load = () => (existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : null);
 const save = (s) => { mkdirSync(DIR, { recursive: true, mode: 0o700 }); writeFileSync(STATE, JSON.stringify(s, null, 2), { mode: 0o600 }); chmodSync(STATE, 0o600); };
 /** The public record: the session state holds keys, so only named fields are copied. */
-export const publicRecord = (s) => ({ network: 'Stellar testnet', source: s.source, started: s.started, mid: s.mid ?? null, finish: s.finish ?? null, observed: s.observed ?? null, design: DESIGN, contracts: VERSIONS, unit: 'stroops charged, read back from the ledger',
-  accounts: s.accounts.map((a) => ({ version: a.version, account: a.session.account, steps: a.steps, checks: a.checks, error: a.error ?? null })) });
+export const publicRecord = (s) => ({ network: 'Stellar testnet', source: s.source, started: s.started, mid: s.mid ?? null, missed: s.finish ? ['mid', 'observed'].filter((k) => !s[k]) : [], finish: s.finish ?? null, observed: s.observed ?? null, design: DESIGN, contracts: VERSIONS, unit: 'stroops charged, read back from the ledger',
+  accounts: s.accounts.map((a) => ({ version: a.version, account: a.session.account, steps: a.steps, checks: a.checks, error: a.error ?? null, retried: a.retried ?? [] })) });
 const write = (s) => { save(s); mkdirSync(new URL('.', OUT), { recursive: true }); writeFileSync(OUT, JSON.stringify(publicRecord(s), null, 2) + '\n'); };
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -99,10 +99,14 @@ async function observe() {
   st.observed = list.map((a) => ({ version: a.version, account: a.session.account, paidAt: paid(a).map((t) => new Date(t * 1000).toISOString()), samples: seen.get(a).length, steps: steps(seen.get(a)) })); write(st);
   for (const o of st.observed) console.log(o.version, o.samples, 'reads', o.steps.map((x) => `$${x.pool}/$${x.own}`).join(' -> '));
 }
+/** Accounts whose finish failed on its first read: nothing was sent or checked, so the same step may run again. */
+export const unfinished = (st) => st.accounts.filter((a) => a.error?.startsWith('finish: ') && !a.steps.some((x) => x.phase === 'finish') && !a.checks.some((x) => x.phase === 'finish'));
 async function phase(name) {
   const st = load(); if (!st) throw new Error('Nothing started.');
+  const again = name === 'finish' && st.finish ? unfinished(st) : [];
+  if (again.length) { for (const a of again) { (a.retried ??= []).push({ error: a.error, at: new Date().toISOString() }); delete a.error; } delete st.finish; write(st); }
   const d = due(st, now()); if (d.next !== name || !d.ready) throw new Error(`Not now. Next: ${d.next ?? 'nothing'}${d.inSeconds ? ` in ${(d.inSeconds / HOUR).toFixed(1)} h` : ''}`);
-  for (const a of st.accounts.filter((x) => !x.error)) {
+  for (const a of again.length ? again : st.accounts.filter((x) => !x.error)) {
     const s = new AgentSession({ state: a.session }), t = tools(a, s);
     try {
       if (name === 'mid') {

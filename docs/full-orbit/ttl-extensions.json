@@ -1,0 +1,232 @@
+{
+ "what": "Lifetime extensions of the shared contracts on Stellar testnet. ExtendFootprintTtl only; no contract was deployed, called or changed.",
+ "limits": {
+  "xlm": 300,
+  "transactions": 15,
+  "days": 30
+ },
+ "before": {
+  "ML-DSA-44 verifier, instance": {
+   "contract": "CBHSPKS2ILUUEDKWUQS3ZB2IGNIL774TY374SX7IMI7C2SUMZFJH6ZZF",
+   "liveUntilLedgerSeq": 6417055,
+   "readAtLedger": 6388674,
+   "valueSha256": "caf8749c57a7037385e7e1307b434ac9d84fb63718e970f21d110ef1b9a9a3aa"
+  },
+  "ML-DSA-44 verifier, code": {
+   "contract": "CBHSPKS2ILUUEDKWUQS3ZB2IGNIL774TY374SX7IMI7C2SUMZFJH6ZZF",
+   "wasmHash": "2617761fc781117fe211079d4d8184bb6372d021b91bbb27fca6bf65a7ab80b6",
+   "liveUntilLedgerSeq": 6417054,
+   "readAtLedger": 6388674,
+   "valueSha256": "f2f719aa050de98c64c638b8a5b99271b18e32fcdb60ad830d42d474aeeeb14e"
+  },
+  "agent-policy v7, instance": {
+   "contract": "CD775F3BRGMWAILJBRPFEDF4ZFXKJZOAHQ5EFZS7VFFO3KEQXYZTOPML",
+   "liveUntilLedgerSeq": 6452273,
+   "readAtLedger": 6388674,
+   "valueSha256": "6837ff31d897a0a644c057aa49c2fe10d57701166c783db2c5d0b54064d2c808"
+  },
+  "agent-policy v7, code": {
+   "contract": "CD775F3BRGMWAILJBRPFEDF4ZFXKJZOAHQ5EFZS7VFFO3KEQXYZTOPML",
+   "wasmHash": "18965535de154c3c7e854c08bc80df892bef0412a88ae4f986d7a29d4048132a",
+   "liveUntilLedgerSeq": 6452272,
+   "readAtLedger": 6388674,
+   "valueSha256": "994936d267d7b4eb4b7deec53bec94838de24f181deffb12f905893ef46bb47e"
+  },
+  "agent-policy v8, instance": {
+   "contract": "CDZ4AGRYPHIW2TQ766I5JRYM75CP7HXCSY57ZX2OEXMHCIYMQD6DFBBN",
+   "liveUntilLedgerSeq": 6457330,
+   "readAtLedger": 6388675,
+   "valueSha256": "342df567839da2226323e15a30e2d4fcf6523d054139ed7539dc07af311a7955"
+  },
+  "agent-policy v8, code": {
+   "contract": "CDZ4AGRYPHIW2TQ766I5JRYM75CP7HXCSY57ZX2OEXMHCIYMQD6DFBBN",
+   "wasmHash": "7b50c4d2799fd75b73af8dd814639abc3b0840eca5cb00ee0f49012f26ed604e",
+   "liveUntilLedgerSeq": 6457329,
+   "readAtLedger": 6388674,
+   "valueSha256": "986c7c68ad1c70ee51c997844206384fb6f4358265a0ac1f54b55e5ee62aca8a"
+  },
+  "agent-brake, instance": {
+   "contract": "CC772AEVOPQUJYL7KWT5RFF24BRTMCLIR47DKRXMUERP6MUMDBHOCM4Y",
+   "liveUntilLedgerSeq": 6463247,
+   "readAtLedger": 6388675,
+   "valueSha256": "c608a60cef38607fa07786fb3ea76b9b616cd2f88cc3fcce5edba3f7c335dce7"
+  },
+  "agent-brake, code": {
+   "contract": "CC772AEVOPQUJYL7KWT5RFF24BRTMCLIR47DKRXMUERP6MUMDBHOCM4Y",
+   "wasmHash": "1c720bbd89b94ca31bb7da469aeb4b8b9d46609203d355ac3670dde036df82fb",
+   "liveUntilLedgerSeq": 6463247,
+   "readAtLedger": 6388675,
+   "valueSha256": "3af04cf21ffe19f0e9294c8be6dfb15bb040908d731af9ae6325966abd6cb6ea"
+  },
+  "smart account code": {
+   "wasmHash": "223a4d56afb6c75f251e559d973e6f0b7893b300d3a67337714c4ee06cf71c2c",
+   "liveUntilLedgerSeq": 6417173,
+   "readAtLedger": 6388675,
+   "valueSha256": "95bdbb07ad5de0d9831d0cd0c16e33094a30ed220773095fa4f7ab97d3f730cc"
+  }
+ },
+ "transactions": [
+  {
+   "entry": "agent-brake, instance",
+   "hash": "bfc97939fb601973fd1707d955cda8ef5c8309ba94435149ba4208ad61a1b9ff",
+   "maxFeeStroops": 210820,
+   "status": "confirmed",
+   "at": "2026-12-22T19:17:21.932Z",
+   "feeStroops": 178527,
+   "ledger": 6388678,
+   "liveUntilLedgerSeq": 6907078,
+   "valueUnchanged": true
+  },
+  {
+   "entry": "ML-DSA-44 verifier, code",
+   "hash": "22d8e05a56678bc756a9957edf1e8bcd0bbad80d47057b491153d6eabf30ce41",
+   "maxFeeStroops": 42839643,
+   "status": "confirmed",
+   "at": "2026-12-22T19:17:53.309Z",
+   "feeStroops": 37247139,
+   "ledger": 6388684,
+   "liveUntilLedgerSeq": 6907084,
+   "valueUnchanged": true
+  },
+  {
+   "entry": "ML-DSA-44 verifier, instance",
+   "hash": "db8f61b5497ed3f55e5325bbd0e06cd2f3c4cd1a07ac8d7ded480d8dd320bf64",
+   "maxFeeStroops": 231890,
+   "status": "confirmed",
+   "at": "2026-12-22T19:17:58.862Z",
+   "feeStroops": 196848,
+   "ledger": 6388685,
+   "liveUntilLedgerSeq": 6907085,
+   "valueUnchanged": true
+  },
+  {
+   "entry": "smart account code",
+   "hash": "ca9d69e2dc3a854d3c8b7ae91ea2f5aaa8086bf90e6d7defcb561e900a63574f",
+   "maxFeeStroops": 541688345,
+   "status": "confirmed",
+   "at": "2026-12-22T19:18:04.421Z",
+   "feeStroops": 471029505,
+   "ledger": 6388686,
+   "liveUntilLedgerSeq": 6907086,
+   "valueUnchanged": true
+  },
+  {
+   "entry": "agent-policy v7, code",
+   "hash": "e83979aa769b94da8808aaecd5407824534b5cb4bae04282cac1f422339b5a77",
+   "maxFeeStroops": 432014588,
+   "status": "confirmed",
+   "at": "2026-12-22T19:18:10.175Z",
+   "feeStroops": 375660885,
+   "ledger": 6388687,
+   "liveUntilLedgerSeq": 6907087,
+   "valueUnchanged": true
+  },
+  {
+   "entry": "agent-policy v7, instance",
+   "hash": "fce3c09ec9d6c559c25a160b96a43c98343e17847c879c826beac2e905888e3b",
+   "maxFeeStroops": 359423,
+   "status": "confirmed",
+   "at": "2026-12-22T19:18:14.640Z",
+   "feeStroops": 307747,
+   "ledger": 6388688,
+   "liveUntilLedgerSeq": 6907088,
+   "valueUnchanged": true
+  },
+  {
+   "entry": "agent-policy v8, code",
+   "hash": "864a431d41b409ef1200e0a36ce33921b55fcbe279f267e77b473f03bc20f7e5",
+   "maxFeeStroops": 508424095,
+   "status": "confirmed",
+   "at": "2026-12-22T19:18:19.036Z",
+   "feeStroops": 442104091,
+   "ledger": 6388689,
+   "liveUntilLedgerSeq": 6907089,
+   "valueUnchanged": true
+  },
+  {
+   "entry": "agent-policy v8, instance",
+   "hash": "32e4ea2dfcd1a1db35814e6eb971a5a9cbc1f76cf166138af62895b2f2532db2",
+   "maxFeeStroops": 355523,
+   "status": "confirmed",
+   "at": "2026-12-22T19:18:24.618Z",
+   "feeStroops": 304354,
+   "ledger": 6388690,
+   "liveUntilLedgerSeq": 6907090,
+   "valueUnchanged": true
+  },
+  {
+   "entry": "agent-brake, code",
+   "hash": "4bff42c0ee84ae91258f080a58bd8279faced0c0a65c0712af57c1df12d4c27b",
+   "maxFeeStroops": 50353645,
+   "status": "confirmed",
+   "at": "2026-12-22T19:18:28.832Z",
+   "feeStroops": 43781077,
+   "ledger": 6388691,
+   "liveUntilLedgerSeq": 6907091,
+   "valueUnchanged": true
+  }
+ ],
+ "after": {
+  "at": "2026-12-22T19:18:35.310Z",
+  "secondsPerLedger": 5,
+  "measuredOverLedgers": 4999,
+  "entries": {
+   "ML-DSA-44 verifier, instance": {
+    "liveUntilLedgerSeq": 6907085,
+    "readAtLedger": 6388691,
+    "endsAbout": "2027-01-21T19:18Z",
+    "unchanged": true
+   },
+   "ML-DSA-44 verifier, code": {
+    "liveUntilLedgerSeq": 6907084,
+    "readAtLedger": 6388691,
+    "endsAbout": "2027-01-21T19:17Z",
+    "unchanged": true
+   },
+   "agent-policy v7, instance": {
+    "liveUntilLedgerSeq": 6907088,
+    "readAtLedger": 6388691,
+    "endsAbout": "2027-01-21T19:18Z",
+    "unchanged": true
+   },
+   "agent-policy v7, code": {
+    "liveUntilLedgerSeq": 6907087,
+    "readAtLedger": 6388691,
+    "endsAbout": "2027-01-21T19:18Z",
+    "unchanged": true
+   },
+   "agent-policy v8, instance": {
+    "liveUntilLedgerSeq": 6907090,
+    "readAtLedger": 6388691,
+    "endsAbout": "2027-01-21T19:18Z",
+    "unchanged": true
+   },
+   "agent-policy v8, code": {
+    "liveUntilLedgerSeq": 6907089,
+    "readAtLedger": 6388691,
+    "endsAbout": "2027-01-21T19:18Z",
+    "unchanged": true
+   },
+   "agent-brake, instance": {
+    "liveUntilLedgerSeq": 6907078,
+    "readAtLedger": 6388691,
+    "endsAbout": "2027-01-21T19:17Z",
+    "unchanged": true
+   },
+   "agent-brake, code": {
+    "liveUntilLedgerSeq": 6907091,
+    "readAtLedger": 6388691,
+    "endsAbout": "2027-01-21T19:18Z",
+    "unchanged": true
+   },
+   "smart account code": {
+    "liveUntilLedgerSeq": 6907086,
+    "readAtLedger": 6388691,
+    "endsAbout": "2027-01-21T19:18Z",
+    "unchanged": true
+   }
+  }
+ },
+ "payer": "GALDLUUEVYZVMYNYP7FHMHKVAWDF2ISLEPC55CFOLT55HKN3L7SPL2FO",
+ "feesStroops": 1370810173
+}

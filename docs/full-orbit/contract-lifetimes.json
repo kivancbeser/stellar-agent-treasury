@@ -1,96 +1,160 @@
 {
  "what": "SIMULATION, nothing sent",
- "at": "2026-12-22T18:28:29.673Z",
- "ledger": 6388090,
- "rentPerKbStroops": 4352029,
+ "at": "2026-12-22T19:20:42.037Z",
+ "ledger": 6388716,
+ "rentPerKbStroops": 4744,
  "rows": [
   {
    "entry": "agent-policy v7, instance",
    "bytes": 168,
-   "daysLeft": 3.71,
-   "endsAbout": "2026-12-26T11:37Z",
-   "extendToDays": 14,
-   "feeStroops": 125818001
+   "daysLeft": 30,
+   "endsAbout": "2027-01-21T19:18Z",
+   "extendToDays": 30,
+   "feeStroops": 7440
   },
   {
    "entry": "agent-policy v7, code",
    "bytes": 33536,
-   "daysLeft": 3.71,
-   "endsAbout": "2026-12-26T11:36Z",
-   "extendToDays": 14,
-   "feeStroops": 154844873820
+   "daysLeft": 30,
+   "endsAbout": "2027-01-21T19:18Z",
+   "extendToDays": 30,
+   "feeStroops": 34939
   },
   {
    "entry": "agent-policy v8, instance",
    "bytes": 168,
-   "daysLeft": 4.01,
-   "endsAbout": "2026-12-26T18:38Z",
-   "extendToDays": 14,
-   "feeStroops": 122238419
+   "daysLeft": 30,
+   "endsAbout": "2027-01-21T19:18Z",
+   "extendToDays": 30,
+   "feeStroops": 7439
   },
   {
    "entry": "agent-policy v8, code",
    "bytes": 38920,
-   "daysLeft": 4.01,
-   "endsAbout": "2026-12-26T18:38Z",
-   "extendToDays": 14,
-   "feeStroops": 179037513338
+   "daysLeft": 30,
+   "endsAbout": "2027-01-21T19:18Z",
+   "extendToDays": 30,
+   "feeStroops": 37915
   },
   {
    "entry": "agent-brake, instance",
    "bytes": 96,
-   "daysLeft": 4.35,
-   "endsAbout": "2026-12-27T02:51Z",
-   "extendToDays": 14,
-   "feeStroops": 69759906
+   "daysLeft": 30,
+   "endsAbout": "2027-01-21T19:17Z",
+   "extendToDays": 30,
+   "feeStroops": 7437
   },
   {
    "entry": "agent-brake, code",
    "bytes": 2832,
-   "daysLeft": 4.35,
-   "endsAbout": "2026-12-27T02:51Z",
-   "extendToDays": 14,
-   "feeStroops": 17349597178
+   "daysLeft": 30,
+   "endsAbout": "2027-01-21T19:18Z",
+   "extendToDays": 30,
+   "feeStroops": 10229
   },
   {
    "entry": "ML-DSA-44 verifier, instance",
    "bytes": 96,
-   "daysLeft": 1.68,
-   "endsAbout": "2026-12-24T10:42Z",
-   "extendToDays": 14,
-   "feeStroops": 89080780
+   "daysLeft": 30,
+   "endsAbout": "2027-01-21T19:18Z",
+   "extendToDays": 30,
+   "feeStroops": 7433
   },
   {
    "entry": "ML-DSA-44 verifier, code",
    "bytes": 2912,
-   "daysLeft": 1.68,
-   "endsAbout": "2026-12-24T10:42Z",
-   "extendToDays": 14,
-   "feeStroops": 17072196262
+   "daysLeft": 30,
+   "endsAbout": "2027-01-21T19:18Z",
+   "extendToDays": 30,
+   "feeStroops": 10191
   },
   {
    "entry": "WebAuthn verifier, instance",
    "bytes": 96,
-   "daysLeft": 164.66,
+   "daysLeft": 164.63,
    "endsAbout": "2027-06-05T10:25Z",
-   "extendToDays": 14,
+   "extendToDays": 30,
    "feeStroops": 0
   },
   {
    "entry": "WebAuthn verifier, code",
    "bytes": 12200,
-   "daysLeft": 179.16,
-   "endsAbout": "2027-06-19T22:20Z",
-   "extendToDays": 14,
+   "daysLeft": 179.98,
+   "endsAbout": "2027-06-20T18:46Z",
+   "extendToDays": 30,
    "feeStroops": 0
+  },
+  {
+   "entry": "earlier: USD policy v1, instance",
+   "bytes": 96,
+   "daysLeft": 1.65,
+   "endsAbout": "2026-12-24T11:01Z",
+   "extendToDays": 30,
+   "feeStroops": 230801
+  },
+  {
+   "entry": "earlier: USD policy v1, code",
+   "bytes": 21180,
+   "daysLeft": 1.65,
+   "endsAbout": "2026-12-24T11:01Z",
+   "extendToDays": 30,
+   "feeStroops": 298196634
+  },
+  {
+   "entry": "earlier: dual-limit policy v2, instance",
+   "bytes": 96,
+   "daysLeft": 2.74,
+   "endsAbout": "2026-12-25T13:07Z",
+   "extendToDays": 30,
+   "feeStroops": 222229
+  },
+  {
+   "entry": "earlier: dual-limit policy v2, code",
+   "bytes": 23824,
+   "daysLeft": 2.74,
+   "endsAbout": "2026-12-25T13:07Z",
+   "extendToDays": 30,
+   "feeStroops": 319558016
+  },
+  {
+   "entry": "earlier: test oracle, instance",
+   "bytes": 120,
+   "daysLeft": 2.74,
+   "endsAbout": "2026-12-25T13:07Z",
+   "extendToDays": 30,
+   "feeStroops": 271800
+  },
+  {
+   "entry": "earlier: test oracle, code",
+   "bytes": 4008,
+   "daysLeft": 2.74,
+   "endsAbout": "2026-12-25T13:07Z",
+   "extendToDays": 30,
+   "feeStroops": 82550230
+  },
+  {
+   "entry": "earlier: function guard, instance",
+   "bytes": 96,
+   "daysLeft": 2.89,
+   "endsAbout": "2026-12-25T16:46Z",
+   "extendToDays": 30,
+   "feeStroops": 221031
+  },
+  {
+   "entry": "earlier: function guard, code",
+   "bytes": 11620,
+   "daysLeft": 2.89,
+   "endsAbout": "2026-12-25T16:46Z",
+   "extendToDays": 30,
+   "feeStroops": 129788918
   },
   {
    "entry": "smart account code (every new treasury)",
    "bytes": 47636,
-   "daysLeft": 1.68,
-   "endsAbout": "2026-12-24T10:52Z",
-   "extendToDays": 14,
-   "feeStroops": 215840133624
+   "daysLeft": 30,
+   "endsAbout": "2027-01-21T19:18Z",
+   "extendToDays": 30,
+   "feeStroops": 40564
   }
  ]
 }

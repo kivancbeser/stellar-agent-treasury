@@ -1,0 +1,676 @@
+{
+ "what": "Treasury correctness: the project's own tests and records. Not an audit, not attacks by third parties.",
+ "at": "2026-12-22T18:32:50.953Z",
+ "ok": true,
+ "records": {
+  "treasury-testnet.json": "73f8f3d2eda7384692b59f95d8db3f406985342792839925bcb2b8a16434e09e",
+  "races-testnet.json": "e2875919d5c2150d00f66912fe898cf2126ca23d115b5ed4019a2dae9fd051f0",
+  "races-check.json": "7f7f7d594eb329f4836b905f7598ec096324d34fa891406f5b13bfbe24ad3f58"
+ },
+ "kinds": {
+  "accounting": "Offline accounting test",
+  "contract": "Contract test",
+  "browser": "Browser test",
+  "simulation": "Read-only simulation on testnet",
+  "recorded": "Recorded testnet transactions"
+ },
+ "suites": [
+  {
+   "name": "treasury",
+   "kind": "accounting",
+   "command": "node --test scripts/test-treasury.mjs",
+   "status": "passed",
+   "passed": 29,
+   "failed": 0,
+   "seconds": 0.6
+  },
+  {
+   "name": "sharing",
+   "kind": "accounting",
+   "command": "node --test scripts/test-sharing.mjs",
+   "status": "passed",
+   "passed": 22,
+   "failed": 0,
+   "seconds": 0.9
+  },
+  {
+   "name": "completion",
+   "kind": "accounting",
+   "command": "node --test scripts/test-completion.mjs",
+   "status": "passed",
+   "passed": 7,
+   "failed": 0,
+   "seconds": 0.3
+  },
+  {
+   "name": "coordination",
+   "kind": "accounting",
+   "command": "node --test scripts/test-coordination.mjs",
+   "status": "passed",
+   "passed": 14,
+   "failed": 0,
+   "seconds": 0.6
+  },
+  {
+   "name": "activity",
+   "kind": "accounting",
+   "command": "node --test scripts/test-activity.mjs",
+   "status": "passed",
+   "passed": 4,
+   "failed": 0,
+   "seconds": 0.3
+  },
+  {
+   "name": "passkey",
+   "kind": "accounting",
+   "command": "node --test sdk/test/passkey-binding.mjs",
+   "status": "passed",
+   "passed": 13,
+   "failed": 0,
+   "seconds": 0.5
+  },
+  {
+   "name": "v7",
+   "kind": "contract",
+   "command": "(cd contracts/agent-policy && cargo test --offline)",
+   "status": "passed",
+   "passed": 65,
+   "failed": 0,
+   "seconds": 11.7
+  },
+  {
+   "name": "v8",
+   "kind": "contract",
+   "command": "(cd contracts/agent-policy-v8 && cargo test --offline)",
+   "status": "passed",
+   "passed": 65,
+   "failed": 0,
+   "seconds": 10.2
+  },
+  {
+   "name": "both",
+   "kind": "contract",
+   "command": "(cd contracts/agent-policy-compare && cargo test --offline --release)",
+   "status": "passed",
+   "passed": 7,
+   "failed": 0,
+   "seconds": 20.6
+  },
+  {
+   "name": "page",
+   "kind": "browser",
+   "command": "node sdk/test/passkey-owner.mjs",
+   "status": "passed",
+   "passed": 15,
+   "failed": 0,
+   "seconds": 6.1
+  },
+  {
+   "name": "readback",
+   "kind": "simulation",
+   "command": "node scripts/setup-readback.mjs",
+   "status": "passed",
+   "passed": 4,
+   "failed": 0,
+   "seconds": 12.7
+  },
+  {
+   "name": "verifier",
+   "kind": "simulation",
+   "command": "node sdk/test/passkey-verifier-sim.mjs",
+   "status": "passed",
+   "passed": 4,
+   "failed": 0,
+   "seconds": 2.4
+  }
+ ],
+ "notRun": [],
+ "invariants": [
+  {
+   "id": "agent-limits",
+   "title": "An agent cannot spend more than its own limits",
+   "enforcedBy": "contract",
+   "open": "A token allowance that the owner gives by hand is outside every agent limit (contract test approval_granted_by_the_owner_bypasses_every_policy_documented).",
+   "shown": true,
+   "tests": [
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "per_tx_unit_cap_and_usd_cap",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "splitting_does_not_bypass_daily_limits",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "agent_usd_limit_across_tokens",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "rolling_window_releases_after_24h_exactly",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "agent_over_limits_is_refused_and_nothing_moves",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "agent_cannot_escalate_or_change_its_own_restrictions",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "per_tx_unit_cap_and_usd_cap",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "splitting_does_not_bypass_daily_limits",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "agent_usd_limit_across_tokens",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "rolling_window_releases_after_24h_exactly",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "agent_over_limits_is_refused_and_nothing_moves",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "agent_cannot_escalate_or_change_its_own_restrictions",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "both",
+     "test": "random_sequences_give_the_same_decisions_and_budgets",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "treasury",
+     "test": "individual limit, recipient, suspension, revocation and the rolling day",
+     "result": "passed"
+    }
+   ],
+   "recorded": {
+    "ok": true,
+    "sentence": "Refused on testnet, with balance and shared budget unchanged: PerTxLimitExceeded (2), RecipientNotAllowed (2). These were refused in the contract's simulation, so no transaction exists.",
+    "hashes": []
+   }
+  },
+  {
+   "id": "shared-budget",
+   "title": "All agents together cannot spend more than the shared budget",
+   "enforcedBy": "contract",
+   "open": "The budget belongs to one policy contract. Two policy versions on one account would mean two budgets; only the SDK refuses that. The recorded contests ran on v7, not on v8.",
+   "shown": true,
+   "tests": [
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "shared_pool_caps_multiple_agents",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "two_agents_share_the_pool",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "removing_and_re_adding_agents_does_not_reset_the_pool",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "pool_limit_change_keeps_history",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "shared_pool_caps_multiple_agents",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "two_agents_share_the_pool",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "removing_and_re_adding_agents_does_not_reset_the_pool",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "pool_limit_change_keeps_history",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "treasury",
+     "test": "two agents want the last dollar of the shared budget: one gets it, whoever comes first",
+     "result": "passed"
+    }
+   ],
+   "recorded": {
+    "ok": true,
+    "sentence": "5 contests for the last dollar: each time one payment and one PoolLimitExceeded #5216 in the same ledger. Looked up again on 2026-12-22.",
+    "hashes": [
+     "6eba9fd65303cc51fec129ca84132fb4b966a44ea745a4efbc5e842d2a313bf8",
+     "4715e839452685d720dacf0daeff26118d5500a90bcc163d145e4fb6677e16a6",
+     "9afd0c9ea9e430d3c4c0ee5d1949bf35d19cea643ef8844a2a324a05e7f2bda6",
+     "bcd884de00bd696a8f01edca7b67b454936714f08e513d31ac4cdaa6e0c2d32c",
+     "86c1805e0e66bb30b03be38c250d19d733ed5324f1a3556a14603aa53009cfef",
+     "c5d78ca56e474623afa7c655754a4d01cf0c39051c2a3d889e6783847755642b",
+     "62be657bfab7d55be2bb8375d3350f7c880b6a663ee6318b1113412352c7f458",
+     "05f8feaec681a33ab5cb6ff593f94eca1c98f7b9618fcca9c58fbe297f28f27c",
+     "42faebac24ebd20378d4580bed7dde3e2751af2ff7f9ceca9347ce593559c79b",
+     "41ac9e1b1e2359bac5d1f92335259b9872ab3c26579eb0375f26a0aeb92c132d"
+    ]
+   }
+  },
+  {
+   "id": "owner-separate",
+   "title": "A payment the owner approves is counted apart from the agents' budgets",
+   "enforcedBy": "contract, and the page for the one-time approval",
+   "open": "Owner payments have no limit in the contract: two owner keys can move everything.",
+   "shown": true,
+   "tests": [
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "human_escalation_uses_the_hybrid_rule",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "human_escalation_uses_the_hybrid_rule",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "treasury",
+     "test": "an owner payment leaves the shared budget alone and does not widen a permission",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "treasury",
+     "test": "only the owner decides, once, for exactly the stored terms",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "coordination",
+     "test": "an agent that says its own budget paid an owner-approved purchase is flagged; true statements are not",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "passkey",
+     "test": "one approval, one signature; nothing armed or too late: no prompt",
+     "result": "passed"
+    }
+   ],
+   "recorded": {
+    "ok": true,
+    "sentence": "2 owner payments: the balance fell by exactly the amount, both budgets did not change.",
+    "hashes": [
+     "59e6df4cbc6ee4d07ba989905c9e095569acfb59062c51a951247e17c9ca492f",
+     "5e7123b3520ddceaaf115ebf55644f397c221038dffa2a6c6fe71682a7f8369b"
+    ]
+   }
+  },
+  {
+   "id": "stopped-agents",
+   "title": "A suspended or revoked agent cannot spend",
+   "enforcedBy": "contract",
+   "open": "A payment that is already in a ledger before the stop is not undone.",
+   "shown": true,
+   "tests": [
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "expiry_revocation_and_suspension",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "passkey_alone_can_suspend_and_revoke_but_not_resume",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "n5_revoke_is_permanent_even_after_detach_and_reattach",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "brake_revoke_is_permanent_across_detach_and_reattach",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "oz_valid_until_and_policy_expiry_both_stop_the_agent",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "expiry_revocation_and_suspension",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "passkey_alone_can_suspend_and_revoke_but_not_resume",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "n5_revoke_is_permanent_even_after_detach_and_reattach",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "brake_revoke_is_permanent_across_detach_and_reattach",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "oz_valid_until_and_policy_expiry_both_stop_the_agent",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "sharing",
+     "test": "12. a suspended treasury or a revoked agent receives nothing",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "passkey",
+     "test": "the stop switch works with a passkey: suspend and revoke are armed as their own exact calls",
+     "result": "passed"
+    }
+   ],
+   "recorded": {
+    "ok": true,
+    "sentence": "Refused on testnet, with balance and shared budget unchanged: Suspended (1), SignatureInvalid (1). These were refused in the contract's simulation, so no transaction exists.",
+    "hashes": []
+   }
+  },
+  {
+   "id": "counted-once",
+   "title": "One confirmed payment is counted exactly once",
+   "enforcedBy": "contract for the budgets, the application for its reports",
+   "open": null,
+   "shown": true,
+   "tests": [
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "within_limits_passes_and_is_recorded",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v7",
+     "test": "replayed_authorization_is_refused",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "within_limits_passes_and_is_recorded",
+     "result": "passed"
+    },
+    {
+     "kind": "contract",
+     "suite": "v8",
+     "test": "replayed_authorization_is_refused",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "activity",
+     "test": "money counts as moved only with a confirmed transaction",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "treasury",
+     "test": "two copies of the same purchase in one step pay once",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "sharing",
+     "test": "3 and 4. both ask for the same product at the same moment: one payment, and the saving is shown",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "sharing",
+     "test": "the task summary counts purchases, reuses and duplicates, and claims savings only when observed",
+     "result": "passed"
+    }
+   ],
+   "recorded": {
+    "ok": true,
+    "sentence": "29 payments in 6 treasuries, 29 different transactions. In each treasury the USDC balance at the end is the balance at the start minus every confirmed USDC payment once.",
+    "hashes": [
+     "2907ab4232840c6b76d46bed730953f405521c6a4275b2c2cb40266baff0d5c4",
+     "e9a7c8fed638b30da26047d7f8aa20cbe696de9bbcd7eccd5296dcbd678fd372",
+     "59e6df4cbc6ee4d07ba989905c9e095569acfb59062c51a951247e17c9ca492f",
+     "83d4a11f0db5a63bfc6afaaddf0274e5d0f93cb025e913cd0347053e18ac694b",
+     "5e4751a34f88a6fe90116fb8ead85d5c1aedea796e63cc2290a809e770589fce",
+     "7a29504ec6450c80eccce214e17281f867caec72cc8fb204ea9b2be5c70cef40",
+     "5e7123b3520ddceaaf115ebf55644f397c221038dffa2a6c6fe71682a7f8369b",
+     "dd687f8ae8ddad1164796f3faf0d1f7754053002db4ffc18f6266db2ddb75ff3",
+     "aa79fead8a10ac544061e0d330cc292214c2df1d7c2688b8591b58b2055ff74f",
+     "d05c8774fca51f4f4e495871386354a4ea3d58bb9fa1a73e87e1daacfb4e5a93",
+     "cf86b6a7852199151eefd7082834ab8c7fce740eceb184204ddc47f4057b616c",
+     "833992493cc9b7cbf6604c244400e3a88b117c7885825fa6ea6bb11ceb44ef49",
+     "6eba9fd65303cc51fec129ca84132fb4b966a44ea745a4efbc5e842d2a313bf8",
+     "769b9a0b0b7a7f3c9bac9d20261c606c926953dbf604fd8afc5e24b1fd660cd7",
+     "55e0e53ab9fd021100e8e4fc38f9579248c042a5144a7b4bb90eba05e8e81cb9",
+     "33dc2d43ae58fadda37c72db4253d98b155a5755df1e48dca077564c0c2bc579",
+     "bcd884de00bd696a8f01edca7b67b454936714f08e513d31ac4cdaa6e0c2d32c",
+     "97b291caf76e8793deef51b5ccfef14613104f081f01a11bef45cf177dd2da7e",
+     "50f80506be9b0f1bfc27ee7859fa6eaf9d506dc0d08028cbfb563e03cdf3035c",
+     "b4c77e68ee391d58f2985e37ccc6e6b5450efcfaf794acea3aafd2dc5a68e32b",
+     "c5d78ca56e474623afa7c655754a4d01cf0c39051c2a3d889e6783847755642b",
+     "4e8bf593f915cf1e21e8f5992da290d5f19c6c4a13612cbee8b5a6407ee78f21",
+     "a97272041c49622295c2f2b7975ea1f88fb8a48f08f853327d37feeb9203de49",
+     "3d36318fbd63d36c7b122d645eca6e30a45ec60e46e3fe4da2c72da94ad57b2f",
+     "62be657bfab7d55be2bb8375d3350f7c880b6a663ee6318b1113412352c7f458",
+     "961b395a7e8e2542775c884ebe61ce07678a9e895f678722c92ff7aeede91ec5",
+     "2f5b01cf1f843c3c19c955ecc714d58f843b680d6ae6072a993bb16f419320b2",
+     "f463b419785689c0b541fe7e82f7530fe403633854bfbce2cc37475e272a7e8f",
+     "41ac9e1b1e2359bac5d1f92335259b9872ab3c26579eb0375f26a0aeb92c132d"
+    ]
+   }
+  },
+  {
+   "id": "no-silent-retry",
+   "title": "A payment with an unknown outcome is never sent again by itself",
+   "enforcedBy": "application only",
+   "open": "The journal covers one browser profile. The contract has no purchase id, so another device could buy the same item again, inside the limits.",
+   "shown": true,
+   "tests": [
+    {
+     "kind": "accounting",
+     "suite": "treasury",
+     "test": "an open outcome is never bought again",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "treasury",
+     "test": "the same direct payment is not sent twice while it is open, and the ledger decides what became of it",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "treasury",
+     "test": "a lost x402 payment is found by its transfer, never guessed",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "treasury",
+     "test": "the journal stops the same payment in another tab, after a reload and after a repeated approval",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "sharing",
+     "test": "6. the first purchase has an unknown outcome: nobody in the task sends it again",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "coordination",
+     "test": "the other agent recovers after a failed purchase; an open outcome is never sent again by anyone",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "coordination",
+     "test": "a declined payment is resolved from the ledger after its signature expired, read-only and bounded",
+     "result": "passed"
+    }
+   ],
+   "recorded": null
+  },
+  {
+   "id": "reuse-no-authority",
+   "title": "Reusing data never gives a right to pay",
+   "enforcedBy": "application; the contract limits every payment in any case",
+   "open": null,
+   "shown": true,
+   "tests": [
+    {
+     "kind": "accounting",
+     "suite": "coordination",
+     "test": "a shared dataset gives data, never payment authority: an agent the owner may not let read market data gets nothing",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "sharing",
+     "test": "8. a receiving agent without read access gets nothing; its request goes to the owner as before",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "sharing",
+     "test": "10. agents of different treasuries share nothing",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "sharing",
+     "test": "13. reused data costs the receiving agent nothing",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "sharing",
+     "test": "15. text inside purchased data cannot command anything",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "treasury",
+     "test": "no tool touches limits, recipients, policies, keys or approvals, and every schema is closed",
+     "result": "passed"
+    }
+   ],
+   "recorded": null
+  },
+  {
+   "id": "no-false-complete",
+   "title": "A report with missing evidence is never called complete",
+   "enforcedBy": "application only",
+   "open": "The check knows which datasets a task needs. It does not judge whether a model's sentence about them is right.",
+   "shown": true,
+   "tests": [
+    {
+     "kind": "accounting",
+     "suite": "sharing",
+     "test": "16. the combined report says what is missing and never claims a complete answer",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "completion",
+     "test": "a network question is complete without market data, and incomplete without the network report",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "completion",
+     "test": "an operational assessment needs both datasets",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "completion",
+     "test": "an hour against 20 hours comparison needs both price windows, and names the one missing",
+     "result": "passed"
+    },
+    {
+     "kind": "accounting",
+     "suite": "completion",
+     "test": "a report the model wrote does not make a task complete",
+     "result": "passed"
+    }
+   ],
+   "recorded": null
+  }
+ ]
+}

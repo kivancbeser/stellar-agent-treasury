@@ -184,3 +184,64 @@ test('claims: "6.0004912 of 8 USDC left" is read as two amounts, so a true sente
   assert.match(flags('My own budget has 3 of 8 USDC left.')[0].problem, /says 3 \/ 8 USDC .* Verified: \$6\.0004912/); assert.match(flags('The shared budget has 9 of 12 USDC left.')[0].problem, /says 9 of the shared budget/);
   assert.equal(flags('My own budget has 8 USDC left.').length, 1); assert.deepEqual(flags('I paid 1 of 2 USDC purchases.'), []); // a count, not an amount
 });
+
+// ---- one item, one payment: the owner's path and the agent's path must know about each other (review of 23 December 2026)
+import { createJournal } from '../web/agent/journal.js';
+import { receiptOfEntry } from '../web/reconcile.js';
+const opened = { simulated: false, outcome: 'unverified-receipt', symbol: 'USDC', amount: '2', to: PAYEES.shop, fundsMoved: null };
+const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+
+test('while the outcome of its own payment is open, an agent cannot have the owner pay for the same item', async () => {
+  // The first payment may have used up the budget: then the rules say "ask the owner", and the owner would pay a second time.
+  const b = createSimulation({ snapshot }), t = team({ backend: b }), n = counted(b); b.buy = async () => { n.buy++; return opened; };
+  assert.equal(J(await t.r.call('buy', { item: 'market-hour', reason: 'x' })).outcome, 'unverified-receipt');
+  b.evaluate = async () => ({ decision: 'needs-human', name: 'DailyLimitExceeded' });
+  const q = J(await t.r.call('ask_owner', { item: 'market-hour', reason: 'x' }));
+  assert.match(q.error ?? '', /still open/); assert.equal(t.r.requests().length, 0); assert.deepEqual(n, { buy: 1, owner: 0 });
+});
+test('a request that waits while the agent gets the item itself is not paid by the owner afterwards', async () => {
+  for (const [r, state] of [[null, 'not needed: the agent already bought it'], [opened, 'approved, but not sent']]) {
+    const b = createSimulation({ snapshot }), t = team({ backend: b }), ev = b.evaluate, buy = b.buy; b.evaluate = async () => ({ decision: 'needs-human', name: 'DailyLimitExceeded' });
+    const q = J(await t.r.call('ask_owner', { item: 'market-hour', reason: 'x' })); assert.equal(q.state, 'waiting'); b.evaluate = ev; // a day later the budget is free again
+    if (r) b.buy = async () => r; else b.buy = buy; const n = counted(b);
+    await t.r.call('buy', { item: 'market-hour', reason: 'x' }); const x = await t.r.decide(q.id, 'approve');
+    assert.equal(x.state, state); assert.deepEqual(n, { buy: 1, owner: 0 }); assert.equal(t.registry.askOf('market-hour', 'operations'), null, 'the other agent stops waiting');
+  }
+});
+test('while the owner is signing for an item, the agent does not pay for it at the same time', async () => {
+  const b = createSimulation({ snapshot }), t = team({ backend: b }), n = counted(b), own = b.ownerBuy; b.ownerBuy = async (...a) => { await later(40); return own(...a); };
+  const ev = b.evaluate; b.evaluate = async () => ({ decision: 'needs-human', name: 'DailyLimitExceeded' }); const q = J(await t.r.call('ask_owner', { item: 'market-hour', reason: 'x' })); b.evaluate = ev;
+  const d = t.r.decide(q.id, 'approve'), x = J(await t.r.call('buy', { item: 'market-hour', reason: 'x' })); await d;
+  assert.match(x.error ?? '', /owner is paying/); assert.deepEqual(n, { buy: 0, owner: 1 });
+});
+test('a payment left open by an earlier task blocks the item for both agents and for the owner', async () => {
+  const b = createSimulation({ snapshot }), journal = createJournal({ scope: 'T', storage: memory(), locks: null }), n = counted(b);
+  await journal.once('buy:research:market-hour', async () => opened, 'task-1', { agent: 'research', item: 'market-hour' });
+  const registry = createRegistry({ treasury: b.account(), task: 'task-2', syncMs: 50 }), mk = (agent) => createDesk({ backend: b, agent, registry, journal, run: 'task-2', waitMs: 20 }), r = mk('research'), o = mk('operations');
+  for (const x of [J(await r.call('buy', { item: 'market-hour', reason: 'x' })), J(await r.call('ask_owner', { item: 'market-hour', reason: 'x' })), J(await o.call('ask_owner', { item: 'market-hour', reason: 'x' }))]) assert.match(x.error ?? '', /earlier task/);
+  assert.deepEqual(n, { buy: 0, owner: 0 }); assert.equal(o.requests().length, 0);
+  assert.equal(J(await r.call('ask_owner', { item: 'market-day', reason: 'x' })).state, 'waiting', 'another item is not affected');
+});
+test('the accounts of a run wait for a payment that is still on its way when the agent finishes', async () => {
+  const b = createSimulation({ snapshot }), t = team({ backend: b, waitMs: 5 }), own = b.ownerBuy; b.ownerBuy = async (...a) => { await later(60); return own(...a); };
+  const q = J(await t.r.call('ask_owner', { item: 'market-day', reason: 'x' })), d = t.r.decide(q.id, 'approve');
+  await t.r.call('submit_report', { text: 'I finish without it.' }); t.r.close(); assert.equal(t.r.results.length, 0, 'the owner payment has not settled yet');
+  await t.r.settled(); assert.equal(t.r.results.length, 1); assert.equal(t.r.results[0].authorizedBy, 'owner'); await d;
+});
+test('a passkey prompt closed after the run ended leaves no request behind', async () => {
+  const b = createSimulation({ snapshot }), t = team({ backend: b }); b.ownerBuy = async () => { await later(20); throw Object.assign(new Error('closed'), { code: 'passkey-cancelled' }); };
+  const q = J(await t.r.call('ask_owner', { item: 'market-day', reason: 'x' })), d = t.r.decide(q.id, 'approve'); t.r.close(); await d;
+  assert.equal(t.r.requests()[0].state, 'closed'); assert.equal(t.registry.askOf('market-day', 'operations'), null);
+});
+test('an open entry that is settled later updates its own receipt, also when no transaction hash was known', () => {
+  const list = [{ agent: 'research', item: 'market-hour-usdc', outcome: 'confirmed', hash: 'a'.repeat(64) }, { agent: 'research', authorizedBy: 'agent', item: 'market-day-usdc', outcome: 'declined', hash: null }, { agent: 'operations', authorizedBy: 'agent', item: 'market-day-usdc', outcome: 'declined', hash: null }];
+  assert.equal(receiptOfEntry(list, { key: 'buy:research:market-day-usdc', agent: 'research', item: 'market-day-usdc', hash: null }), list[1]);
+  assert.equal(receiptOfEntry(list, { key: 'owner:research:market-day-usdc', agent: 'research', item: 'market-day-usdc', hash: null }), null, 'the owner\'s payment is another one');
+  assert.equal(receiptOfEntry(list, { key: 'buy:research:market-hour-usdc', agent: 'research', item: 'market-hour-usdc', hash: 'a'.repeat(64) }), list[0]);
+});
+test('waiting for a payment on its way is bounded, and what is still open is counted as open', async () => {
+  const { taskEconomics } = await import('../web/agent/economics.js'), b = createSimulation({ snapshot }), t = team({ backend: b, waitMs: 5 }); b.ownerBuy = () => new Promise(() => {});
+  const q = J(await t.r.call('ask_owner', { item: 'market-day', reason: 'x' })); t.r.decide(q.id, 'approve'); await later(5);
+  assert.equal(await t.r.settled(20), false); const e = taskEconomics({ run: { usage: [], turns: 0, state: 'stopped' }, desk: t.r, snapshot: await b.snapshot(), agent: 'research' });
+  assert.equal(e.openPayments, 1); assert.deepEqual(e.spentByOwner, {});
+});

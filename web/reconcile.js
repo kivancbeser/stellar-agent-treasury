@@ -108,3 +108,6 @@ export async function checkOutcome(session, d, { known = [] } = {}) {
   if (hasLapsed(t, d.at)) return { outcome: 'lapsed', why: 'Stellar has no record of it and its time limit has passed, so it can no longer go through.' };
   return same(`Not on the ledger yet. ${NOT_SENT_AGAIN}`);
 }
+
+/** The receipt of an open journal entry: by its transaction, or by who paid for which item when no transaction is known yet. */
+export const receiptOfEntry = (receipts, e) => receipts.find((r) => (r.hash && r.hash === e.hash) || (e.item && !r.hash && r.item === e.item && r.agent === e.agent && isOpen(r) && r.authorizedBy === (e.key.startsWith('owner') ? 'owner' : 'agent'))) ?? null;

@@ -14,7 +14,11 @@ export const TESTNET_ITEMS = ['market-hour-usdc', 'market-day-usdc', 'market-mir
 export const evidenceOf = (r) => (r.outcome === 'not-sent' && r.name === 'FeeAboveShopLimit' ? 'fee-estimate' : { refused: 'contract-simulation', confirmed: 'ledger', paid: 'ledger', 'failed-on-chain': 'ledger-failed', 'not-sent': 'not-accepted', lapsed: 'ledger-expired' }[r.outcome] ?? 'open');
 const isPaid = (r) => ['confirmed', 'paid'].includes(r.outcome), moved = (r) => (isPaid(r) ? true : ['refused', 'failed-on-chain', 'not-sent', 'lapsed'].includes(r.outcome) ? false : null);
 
-export function createTestnetBackend({ session, rules, items = TESTNET_ITEMS, secondPayer = null, journal = null, shopUrl = (item) => `${location.origin}/api/x402?item=${item}`, buyWith = purchase, fetchImpl = (...a) => fetch(...a), known = () => [], id = () => crypto.randomUUID(), settleWait = {} }) {
+/** A shop that never answers must not hold a run forever. After a signed payment, a timeout is an open outcome: it is looked up on the ledger and never sent again. */
+export const SHOP_TIMEOUT_MS = 75_000;
+const shopFetch = (url, o = {}) => fetch(url, { signal: AbortSignal.timeout(SHOP_TIMEOUT_MS), ...o });
+
+export function createTestnetBackend({ session, rules, items = TESTNET_ITEMS, secondPayer = null, journal = null, shopUrl = (item) => `${location.origin}/api/x402?item=${item}`, buyWith = purchase, fetchImpl = shopFetch, known = () => [], id = () => crypto.randomUUID(), settleWait = {} }) {
   const offer = async (item) => { if (!items.includes(item)) throw new Error('This item is not on sale.'); return readPaymentRequired(await fetchImpl(shopUrl(item)), session.contracts); };
   const terms = async (item) => { const o = await offer(item); return { to: o.requirement.payTo, symbol: o.symbol, amount: o.amount, token: o.requirement.asset, units: String(o.requirement.amount) }; };
   const left = (a, b) => { const x = parseAmount(String(a)) - parseAmount(String(b)); return formatAmount(x > 0n ? x : 0n); };

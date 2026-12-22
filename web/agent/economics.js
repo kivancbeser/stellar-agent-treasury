@@ -8,7 +8,7 @@ export function taskEconomics({ run, desk, snapshot, agent = null }) {
   const notPaid = desk.results.filter((r) => !isPaid(r) && r.outcome !== 'refused' && !OPEN.includes(r.outcome));
   const fees = paid.map((r) => r.networkFee), sim = desk.results.some((r) => r.simulated), reqs = desk.requests(), costs = run.usage.map((u) => u.costUsd);
   return {
-    purchases: paid.length, spentByAgent: add(paid.filter((r) => r.authorizedBy === 'agent')), spentByOwner: add(paid.filter((r) => r.authorizedBy === 'owner')), openPayments: open.length,
+    purchases: paid.length, spentByAgent: add(paid.filter((r) => r.authorizedBy === 'agent')), spentByOwner: add(paid.filter((r) => r.authorizedBy === 'owner')), openPayments: open.length + (desk.inFlight?.() ?? 0),
     networkFees: sim || !paid.length ? { text: sim ? 'None: simulated, nothing was sent' : 'None', basis: 'none' } : fees.every((f) => f?.stroops >= 0) ? { text: `${formatAmount(BigInt(fees.reduce((n, f) => n + f.stroops, 0)))} XLM, paid by ${[...new Set(fees.map((f) => f.paidBy))].join(' and ')}`, basis: 'measured' } : { text: 'Not all fees could be read from the ledger', basis: 'incomplete' },
     model: run.provider?.kind !== 'model' ? { text: 'No model was called', basis: 'none', costUsd: null }
       : { turns: run.usage.length, inputTokens: run.usage.reduce((n, u) => n + u.inputTokens, 0), outputTokens: run.usage.reduce((n, u) => n + u.outputTokens, 0), costUsd: costs.length === run.turns && costs.every((c) => typeof c === 'number') ? Number(costs.reduce((a, b) => a + b, 0).toFixed(6)) : null, basis: 'tokens measured by the API, multiplied by the list price' },

@@ -24,12 +24,21 @@ export function createDesk({ backend, agent, onEvent = () => {}, limits = {}, wa
   if (!Object.hasOwn(AGENTS, agent)) throw new Error('unknown agent');
   const max = { purchases: 6, ownerRequests: 2, ...limits };
   const requests = new Map(), follows = new Map(), bought = new Map(), received = new Map(), results = [], asked = new Set(), heard = new Set(), acknowledged = new Set(), held = new Set();
-  let report = null, line = Promise.resolve(), attempts = 0;
+  let report = null, line = Promise.resolve(), attempts = 0, paying = 0, closed = false; const deciding = new Set();
   const say = (layer, event, data = {}) => onEvent({ at: Date.now(), agent, backend: backend.kind, layer, event, ...data });
   const record = (item, r, authorizedBy) => { const x = { item, authorizedBy, outcome: r.outcome, name: r.name ?? null, code: r.code ?? null, symbol: r.symbol, amount: r.amount, to: r.to, hash: r.hash ?? null, networkFee: r.networkFee ?? null, simulated: !!r.simulated, fundsMoved: r.fundsMoved, before: r.before, after: r.after }; results.push(x); return x; };
   const pay = (item, kind, fn) => (journal ? journal.once(`${kind}:${agent}:${item}`, fn, run, { agent, item }) : fn());
   const told = (r) => ({ outcome: r.outcome, reason: r.name ?? r.why ?? null, fundsMoved: r.fundsMoved ?? 'unknown', ...(r.why && r.name ? { why: String(r.why).slice(0, 300) } : {}), ...(OPEN.includes(r.outcome) ? { note: 'The outcome is not known. Do not buy this item again.' } : {}) });
   const lastOf = (item) => results.filter((r) => r.item === item).at(-1) ?? null;
+  /**
+   * Why a payment for this item may already be on its way, or null. One rule for the agent's key and for the owner's keys: the owner
+   * must not pay for what this agent may have paid already, in this task or (by the browser's journal) in an earlier one.
+   */
+  function mayBePaid(item) {
+    if (OPEN.includes(lastOf(item)?.outcome)) return 'The outcome of an earlier payment for this item is still open. It is not sent again.';
+    if (journal?.open?.().some((e) => e.item === item && e.run !== run)) return 'A payment for this item from an earlier task is still open. Check it on the ledger first: it is not paid again before that.';
+    return null;
+  }
 
   /**
    * The money side of this agent's task, from the results of this desk and the treasury's state: never from model text.
@@ -84,7 +93,11 @@ export function createDesk({ backend, agent, onEvent = () => {}, limits = {}, wa
     for (const x of fresh) heard.add(x.item);
     return fresh.length ? `${fresh.map((x) => `${AGENTS[x.from].name} purchased ${x.item}.`).join(' ')} This data is available for authorized reuse without another payment.` : null;
   };
-  const have = (item) => { if (bought.has(item) || received.has(item)) throw new CallError('You already have this item.'); };
+  const have = (item) => {
+    if (bought.has(item) || received.has(item)) throw new CallError('You already have this item.');
+    if ([...requests.values()].some((q) => q.item === item && q.state === 'signing')) throw new CallError('The owner is paying for this item right now. Call approval_status with your request id.');
+    const open = mayBePaid(item); if (open) throw new CallError(open);
+  };
   /** A settled purchase that delivered data. Entered in the registry with the seller's licence; the registry decides who may reuse it. */
   async function keep(item, r, authorizedBy) {
     bought.set(item, r.data);
@@ -101,7 +114,7 @@ export function createDesk({ backend, agent, onEvent = () => {}, limits = {}, wa
       try {
         notAgain(item); if (attempts >= max.purchases) throw new CallError(`This run may try ${max.purchases} purchases at most.`);
         attempts++; asked.add(item); say('desk', 'request is valid, passed to the agent key', { item });
-        let r; try { r = await pay(item, 'buy', (note) => backend.buy(agent, item, note, progress(item))); } catch (e) { asked.delete(item); say('settlement', 'not sent', { item, outcome: 'error', why: e.message }); throw e; }
+        let r; paying++; try { r = await pay(item, 'buy', (note) => backend.buy(agent, item, note, progress(item))); } catch (e) { asked.delete(item); say('settlement', 'not sent', { item, outcome: 'error', why: e.message }); throw e; } finally { paying--; }
         say('contract', eventOf(r), { item, ...record(item, r, 'agent'), why: r.why, ...(r.feeEstimate ? { feeEstimate: r.feeEstimate } : {}) });
         if (!isPaid(r)) { reg?.fail(item, agent, r.outcome, r.name); return withAccounts(told(r)); }
         await keep(item, r, 'agent'); return withAccounts({ outcome: 'paid', amount: `${r.amount} ${r.symbol}`, paidFrom: 'your own budget', transaction: r.hash ?? 'none, simulated', ...goods(r.data) });
@@ -168,7 +181,7 @@ export function createDesk({ backend, agent, onEvent = () => {}, limits = {}, wa
   function notAgain(item) {
     if (bought.has(item)) throw new CallError('You already have this item.');
     const last = results.filter((r) => r.item === item).at(-1);
-    if (last && OPEN.includes(last.outcome)) throw new CallError('The outcome of an earlier payment for this item is still open. It is not sent again.');
+    const open = mayBePaid(item); if (open) throw new CallError(open);
     if (last?.outcome === 'refused') throw new CallError(`Already refused: ${last.name}. Ask the owner or go on without it.`);
     if (last && NOT_PAID.includes(last.outcome)) throw new CallError(`Your last attempt was not paid (${last.name ?? last.outcome}). It is not tried again in this task: ask the owner or go on without it.`);
     if (asked.has(item)) throw new CallError('This purchase is already in progress.');
@@ -185,11 +198,14 @@ export function createDesk({ backend, agent, onEvent = () => {}, limits = {}, wa
     const r = line.then(act); line = r.catch(() => {}); return r;
   }
   /** The owner's buttons. `approve` signs exactly the stored terms, once; a repeated click does nothing. */
-  async function decide(key, what, { method = null } = {}) {
+  function decide(key, what, o) { const p = decideNow(key, what, o); deciding.add(p); p.finally(() => deciding.delete(p)).catch(() => {}); return p; }
+  async function decideNow(key, what, { method = null } = {}) {
     const q = requests.get(key); if (!q || q.state !== 'waiting') return { ignored: true, state: q?.state };
     if (what !== 'approve') { q.state = 'declined'; reg?.answered(q.item, agent, 'declined'); say('owner', 'declined the request', { item: q.item, id: q.id }); q.settle(); return { state: q.state }; }
-    q.state = 'signing'; let s; // the other agent may have bought it meanwhile: then the owner pays nothing
-    try { s = await fromRegistry(q.item, 'ask_owner'); if (s.stop && !s.open) s = await fromRegistry(q.item, 'ask_owner'); } catch (e) { s = { stop: { why: e.message } }; }
+    // The agent may have got the item itself since it asked, or its own payment may still be open: then the owner pays nothing.
+    if (bought.has(q.item)) { q.state = 'not needed: the agent already bought it'; say('owner', 'approval not needed: the agent already bought it', { item: q.item, id: q.id }); q.given = bought.get(q.item); reg?.answered(q.item, agent, 'not needed'); q.settle(); return { state: q.state }; }
+    const open = mayBePaid(q.item); let s; q.state = 'signing'; // the other agent may have bought it meanwhile: then the owner pays nothing
+    if (open) s = { stop: { why: open } }; else try { s = await fromRegistry(q.item, 'ask_owner'); if (s.stop && !s.stop.open) s = await fromRegistry(q.item, 'ask_owner'); } catch (e) { s = { stop: { why: e.message } }; }
     if (s.given) { q.state = 'not needed: the other agent bought it'; say('owner', 'approval not needed: the other agent bought it', { item: q.item, id: q.id }); q.given = received.get(q.item); reg.answered(q.item, agent, 'not needed'); q.settle(); return { state: q.state }; }
     if (s.stop) { q.state = 'approved, but not sent'; q.result = { outcome: 'not sent', why: s.stop.why }; say('settlement', 'not sent', { item: q.item, outcome: 'error', why: s.stop.why }); reg?.answered(q.item, agent, 'not paid'); q.settle(); return { state: q.state }; }
     say('owner', 'approved one exact payment', { item: q.item, id: q.id, amount: q.amount, symbol: q.symbol, ...(method ? { method } : {}) });
@@ -198,14 +214,18 @@ export function createDesk({ backend, agent, onEvent = () => {}, limits = {}, wa
       say('settlement', isPaid(q.result) ? 'owner payment settled' : q.result.name === 'FeeAboveShopLimit' ? 'owner payment not sent: fee above the shop\'s limit' : 'owner payment did not settle', { item: q.item, ...record(q.item, q.result, 'owner'), why: q.result.why }); if (isPaid(q.result)) await keep(q.item, q.result, 'owner'); else reg?.fail(q.item, agent, q.result.outcome, q.result.name);
     } catch (e) {
       // The owner closed the passkey prompt, or it timed out: nothing was signed. The request waits again; there is no other key to fall back on.
-      if (e?.code === 'passkey-cancelled') { s.end(); q.state = 'waiting'; say('owner', 'approval cancelled: nothing was signed', { item: q.item, id: q.id, why: String(e.message).slice(0, 160) }); return { state: q.state, cancelled: true }; }
+      if (e?.code === 'passkey-cancelled') { s.end(); q.state = closed ? 'closed' : 'waiting'; if (closed) { reg?.answered(q.item, agent, 'closed'); q.settle(); } say('owner', 'approval cancelled: nothing was signed', { item: q.item, id: q.id, why: String(e.message).slice(0, 160) }); return { state: q.state, cancelled: true }; }
       q.state = 'approved, but not sent'; say('settlement', 'not sent', { item: q.item, outcome: 'error', why: e.message });
     }
     s.end(); reg?.answered(q.item, agent, isPaid(q.result) ? 'paid' : 'not paid'); q.settle(); return { state: q.state, result: q.result };
   }
   /** The run ended: its waiting owner requests close, and an agent waiting for one of them stops waiting. */
-  const close = () => { for (const q of requests.values()) if (q.state === 'waiting') { q.state = 'closed'; reg?.answered(q.item, agent, 'closed'); q.settle(); } };
-  return { call, decide, close, say, get report() { return report; }, results, requests: () => [...requests.values()], purchases: () => [...bought.keys()],
+  const close = () => { closed = true; for (const q of requests.values()) if (q.state === 'waiting') { q.state = 'closed'; reg?.answered(q.item, agent, 'closed'); q.settle(); } };
+  /** Payments of this desk on their way right now: the agent's own, and the owner's after Approve. */
+  const inFlight = () => paying + [...requests.values()].filter((q) => q.state === 'signing').length;
+  /** Resolves when none is on its way any more, or after `maxMs`: the accounts of a run are drawn up after that. */
+  const settled = async (maxMs = 150_000) => { if (inFlight()) await within(Promise.all([line, Promise.allSettled([...deciding])]), maxMs); return !inFlight(); };
+  return { call, decide, close, settled, inFlight, say, get report() { return report; }, results, requests: () => [...requests.values()], purchases: () => [...bought.keys()],
     /** The figures this software worked out from every item the agent received, by the agent or on the owner's approval. */
     computed: () => [...bought.values(), ...received.values()].map(measure).filter(Boolean), received: () => [...received.keys()], registry: reg };
 }

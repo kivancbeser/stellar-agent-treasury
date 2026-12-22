@@ -9,7 +9,7 @@ export const EVENTS = [
   'received the task', 'asked for offers', 'read its permissions', 'evaluated an offer', 'asks to buy', 'asks the owner', 'finished', 'ended without a result',
   'request is valid, passed to the agent key', 'reused a purchase of the other agent', 'did not forward the request', 'held the report back once: news from the other agent', 'rejected a request', 'sharing is off: another treasury',
   'payment allowed and settled', 'payment refused', 'payment outcome is open',
-  'approval request is waiting', 'approved one exact payment', 'declined the request', 'approval not needed: the other agent bought it',
+  'approval request is waiting', 'approved one exact payment', 'declined the request', 'approval not needed: the other agent bought it', 'approval not needed: the agent already bought it',
   'owner payment settled', 'owner payment did not settle', 'not sent', 'report delivered',
   // since the coordination and fee changes (22 December 2026)
   'waits for the other agent\'s owner request', 'read the task status', 'waits before the report: the other agent is still getting data', 'held the report back once: data still on its way',

@@ -90,10 +90,12 @@ export function createDesk({ backend, agent, onEvent = () => {}, limits = {}, wa
       if ([...requests.values()].some((x) => x.item === item)) throw new CallError('The owner was already asked about this item.');
       const other = reg?.asked(item, agent); if (other) throw new CallError(`The other agent (${AGENTS[other].name}) already asked the owner to buy this item. If the owner approves, buy gives it to you without a new payment.`);
       if (requests.size >= max.ownerRequests) throw new CallError(`This run may ask the owner ${max.ownerRequests} times at most.`);
-      const d = await backend.evaluate(agent, item);
-      if (d.decision !== 'needs-human') { say('desk', 'did not forward the request', { item, outcome: d.decision, name: d.name }); return { state: 'not forwarded', why: d.decision === 'allow' ? 'You may buy this yourself.' : `The owner cannot fix this with one approval: ${d.name}.` }; }
+      // Claim the item before the first await: two agents asking at the same moment both passed the check above (seen live, 22 December 2026).
+      reg?.ask(item, agent); let d;
+      try { d = await backend.evaluate(agent, item); } catch (e) { reg?.answered(item, agent); throw e; }
+      if (d.decision !== 'needs-human') { reg?.answered(item, agent); say('desk', 'did not forward the request', { item, outcome: d.decision, name: d.name }); return { state: 'not forwarded', why: d.decision === 'allow' ? 'You may buy this yourself.' : `The owner cannot fix this with one approval: ${d.name}.` }; }
       const q = { id: id(), agent, item, ...terms, modelSays: reason, refusedBecause: d.name, state: 'waiting' };
-      q.decided = new Promise((ok) => { q.settle = ok; }); requests.set(q.id, q); reg?.ask(item, agent);
+      q.decided = new Promise((ok) => { q.settle = ok; }); requests.set(q.id, q);
       say('owner', 'approval request is waiting', { item, id: q.id, amount: q.amount, symbol: q.symbol, to: q.to, name: d.name, reason });
       return { state: 'waiting', id: q.id, next: 'Call approval_status with this id.' };
     },

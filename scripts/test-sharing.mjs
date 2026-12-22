@@ -200,3 +200,16 @@ test('the walkthrough without AI: both agents work at once, reuse each other\'s 
   assert.match(outs[1].report, /Reused from the Research Agent, no charge/); assert.match(outs[0].report, /Reused from the Operations Agent, no charge/);
   assert.equal((await backend.snapshot()).balances.USDC, '91', '2 + 6 (owner) + 1: nothing paid twice');
 });
+
+test('both agents ask the owner for the same item at the same moment: one request reaches the owner (seen live, 22 December 2026)', async () => {
+  const a = team(); const ev = a.backend.evaluate; a.backend.evaluate = async (...x) => { await new Promise((ok) => setTimeout(ok, 30)); return ev(...x); };
+  const [x, y] = (await Promise.all([a.r.call('ask_owner', { item: 'market-day', reason: 'day' }), a.o.call('ask_owner', { item: 'market-day', reason: 'day' })])).map(J);
+  assert.equal([x, y].filter((v) => v.state === 'waiting').length, 1, 'one request waits for the owner');
+  assert.match((x.state === 'waiting' ? y : x).error, /other agent .* already asked the owner/);
+  assert.equal(a.events.filter((e) => e.event === 'approval request is waiting').length, 1);
+});
+
+test('a request the desk does not forward frees the item for the other agent', async () => {
+  const a = team(); assert.equal(J(await a.r.call('ask_owner', { item: 'market-hour', reason: 'x' })).state, 'not forwarded');
+  assert.equal(J(await a.o.call('ask_owner', { item: 'market-hour', reason: 'x' })).state, 'waiting');
+});

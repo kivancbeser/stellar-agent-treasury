@@ -1,0 +1,54 @@
+// The judge tour and the overview's recorded run in a real browser: what they show is what the recording and the contest record say, the
+// labels are honest, it works by keyboard and on a phone, and nothing is sent.   node sdk/test/judge-tour.mjs [base url]   (built site, served)
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+const { chromium } = createRequire(`${process.env.PLAYWRIGHT_DIR ?? `${process.env.HOME}/hybrid-pq-signer-media`}/package.json`)('playwright');
+const BASE = process.argv[2] ?? 'http://127.0.0.1:5191', read = (f) => JSON.parse(readFileSync(new URL(`../../docs/full-orbit/${f}`, import.meta.url)));
+const rec = read('agent-run-v5.json'), paid = rec.events.filter((e) => e.outcome === 'paid'), checks = [];
+const ok = (n, c, d = '') => { checks.push(!!c); console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : d); };
+const b = await chromium.launch({ headless: true });
+
+async function visit([label, width, height]) {
+  const c = await b.newContext({ viewport: { width, height }, reducedMotion: 'reduce' }), p = await c.newPage(), errors = [], bad = [];
+  p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  p.on('request', (r) => { if (!r.url().startsWith(BASE) || r.method() !== 'GET' || r.url().includes('/api/')) bad.push(`${r.method()} ${r.url()}`); });
+  await p.goto(`${BASE}/`); await p.waitForSelector('#run-facts dl'); const facts = await p.innerText('#run-facts');
+  ok(`${label}: the overview shows the recorded run: 2 USDC, 6 USDC, 2 reuses`, /2 USDC/.test(facts) && /6 USDC/.test(facts) && /Purchases reused\s+2\s+0 duplicate/.test(facts), facts);
+  ok(`${label}: the overview says that no person approved`, /test script clicked Approve, with a virtual passkey/.test(await p.innerText('#tab-home')));
+  await p.click('.pitch button[data-goto=judge]');
+  const step = async (n) => {
+    await p.waitForFunction((x) => { const t = document.getElementById('jd-body').innerText; return document.getElementById('jd-n').innerText.startsWith(`Step ${x} of 7`) && t.length > 40 && !t.includes('Loading'); }, n); await p.waitForTimeout(80);
+    return { all: await p.innerText('.jd-main'), mode: await p.innerText('#jd-mode'), links: await p.$$eval('#jd-body a[href*="/tx/"]', (l) => l.map((a) => a.href.split('/').at(-1))) };
+  };
+  const s = [await step(1)];
+  for (let i = 2; i <= 7; i++) { if (i % 2) await p.keyboard.press('ArrowRight'); else await p.click('#jd-next'); s.push(await step(i)); }
+  ok(`${label}: step 1 says what it is, for whom and why it is hard`, /Teams give AI agents money/.test(s[0].all) && /share one stablecoin treasury/.test(s[0].all) && /can still overspend together/.test(s[0].all) && /\$12\.00/.test(s[0].all));
+  ok(`${label}: step 2 is a scripted contest with one payment and one refusal by the shared budget`, /script, no AI/.test(s[1].mode) && s[1].links.length === 2 && /PoolLimitExceeded/.test(s[1].all) && !/AI model/.test(s[1].mode));
+  ok(`${label}: step 3 names the model`, s[2].all.includes(rec.meta.planner.name) && /real AI model/.test(s[2].mode));
+  ok(`${label}: step 4 links the agent's payment and shows a reuse without one`, s[3].links.join() === paid.find((e) => e.authorizedBy === 'agent').hash && /paid nothing/.test(s[3].all));
+  ok(`${label}: step 5 links the owner payment and says a script approved with a virtual passkey`, s[4].links.join() === paid.find((e) => e.authorizedBy === 'owner').hash && /No person approved this/.test(s[4].all) && /virtual/.test(s[4].mode));
+  const fee = String(paid.reduce((n, e) => n + e.networkFee.stroops, 0) / 1e7), calls = rec.runs.reduce((n, r) => n + r.econ.model.turns, 0);
+  ok(`${label}: step 6 gives fee, model cost and calls of the recording, each in its own unit`, s[5].all.includes(`${fee} XLM`) && s[5].all.includes(`$${rec.combined.summary.modelUsd.toFixed(4)}`) && s[5].all.includes(`${calls} calls`), s[5].all);
+  ok(`${label}: step 7 links all four transactions, the evidence map and the older recording as history`, s[6].links.length === 4 && /Evidence map/.test(s[6].all) && /Earlier recording \(v0\.3/.test(s[6].all));
+  await p.click('#jd-prev'); await step(6); await p.click('#jd-restart'); await step(1); await p.goBack(); await step(6); ok(`${label}: previous, restart and browser Back`, true);
+  await p.click('#jd-next'); ok(`${label}: the heading takes the focus after a step`, await p.evaluate(() => document.activeElement.id === 'jd-t'));
+  ok(`${label}: no sideways scrolling`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await p.click('#jd-exit'); ok(`${label}: leaving returns to the overview`, await p.isVisible('#home-h'));
+  ok(`${label}: only files of this site were read, no model, no transaction`, !bad.length, bad.join());
+  await p.click('.pitch a[href="#treasury/replay"]'); await p.waitForSelector('#tr-rp-ctl:not([hidden])'); await p.click('#tr-rp-skip'); const now = await p.innerText('#tr-rp-now');
+  ok(`${label}: the recorded run opens from the overview; its summary: 2 payments, 2 reuses, both agents finished`, /Confirmed payments\s+2\s/.test(now) && /no second payment\s+2/.test(now) && (now.match(/finished/g) ?? []).length === 2, now);
+  await p.goto(`${BASE}/#treasury/limits`); await p.waitForSelector('#tr-challenge:not([hidden])'); await p.waitForSelector('#tr-now dl'); await p.click('[data-try=large]');
+  await p.waitForFunction(() => /Stopped by a limit\s+1/.test(document.getElementById('tr-now').innerText)); const after = await p.innerText('#tr-now');
+  ok(`${label}: a refused payment is counted as stopped, not as paid`, /Confirmed payments\s+0/.test(after) && /simulated/.test(after), after);
+  ok(`${label}: no script errors`, !errors.length, errors.join(' | ')); await c.close();
+}
+await Promise.all([['desktop', 1280, 800], ['phone', 375, 812]].map(visit));
+
+// The file is not a recording: no figures are invented, and a retry works.
+const p = await (await b.newContext()).newPage();
+await p.route('**/agent-run-2.json', (r) => r.fulfill({ contentType: 'application/json', body: '{"format":"agent-run/2","meta":{}}' }));
+await p.goto(`${BASE}/#judge/6`); await p.waitForSelector('#jd-body button'); const t = await p.innerText('#jd-body');
+ok('a broken recording shows a message and a retry, no figures', /could not be loaded/.test(t) && !/USDC/.test(t), t);
+await p.unroute('**/agent-run-2.json'); await p.click('#jd-body button'); await p.waitForFunction(() => /6 USDC/.test(document.getElementById('jd-body').innerText)); ok('the retry works', true);
+
+await b.close(); const failed = checks.filter((x) => !x).length; console.log(`${checks.length - failed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);

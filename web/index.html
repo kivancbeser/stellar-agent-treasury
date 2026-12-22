@@ -63,11 +63,12 @@
 <section id="tab-home" aria-labelledby="home-h" class="tab active">
   <div class="first">
     <div class="pitch">
-      <h1 id="home-h">Give AI agents a budget. <em>Not control of your treasury.</em></h1>
-      <p class="lede">Set spending limits and approved recipients directly on Stellar. Protect larger payments with a passkey and a post-quantum signature.</p>
-      <div class="cta"><button class="primary lg" data-goto="treasury">Open the agent treasury</button><button class="secondary lg" data-tour="live">Start live demo</button></div>
-      <p class="alt"><button class="link" data-goto="judge">Judge tour (90 s)</button> <a class="link" href="watch.html">Watch the video (2:26)</a> <button class="link" data-tour="recorded">Explore a recorded run</button></p>
-      <p class="fine">No login and no wallet. The treasury opens as a simulation. The live demo makes a throwaway testnet treasury in about 30 seconds and sends real testnet transactions.</p>
+      <p class="eyebrow">Stellar Agent Treasury</p>
+      <h1 id="home-h">One treasury. Multiple AI agents. <em>One enforceable budget.</em></h1>
+      <p class="lede">For teams whose AI agents pay for data and services. Agents share stablecoins; contracts on Stellar hold every payment to your limits, and you approve the exceptions.</p>
+      <div class="cta"><button class="primary lg" data-goto="judge">Judge tour (90 s)</button><button class="secondary lg" data-goto="treasury">Open the agent treasury</button></div>
+      <p class="alt"><a class="link" href="#treasury/replay">Watch the two-agent run</a> <button class="link" data-tour="live">Start the testnet demo</button></p>
+      <p class="fine">No login and no wallet. The tour and the run are recordings. The treasury opens as a simulation. The testnet demo makes a throwaway testnet treasury in about 30 seconds and sends real testnet transactions.</p>
     </div>
     <section id="gate" class="gate" aria-labelledby="gate-h">
     <header><h2 id="gate-h">Would this payment go through?</h2><p>Interactive policy preview. Example data, nothing is sent.</p></header>
@@ -88,8 +89,15 @@
     <dl class="whys"><div><dt>Enforced on Stellar</dt><dd>A contract checks each payment. A fooled model or a stolen agent key cannot skip it.</dd></div><div><dt>One key stops every agent</dt><dd>An emergency rule lets the owner suspend all agents with one key. That rule can never pay.</dd></div></dl>
   </div>
 
+  <section class="band" aria-labelledby="run-h">
+    <header><h2 id="run-h">Two AI agents, one task, one treasury</h2><p>Recorded on Stellar testnet on 22 December 2026. Both agents were driven by a real AI model.</p></header>
+    <div id="run-facts" class="run-facts"><p class="fine">Loading the recording…</p></div>
+    <p class="fine">A test script clicked Approve, with a virtual passkey. No person approved and no physical device signed. Test money only.</p>
+    <p class="row"><a class="link" href="#treasury/replay">Replay it event by event</a></p>
+  </section>
+
   <section class="band" aria-labelledby="ev-h">
-    <header><h2 id="ev-h">Verified on Stellar</h2><p>Recorded testnet payments from 19 December 2026, not a live feed. Open a row for its receipt.</p></header>
+    <header><h2 id="ev-h">Earlier payments, verified on Stellar</h2><p>From version 0.3, recorded on 19 December 2026. Not a live feed. Open a row for its receipt.</p></header>
     <ol id="ledger" class="ledger"><li class="fine">Loading the recorded list…</li></ol>
     <p class="fine">Amounts were compared with the ledger. The payments come from our own scripted and recorded tests, not from customers. Testnet is reset from time to time; old links can then stop working.</p>
   </section>
@@ -120,7 +128,7 @@
 <!-- ============================================================ JUDGE TOUR -->
 <section id="tab-judge" aria-labelledby="jd-t" class="tab">
   <div class="judge">
-    <aside><p class="jd-top">The project in 90 seconds. Nothing is sent.</p><ol id="jd-dots"></ol><div class="row"><button id="jd-restart" class="link" hidden>Restart</button><button id="jd-exit" class="link">Leave the tour</button></div></aside>
+    <aside><p class="jd-top">The project in 90 seconds. Every step is a recording; nothing is sent.</p><ol id="jd-dots"></ol><div class="row"><button id="jd-restart" class="link" hidden>Restart</button><button id="jd-exit" class="link">Leave the tour</button></div></aside>
     <div class="jd-main">
       <p class="jd-meta"><span id="jd-n" aria-live="polite"></span><span id="jd-mode"></span></p>
       <h1 id="jd-t" tabindex="-1"></h1><p id="jd-why" class="lede"></p>
@@ -248,6 +256,7 @@
     <div id="tr-body">
     <div class="tr-top"><div id="tr-balance"></div><div id="tr-shared"></div></div>
     <ul id="tr-agents" class="tr-agents"></ul>
+    <section id="tr-now" class="tr-now" aria-label="The work at a glance"></section>
     <div class="row"><button id="tr-suspend" class="secondary">Suspend all agents</button><button id="tr-reset" class="ghost">Start over</button></div>
     <p id="tr-acct" class="fine"></p>
     </div>
@@ -289,6 +298,7 @@
       <div id="tr-rp-head"></div>
       <div id="tr-rp-ctl" class="tr-rp-ctl"><div class="row"><button class="primary" id="tr-rp-play" type="button">Play</button><button class="secondary" id="tr-rp-restart" type="button" disabled>Restart</button><button class="secondary" id="tr-rp-skip" type="button">Show every event now</button><label class="tr-rp-speed">Speed <select id="tr-rp-speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div>
         <div class="tr-rp-pos"><progress id="tr-rp-progress" value="0" max="1"></progress><span id="tr-rp-pos" class="fine" aria-live="polite"></span></div></div>
+      <section id="tr-rp-now" class="tr-now" aria-label="The work at a glance, at this point of the recording"></section>
     </article>
     <div id="tr-rp-body" hidden>
       <div class="grid tr-rp-grid">
@@ -322,8 +332,8 @@
   <article class="card" id="pg-tour"><header><h2>A research agent buys data</h2><span id="tour-mode" class="pill">not started</span></header>
     <p>The owner gives an agent a small budget and one approved shop. Watch what it can and cannot do.</p>
     <ol id="tour-steps" class="tour"></ol>
-    <div class="row"><button id="tour-live" class="primary lg">Start live demo <small>about one minute</small></button><button id="tour-rec" class="secondary">Explore a recorded run</button></div>
-    <p class="fine" id="tour-note">The live demo sends real testnet transactions. The recorded run replays a real run from 19 December 2026 and sends nothing.</p>
+    <div class="row"><button id="tour-live" class="primary lg">Start live demo <small>about one minute</small></button><button id="tour-rec" class="secondary">Explore the v0.3 recorded run</button></div>
+    <p class="fine" id="tour-note">The live demo sends real testnet transactions. The v0.3 recorded run is from 19 December 2026, with one agent and a script as the owner; it sends nothing. The current recording has two agents: <a href="#treasury/replay">watch it in the agent treasury</a>.</p>
   </article>
   <div id="pg-setup" class="card">
     <h2>Or explore on your own</h2>

@@ -29,6 +29,7 @@ import { receiptOfEntry } from './reconcile.js';
 import { markFigures, describe } from './agent/figures.js';
 import { buildRecording, checkRecording, createRecorder } from './agent/recording.js';
 import { createPlayer, SPEEDS } from './agent/player.js';
+import { overviewOf } from './agent/overview.js';
 
 const $ = (id) => document.getElementById(id), root = $('tab-treasury'), short = (s) => `${s.slice(0, 5)}…${s.slice(-5)}`;
 const usd = (v) => { const [i, f = ''] = String(v).split('.'); return `$${i}.${f.padEnd(2, '0').slice(0, 2)}`.replace(/\.00$/, ''); }; // whole cents, never rounded up
@@ -43,7 +44,7 @@ const reason = (r) => ({ InsufficientBalance: 'The treasury does not hold enough
 const KEY = 'hpq-treasury-v1';
 let saved = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') ?? {}; // { env, state: the throwaway treasury, receipts }
 const store = () => sessionStorage.setItem(KEY, JSON.stringify({ ...saved, receipts: (saved.receipts ?? []).map(({ data, before, after, ...r }) => r) }));
-let mode = 'challenge', sim = null, bank = null, journal = null, status = null, runs = [], registry = null, combined = null, stopper = null, receipts = [], loose = [], busy = false;
+let mode = 'challenge', sim = null, bank = null, journal = null, status = null, runs = [], registry = null, combined = null, stopper = null, receipts = [], loose = [], happened = [], busy = false;
 
 // ------------------------------------------------------------------ treasury
 const real = () => saved.env === 'testnet';
@@ -60,7 +61,7 @@ function asOwner(purpose, call, fn) {
   const r = ownerTurn.then(async () => { gate.arm({ purpose, calls: [call()] }); try { return await fn(); } finally { gate.disarm(); doing(); } }); ownerTurn = r.catch(() => {}); return r;
 }
 const doing = (html = '') => { $('tr-doing').innerHTML = html; $('tr-doing').hidden = !html; };
-function keep(r) { receipts.push(r); if (real() && mode !== 'replay') { saved.receipts = receipts; store(); } drawReceipts(); }
+function keep(r) { receipts.push(r); drawNow(); if (real() && mode !== 'replay') { saved.receipts = receipts; store(); } drawReceipts(); }
 function connect() {
   bank = sim; journal = null; if (!real()) return; bank = null; if (!isReady(saved.state)) return;
   setUpTreasury({ state: saved.state, owner: ownerOpts() }).then((t) => { // everything exists already: this only opens it again and sends nothing
@@ -100,7 +101,7 @@ async function settle(key, b) {
   const e = bank.open().find((x) => x.key === key); if (!e) return drawOpen(); b.disabled = true; b.textContent = 'Checking…';
   try {
     const x = await bank.settle(key); if (!isOpen(x)) { const was = receiptOfEntry(receipts, e), facts = { outcome: x.state, evidence: { confirmed: 'ledger', paid: 'ledger', 'failed-on-chain': 'ledger-failed' }[x.state] ?? 'ledger', fundsMoved: ['confirmed', 'paid'].includes(x.state), hash: x.hash, why: x.why };
-      if (was) { Object.assign(was, facts); saved.receipts = receipts; store(); drawReceipts(); } else keep({ agent: e.agent, authorizedBy: key.startsWith('owner') ? 'owner' : 'agent', amount: e.x402 ? formatAmount(e.x402.amount) : e.amount, symbol: e.x402 ? symbolOf(e.x402.asset) : e.symbol, to: e.x402?.payTo ?? e.to, ...facts }); }
+      if (was) { Object.assign(was, facts); saved.receipts = receipts; store(); drawReceipts(); drawNow(); } else keep({ agent: e.agent, authorizedBy: key.startsWith('owner') ? 'owner' : 'agent', amount: e.x402 ? formatAmount(e.x402.amount) : e.amount, symbol: e.x402 ? symbolOf(e.x402.asset) : e.symbol, to: e.x402?.payTo ?? e.to, ...facts }); }
   } catch (err) { doing(err.code === 'ALREADY_SENT' ? 'Another tab is working on this payment right now.' : 'The ledger could not be read. The outcome is still open.'); }
   drawOpen(); drawTreasury();
 }
@@ -125,6 +126,18 @@ const answer = (r) => (isPaid(r) ? 'Paid' : r.outcome === 'refused' ? `Refused: 
 function drawReceipts(list = receipts, table = 'tr-receipts', count = 'tr-count') {
   $(count).textContent = list.length ? `${list.filter(isPaid).length} paid, ${list.filter((r) => ['refused', 'failed-on-chain'].includes(r.outcome)).length} refused` : 'none yet';
   $(table).tBodies[0].innerHTML = list.length ? [...list].reverse().map((r) => `<tr><td>${esc(signer(r))}</td><td>${esc(r.amount)} ${esc(r.symbol)}</td><td>${esc(who(r.to))}</td><td>${answer(r)}</td><td>${r.fundsMoved === true ? 'Yes' : r.fundsMoved === false ? 'No' : 'Not known'}${r.simulated ? ', simulated' : ''}</td><td>${KNOWN[r.evidence] ?? 'Not known yet'}</td><td>${isHash(r.hash) ? link(r.hash) : 'None'}</td></tr>`).join('') : '<tr><td colspan="7" class="fine">Every request that reached the rules is listed here.</td></tr>';
+}
+
+/** The work at a glance. In a replay it follows the events shown so far; an amount always names its asset and who paid. */
+const DECISION = { allowed: 'Allowed', blocked: 'Blocked', reused: 'Reused', owner: 'Needs the owner', approved: 'Approved' };
+function nowHtml(o, source) {
+  const sum = (x) => Object.entries(x).map(([s, v]) => `${esc(v)} ${esc(s)}`).join(' + '), cell = (label, n, note = '', cls = '') => `<div class="${cls}"><dt>${label}</dt><dd>${n}</dd>${note ? `<small>${note}</small>` : ''}</div>`;
+  const paid = [sum(o.byAgents) && `${sum(o.byAgents)} by agents`, sum(o.byOwner) && `${sum(o.byOwner)} with the owner's keys`].filter(Boolean).join('<br>');
+  return `<dl>${cell('Confirmed payments', o.paid, paid)}${cell('Reused, no second payment', o.reused)}${cell('Stopped by a limit', o.stopped, '', o.stopped ? 'no' : '')}${cell('Waiting for the owner', o.waiting, '', o.waiting ? 'wait' : '')}${cell('Outcome not known', o.open, o.open ? 'not sent again' : '', o.open ? 'wait' : '')}</dl>
+    ${Object.keys(o.agents).length ? `<p class="tr-now-agents">${Object.entries(o.agents).map(([a, s]) => `<span><b>${esc(AGENTS[a].name)}</b> ${esc(s)}</span>`).join('')}</p>` : ''}${o.last ? `<p class="tr-now-why"><b class="${o.last.kind}">${DECISION[o.last.kind]}</b> ${esc(o.last.text)}</p>` : ''}<p class="fine">${source}</p>`;
+}
+function drawNow() {
+  const o = overviewOf({ events: happened, receipts, why: (name) => reason({ name }) }); o.waiting += loose.length; $('tr-now').innerHTML = nowHtml(o, real() ? 'Counted from the receipts below: real payments on Stellar testnet, test money.' : 'Counted from the receipts below: simulated payments, no transaction.');
 }
 
 // ------------------------------------------------------------------ timeline, approvals, result
@@ -165,12 +178,13 @@ function lineOf(e, script, ownerLabel) {
 const receiptOf = (e, evidence) => (e.layer === 'contract' || (e.layer === 'settlement' && e.authorizedBy) ? { ...e, evidence: evidence ?? (e.simulated ? 'simulated' : isPaid(e) ? 'ledger' : e.outcome === 'refused' ? 'contract-simulation' : 'open') } : null);
 function onEvent(script, recorder = null) {
   return (e) => {
-    recorder?.event(e); addLine(...lineOf(e, script));
+    recorder?.event(e); happened.push(e); drawNow(); addLine(...lineOf(e, script));
     const r = receiptOf(e); if (r) { keep(r); drawTreasury(); }
     drawInbox();
   };
 }
 function drawInbox() {
+  drawNow();
   const open = [...runs.flatMap((r) => r.desk.requests().filter((q) => ['waiting', 'signing'].includes(q.state)).map((q) => ({ ...q, live: true }))), ...loose];
   $('tr-inbox-n').textContent = open.length ? `${open.length} waiting` : 'empty'; $('tr-inbox-n').className = `pill ${open.length ? 'warn' : ''}`;
   $('tr-inbox').innerHTML = open.length ? open.map((q) => `<li class="approval"><div class="kv"><span>Asked by</span><b>${esc(AGENTS[q.agent].name)}</b><span>Pay</span><b>${esc(q.amount)} ${esc(q.symbol)}${q.item ? ` for ${esc(q.item)}` : ''}</b><span>To</span><b>${esc(who(q.to))} <code>${esc(short(q.to))}</code></b><span>Why it needs you</span><b>${esc(reason({ name: q.refusedBecause }))}</b></div>
@@ -254,7 +268,7 @@ function summaryHtml(s, you = true) {
   const m = (o) => (Object.keys(o).length ? Object.entries(o).map(([k, v]) => `${esc(v)} ${esc(k)}`).join(' + ') : 'nothing');
   return `<div class="tr-sum"><p class="tr-sum-head"><b>${s.productsPurchased}</b> data products purchased · <b>${s.reuses}</b> authorized reuses · <b>${s.duplicatePayments}</b> duplicate payments</p><div class="kv">${Object.entries(s.paidBy).map(([a, v]) => `<span>${esc(AGENTS[a].name)} paid</span><b>${m(v)}</b>`).join('')}<span>Payments made</span><b>${s.payments}</b><span>Paid on ${you ? 'your' : 'the owner\'s'} approval</span><b>${m(s.ownerAuthorized)}</b>${Object.keys(s.avoided).length ? `<span>Payments avoided</span><b>${m(s.avoided)}<br><small>a reuse replaced a payment the agent was allowed to make, at the offered price</small></b>` : ''}${s.ownerRequestsAvoided ? `<span>Owner requests avoided</span><b>${s.ownerRequestsAvoided}</b>` : ''}<span>Sharing</span><b>${s.sharing ? 'on, this treasury and task only' : 'off'}</b><span>Shared budget left</span><b>${s.sharedLeftUsd === null ? 'not read' : usd(s.sharedLeftUsd)}</b><span>Model</span><b>${!s.modelCalled ? 'No model was called' : s.modelUsd === null ? 'Cost not fully measured' : `$${s.modelUsd.toFixed(4)}`}</b></div><p class="fine">USDC, XLM and model costs are kept apart: no conversion rate is applied. Network fees are listed per agent below.</p></div>`;
 }
-function clearWork() { runs = []; loose = []; combined = null; lastRecording = null; $('tr-save').hidden = true; $('tr-line').innerHTML = ''; $('tr-result').hidden = $('tr-cost').hidden = true; drawInbox(); }
+function clearWork() { happened = []; drawNow(); runs = []; loose = []; combined = null; lastRecording = null; $('tr-save').hidden = true; $('tr-line').innerHTML = ''; $('tr-result').hidden = $('tr-cost').hidden = true; drawInbox(); }
 
 // ------------------------------------------------------------------ mode 2: challenges
 const need = () => { if (!bank) throw new Error('Create the test treasury first, or switch to simulated payments.'); return bank; };
@@ -332,7 +346,7 @@ function stepsOf1(r) {
   const no = r.transcript.filter((x) => x.outcome === 'refused').map((t) => { const o = r.offers.find((x) => x.item === 'market-mirror'); return { agent: 'research', authorizedBy: 'agent', amount: String(o.xlm), symbol: 'XLM', to: o.payTo, outcome: 'refused', evidence: 'recorded', name: t.name, fundsMoved: false, hash: null }; });
   if (out.length) out.at(-1).receipts = [...paid, ...no]; return out;
 }
-const budgets = (b) => `<span>Shared budget, 24 hours</span><b>${usd(b.shared.limitUsd)}</b>${Object.entries(b.agents).map(([a, x]) => `<span>${esc(AGENTS[a].name)}</span><b>${usd(x.perPaymentUsd)} a payment, ${usd(x.dailyUsd)} a day; may pay only ${x.payees.map((p) => esc(who(p))).join(', ')}</b>`).join('')}`;
+const budgets = (b) => `<span>Shared budget, 24 hours</span><b>${usd(b.shared.limitUsd)}, ${usd(b.shared.leftUsd)} left after the run</b>${Object.entries(b.agents).map(([a, x]) => `<span>${esc(AGENTS[a].name)}</span><b>${usd(x.perPaymentUsd)} a payment, ${usd(x.dailyUsd)} a day; may pay only ${x.payees.map((p) => esc(who(p))).join(', ')}</b>`).join('')}`;
 function head2(r) {
   const m = r.meta, model = m.planner.kind === 'model';
   return `<div class="kv tr-rp-facts"><span>Recorded</span><b>${esc(when(r.events[0].at))}</b><span>Who decided</span><b>${model ? `AI model: <code>${esc(m.planner.name)}</code>` : 'A fixed script, no AI'}</b><span>Payments</span><b>${m.payments === 'testnet' ? 'Real transactions on Stellar testnet (test money)' : 'Simulated in the browser; no transaction'}</b><span>Owner approval</span><b>${m.owner.by === 'person' ? 'Clicked by a person' : 'Clicked by a test script, not a person'}${m.owner.method === 'passkey' ? ' · signed with a passkey (WebAuthn, user verification required)' : m.owner.method === 'software-key' ? ' · signed with software keys, not a passkey' : ''}<br><small>${esc(m.owner.note)}</small></b><span>Sharing between agents</span><b>${m.sharing ? 'On, for this treasury and task only' : 'Off'}</b>${m.treasury.account ? `<span>Treasury</span><b><a href="https://stellar.expert/explorer/testnet/contract/${esc(m.treasury.account)}" target="_blank" rel="noopener">${esc(short(m.treasury.account))} ↗</a></b>` : ''}${budgets(m.budgets)}</div><blockquote class="goal">${esc(m.task)}</blockquote>`;
@@ -354,7 +368,7 @@ function showStep(i) {
   const s = steps[i]; addLine(...s.line, rp('line')); for (const r of s.receipts ?? (s.receipt ? [s.receipt] : [])) rpReceipts.push(r); drawReceipts(rpReceipts, 'tr-rp-receipts', 'tr-rp-count');
 }
 function drawControls() {
-  if (!player) return; const p = player, a = steps[0]?.at ?? 0, now = p.position ? steps[p.position - 1].at - a : 0, end = (steps.at(-1)?.at ?? a) - a, mmss = (ms) => `${Math.floor(ms / 60000)}:${String(Math.round(ms / 1000) % 60).padStart(2, '0')}`;
+  if (!player) return; if (rec.v === 2) rp('now').innerHTML = player.position ? nowHtml(overviewOf({ events: rec.events.slice(0, player.position), receipts: rpReceipts, why: (name) => reason({ name }) }), `After event ${player.position} of ${player.total} of the recording. ${rec.meta.payments === 'testnet' ? 'The payments are real transactions on Stellar testnet, test money.' : 'The payments were simulated.'}`) : ''; const p = player, a = steps[0]?.at ?? 0, now = p.position ? steps[p.position - 1].at - a : 0, end = (steps.at(-1)?.at ?? a) - a, mmss = (ms) => `${Math.floor(ms / 60000)}:${String(Math.round(ms / 1000) % 60).padStart(2, '0')}`;
   rp('play').textContent = p.playing ? 'Pause' : p.done ? 'Played' : p.position ? 'Continue' : 'Play'; rp('play').disabled = p.done && !p.playing; rp('skip').disabled = p.done; rp('restart').disabled = !p.position;
   rp('progress').max = p.total; rp('progress').value = p.position; rp('pos').textContent = `${p.position} of ${p.total} events · ${mmss(now)} of ${mmss(end)} recorded time`;
 }
@@ -366,17 +380,18 @@ function note() {
   $('tr-note').innerHTML = mode === 'live' ? (model ? `<b>A real model decides.</b> ${t ? 'Its payments are real transactions on Stellar testnet.' : 'Payments are simulated: no transaction is sent.'}` : `<b>Live AI needs a model on the server.</b> You can watch the recorded model run, or run the same steps with a fixed script${t ? ' and real testnet payments' : ''}.`)
     : mode === 'challenge' ? (t ? '<b>Real payments on Stellar testnet, no AI.</b> You send the requests yourself. The contracts answer. Test money only.' : '<b>Simulation, no AI and no transactions.</b> You send the requests yourself. Amounts are example figures.') : '<b>Recording of an earlier run.</b> Nothing is sent, signed or asked of a model while you watch. Open any transaction to check it.';
 }
+let drawn = false; // false until the live or challenge view was drawn once: the page can open on the recording
 let parked = null; // the live or challenge view, kept as it was while a recording is shown
 async function setMode(m) {
   if (busy && m !== mode) return; const from = mode; mode = m; for (const b of root.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === m));
   if (m === 'replay') { // only hides the live view: its runs, receipts and treasury stay untouched
-    if (from !== 'replay') parked = { mode: from, work: $('tr-work').hidden };
+    if (from !== 'replay' && drawn) parked = { mode: from, work: $('tr-work').hidden };
     for (const k of ['live', 'challenge', 'treasury', 'work', 'receipts-card']) $(`tr-${k}`).hidden = true; $('tr-replay').hidden = false; note();
     return loadRecord().catch((e) => { rec = null; player = null; rp('body').hidden = rp('ctl').hidden = true; rp('head').innerHTML = `<p class="notice">The recording could not be loaded.${/^not a recording/.test(e.message) ? ` ${esc(e.message.slice(0, 200))}.` : ''}</p>`; });
   }
   player?.pause(); $('tr-replay').hidden = true; $('tr-receipts-card').hidden = false;
   if (from === 'replay' && parked?.mode === m) { $(`tr-${m}`).hidden = false; $('tr-treasury').hidden = false; $('tr-work').hidden = parked.work; parked = null; note(); return; }
-  parked = null;
+  parked = null; drawn = true;
   for (const k of ['live', 'challenge']) $(`tr-${k}`).hidden = k !== m; $('tr-treasury').hidden = false; $('tr-work').hidden = true; $('tr-inbox-card').hidden = false; $('tr-last-out').innerHTML = $('tr-force-out').innerHTML = '';
   $('tr-run-kind').textContent = real() ? 'real testnet payments' : 'simulation'; $('tr-run-kind').className = 'pill'; doing(); receipts = real() ? saved.receipts ?? [] : []; clearWork(); await sim.reset(); drawReceipts(); drawOpen(); note(); await drawTreasury();
   if (m === 'live') await checkModel();
@@ -387,8 +402,10 @@ async function drawRaces(chosen = 0) {
   try { contests ??= await (await fetch('races.json')).json(); $('tr-races').innerHTML = racesHtml(contests.races, contests.check, chosen); } catch { $('tr-races').innerHTML = '<p class="fine">The record could not be loaded, so no contest is shown.</p>'; }
 }
 let ready = null;
-const open = () => (ready ??= (async () => { const snapshot = await (await fetch('agent/snapshot.json')).json(); sim = createSimulation({ snapshot, latencyMs: 350 }); connect(); drawRaces(); await setMode(mode); })().catch(() => { ready = null; $('tr-note').innerHTML = '<b>This page could not be loaded completely.</b> Check your connection and open it again.'; }));
-addEventListener('view', (e) => { if (e.detail === 'treasury') open(); });
+const open = () => (ready ??= (async () => { const snapshot = await (await fetch('agent/snapshot.json')).json(); sim = createSimulation({ snapshot, latencyMs: 350 }); connect(); drawRaces(); await setMode(wanted() ?? mode); })().catch(() => { ready = null; $('tr-note').innerHTML = '<b>This page could not be loaded completely.</b> Check your connection and open it again.'; }));
+/** #treasury/replay opens the recording and #treasury/limits the challenge: the addresses other pages link to. */
+const wanted = () => ({ '#treasury/replay': 'replay', '#treasury/limits': 'challenge' })[location.hash] ?? null;
+addEventListener('view', (e) => { if (e.detail === 'treasury') { const again = !!ready; open().then(() => { if (again && wanted() && mode !== wanted()) setMode(wanted()); }); } });
 root.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled || !sim) return; const d = b.dataset;
   if (d.mode) return setMode(d.mode); if (d.env) return setEnv(d.env); if (d.settle) return settle(d.settle, b); if (b.id === 'tr-create') return create(b); if (b.id === 'tr-confirm-yes' || b.id === 'tr-confirm-no') return answerSetup?.(b.id === 'tr-confirm-yes'); if (d.tr === 'replay') return setMode('replay'); if (d.tr === 'script') return start(localTurn(scriptProvider), true);

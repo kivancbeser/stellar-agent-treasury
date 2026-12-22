@@ -44,11 +44,14 @@ function line(g, i, on) {
   return `<tr class="${on ? 'on' : ''}"><td>${esc(p.ledger)}</td><td>${usd(g.before)} to ${usd(g.after)}</td><td>${esc(NAMES[p.agent])} ${tx(p.hash)}</td><td>${esc(NAMES[n.agent])} ${tx(n.hash)}</td><td>${refusal(n)}</td><td><button class="ghost xs" type="button" data-race="${i}" ${on ? 'disabled' : ''}>Show</button></td></tr>`;
 }
 
+/** One contest: the shared budget before, both requests, the shared budget after. */
+export const contestHtml = (r) => `<div class="tr-race"><div class="tr-race-left"><span class="fine">Shared budget before</span><b>${usd(r.before)}</b></div><div class="tr-race-two">${r.requests.map(card).join('')}</div><div class="tr-race-left"><span class="fine">Shared budget after</span><b>${usd(r.after)}</b></div></div>`;
+
 /** One contest large, all of them in a table. `check` = the later look at the ledger, or null. */
 export function racesHtml(races, check = null, chosen = 0) {
   const good = races.filter((r) => !raceProblems(r).length); if (!good.length) return '<p class="fine">The record could not be read, so no contest is shown.</p>';
   const at = Math.min(chosen, good.length - 1), r = good[at], seen = check?.contests?.filter((c) => c.ok && good.some((g) => g.requests[0].ledger === c.ledger)).length;
-  return `<div class="tr-race"><div class="tr-race-left"><span class="fine">Shared budget before</span><b>${usd(r.before)}</b></div><div class="tr-race-two">${r.requests.map(card).join('')}</div><div class="tr-race-left"><span class="fine">Shared budget after</span><b>${usd(r.after)}</b></div></div>
+  return `${contestHtml(r)}
     <p class="fine">Both transactions are in ledger ${esc(r.requests[0].ledger)}. ${r.requests.every((x) => x.acceptedAlone) ? 'Before sending, the contracts had accepted each request on its own. ' : ''}One payment used the shared budget, so the contract refused the other.</p>
     <h3>All ${good.length} recorded contests</h3><div class="scrollx"><table class="tr-ba"><thead><tr><th>Ledger</th><th>Shared budget</th><th>Paid</th><th>Refused</th><th>Reason</th><th></th></tr></thead><tbody>${good.map((g, i) => line(g, i, i === at)).join('')}</tbody></table></div>
     <p class="fine">Run on ${esc(day(r.date))} with ${esc(r.policy)}. AI model: ${esc(r.model)}. A script made the requests and played the owner, each time with a new treasury.${check ? ` Looked up again on ${esc(day(check.at))}: ${seen} of ${good.length} match the ledger.` : ''}</p>`;

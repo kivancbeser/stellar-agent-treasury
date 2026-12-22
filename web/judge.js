@@ -1,35 +1,78 @@
-// Judge tour: eight short steps built from the recorded evidence. Read-only: it never starts a transaction.
-import { evidence, ledgerHtml } from './verified.js';
-import { esc, rows, receiptHtml, statusHtml, txUrl, REPO } from './receipt.js';
-const $ = (id) => document.getElementById(id);
-let at = 0, model = null;
-const run = async () => (model ??= await fetch('agent-run.json').then((r) => { if (!r.ok) throw new Error('missing'); return r.json(); }));
-const receipt = (id) => async () => { const r = (await evidence()).find((x) => x.id === id); return `<div class="rc inline">${receiptHtml(r).replace('id="rc-h"', '')}</div>`; };
-const no = (title, code, why) => `<div class="refusal"><p><b>${title}</b> ${statusHtml('refused')}</p><p>${why}</p><code>${code}</code></div>`;
+// Judge tour: seven short steps. Everything shown is a recording of something that happened on Stellar testnet, read from two files the
+// build makes: agent-run-2.json (the two-agent run) and races.json (the contests for the last dollar). Read-only: no model call, no
+// transaction, no wallet. Each step says who decided and who approved.
+import { esc, txUrl } from './receipt.js';
+import { checkRecording } from './agent/recording.js';
+import { AGENTS } from './agent/tools.js';
+import { contestHtml, raceProblems } from './agent/races.js';
+import { TESTNET_PAYEES } from './agent/testnet-backend.js';
+import { agentRefusalAdvice } from '../sdk/src/index.js';
+const $ = (id) => document.getElementById(id), get = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error('missing'); return r.json(); });
+let at = 0, run = null, contests = null, build = null;
+const theRun = async () => (run ??= checkRecording(await get('agent-run-2.json')));
+const theContests = async () => (contests ??= (await get('races.json')).races.filter((r) => !raceProblems(r).length));
+const name = (a) => esc(AGENTS[a].name), usd = (v) => `$${(Math.floor(Number(v) * 100 + 1e-6) / 100).toFixed(2)}`, xlm = (stroops) => `${(stroops / 1e7).toFixed(7).replace(/0+$/, '')} XLM`;
+const tx = (h, t = `Transaction ${h.slice(0, 8)}…`) => `<a href="${esc(txUrl(h))}" target="_blank" rel="noopener">${t} ↗</a>`;
+const act = (cls, title, text, more = '') => `<div class="jd-act ${cls}"><b>${title}</b><p>${text}</p>${more}</div>`;
+const paidBy = (r, who) => r.events.filter((e) => e.outcome === 'paid' && e.authorizedBy === who), need = (x) => { if (!x) throw new Error('the recording does not hold this step'); return x; };
+const label = { sent: 'Recorded on Stellar testnet', script: 'Requests by a script, no AI', model: 'Decisions by a real AI model', owner: 'Approval by a test script, virtual passkey' };
+/** A document of this repository. Linked only when this build knows the public address of its own source; named as a path otherwise. */
+async function doc(path, text) { build ??= await get('build.json').catch(() => ({})); const own = build.commit && build.docsRef === build.commit; return own ? `<a href="${esc(build.sourceUrl.replace('/tree/', '/blob/'))}/${path}" target="_blank" rel="noopener">${text} ↗</a>` : `${text}: <code>${path}</code>`; }
+
+/** Totals of the run, from the recording. USDC, XLM and USD stay apart. */
+export function totalsOf(r) {
+  const fee = r.events.filter((e) => e.outcome === 'paid').reduce((n, e) => n + (e.networkFee?.stroops ?? NaN), 0), s = r.combined.summary;
+  return { agent: paidBy(r, 'agent'), owner: paidBy(r, 'owner'), reuses: r.events.filter((e) => e.event === 'reused a purchase of the other agent'), feeStroops: fee, modelUsd: s.modelUsd, calls: r.runs.reduce((n, x) => n + (x.econ.model.turns ?? NaN), 0), shared: r.meta.budgets.shared, complete: r.combined.complete, duplicates: s.duplicatePayments };
+}
+const known = (v, f) => (Number.isFinite(v) ? f(v) : 'not recorded');
+
 const STEPS = [
-  { t: 'Meet the treasury', why: 'One account holds the money. Two AI agents may spend from it, each with its own key.', b: 'You decide the limits once. You do not have to watch every payment.', mode: 'How the live demo is set up',
-    body: () => `<div class="scrollx"><table class="support"><thead><tr><th>Agent</th><th>May pay</th><th>Per payment</th><th>Per 24 hours</th></tr></thead><tbody><tr><td>Research agent</td><td>Data shop</td><td>2 XLM</td><td>5 XLM</td></tr><tr><td>Operations agent</td><td>Network health service</td><td>1 XLM</td><td>3 XLM</td></tr><tr><td><b>Both together</b></td><td></td><td></td><td><b>7 XLM</b></td></tr></tbody></table></div><p class="fine">The contract counts the budgets in USD, at the Reflector price when the treasury is made. The XLM amounts are the starting values.</p>` },
-  { t: 'An agent buys on its own', why: 'A real AI model (Claude) was asked for a market note. It picked this data set and bought it.', b: 'Small purchases need no one. The contract on Stellar checked every limit first.', mode: 'Recorded', body: receipt('model-hour') },
-  { t: 'The limits hold', why: 'In the same recorded run, two other purchases did not pass.', b: 'A fooled model or a stolen agent key still cannot pay a stranger or go above its limit.', mode: 'Recorded',
-    body: async () => { const e = await run(), day = e.offers.find((o) => o.item === 'market-day'), f = e.transcript.find((x) => /^forced payment/.test(x.event)); if (f?.outcome !== 'refused') throw new Error('incomplete');
-      return no('Payment to an address the owner never approved', esc(f.name), 'We forced this attempt ourselves; the model had not asked for it. The contract refused it.') + `<div class="refusal"><p><b>${day.xlm} XLM for the daily data</b> <span class="st-wait stat">Needs the owner</span></p><p>Above the 2 XLM limit per payment. The read-only check told the model so, and it asked the owner instead of trying.</p><code>PerTxUnitLimitExceeded</code></div><p class="fine">No transaction was sent in either case, so there is none to link to.</p>`; } },
-  { t: 'The owner approves one payment', why: 'The agent explained why it needed the larger data set. The owner keys signed exactly that payment.', b: 'Exceptions do not raise the limit. The agent\'s budget stayed as it was.', mode: 'Recorded; a script stood in for the owner', body: receipt('model-day') },
-  { t: 'The same rules in USDC', why: 'The contract is not tied to XLM. This agent may spend at most 1 USDC per payment.', b: 'Teams can budget in the currency they account in.', mode: 'Recorded', body: receipt('usdc-agent') },
-  { t: 'What the agent delivered', why: 'This is the note Claude wrote from the data it bought.', b: 'The agent finished useful work inside its budget.', mode: 'Recorded',
-    body: async () => { const e = await run(); return `<blockquote class="goal">${esc(e.objective.split('\n')[0])}</blockquote><pre class="report" tabindex="0" aria-label="Report written by the model">${esc(e.report)}</pre><p class="fine">Model: ${esc(e.planner.name)}. One recorded run.</p>`; } },
-  { t: 'Check it yourself', why: 'Every payment in this tour can be opened on Stellar testnet.', b: 'You do not have to trust this page.', mode: 'Recorded', body: async () => `<ol class="ledger">${ledgerHtml(await evidence())}</ol><p class="fine">Testnet is reset from time to time. Old links can then stop working; the source records stay on GitHub.</p>` },
-  { t: 'Build with it', why: 'Open-source contracts, a JavaScript SDK with types, and a read-only MCP server for AI tools.', b: 'It adds to compatible OpenZeppelin smart accounts. They keep their address.', mode: 'Testnet, unaudited',
-    body: () => `<ul class="plain"><li><a href="#developers" data-goto="developers">SDK examples and fee measurements</a></li><li><a href="#upgrade" data-goto="upgrade">Upgrade an existing account</a></li><li><a href="${REPO}docs/JUDGE_GUIDE.md" target="_blank" rel="noopener">Judge guide ↗</a></li><li><a href="${REPO}docs/v030/AGENT_MODULE.md" target="_blank" rel="noopener">How the agent contracts work ↗</a></li><li><a href="${REPO}contracts/agent-policy" target="_blank" rel="noopener">Contract source ↗</a></li></ul><p>Now try it live. It sends real testnet transactions, and only after you press start.</p><button class="primary" data-goto="playground">Open the live demo</button>` },
+  { t: 'One treasury. Multiple AI agents. One enforceable budget.', s: 'What it is', why: 'Teams give AI agents money to buy data and services. Here the agents share one stablecoin treasury, and contracts on Stellar enforce what they may spend.', mode: ['sent'],
+    b: 'Two agents that each stay inside their own limit can still overspend together. A check inside the agents\' app is gone when the app is wrong or the model is fooled.',
+    body: async () => { const { shared, agents } = (await theRun()).meta.budgets, payee = (a) => ({ [TESTNET_PAYEES.shop]: 'Data shop' })[a] ?? 'Network health service';
+      return `<div class="scrollx"><table class="support"><thead><tr><th>Who</th><th>May pay</th><th>Per payment</th><th>Any 24 hours</th></tr></thead><tbody>${Object.entries(agents).map(([a, x]) => `<tr><td>${name(a)}</td><td>${x.payees.map(payee).join(', ')}</td><td>${usd(x.perPaymentUsd)}</td><td>${usd(x.dailyUsd)}</td></tr>`).join('')}<tr><td><b>Both together</b></td><td></td><td></td><td><b>${usd(shared.limitUsd)}</b></td></tr></tbody></table></div><p class="fine">The limits of the recorded run in steps 3 to 6. ${Object.values(agents).map((x) => usd(x.dailyUsd)).join(' and ')} would allow more than ${usd(shared.limitUsd)} in total: the shared limit is a rule of its own.</p>`; } },
+  { t: 'Two agents want the last dollar', s: 'The last dollar', why: 'Both requests were valid alone, and both were sent at the same moment. One was paid. Stellar refused the other.', mode: ['sent', 'script'],
+    b: 'The budget holds when agents act at the same time, without a server in between that has to be right.',
+    body: async () => { const all = await theContests(), r = need(all[0]); return `${contestHtml(r)}<p class="fine">Both transactions are in ledger ${esc(r.requests[0].ledger)}. We ran this ${all.length} times with new treasuries: each time exactly one of the two was paid. <a href="#treasury/limits">See all ${all.length} in the agent treasury</a>.</p>`; } },
+  { t: 'Now the agents get real work', s: 'A shared task', why: 'Two agents, driven by an AI model, get the same research task. Each one looks at what it could buy and asks what its limits allow.', mode: ['sent', 'model'],
+    b: 'The model chooses what to ask for. It never holds a key and cannot change a limit or a recipient.',
+    body: async () => { const r = await theRun(), look = (a) => r.events.filter((e) => e.agent === a && e.event === 'evaluated an offer');
+      return `<blockquote class="goal">${esc(r.meta.task)}</blockquote><div class="jd-who">${['research', 'operations'].map((a) => `<div><b>${name(a)}</b>${look(a).map((e) => `<p>${esc(e.item)}: ${e.outcome === 'allow' ? 'may buy alone' : `needs the owner. <span class="fine">${esc(agentRefusalAdvice(e.name).text)}</span>`}</p>`).join('')}</div>`).join('')}</div><p class="fine">Model: ${esc(r.meta.planner.name)}. The task asks for past prices; it is not investment advice.</p>`; } },
+  { t: 'One agent buys, the other reuses', s: 'Buy once, reuse', why: 'The Research Agent bought the hourly prices from its own budget. The Operations Agent needed the same data and did not pay again.', mode: ['sent', 'model'],
+    b: 'Agents in one team often need the same data. The purchase is shared only inside this treasury and task, and only because the seller\'s terms allow it.',
+    body: async () => { const r = await theRun(), p = need(paidBy(r, 'agent')[0]), u = need(r.events.find((e) => e.event === 'reused a purchase of the other agent' && e.item === p.item)), ask = r.events.find((e) => e.event === 'asks to buy' && e.item === p.item);
+      return act('ok', `${name(p.agent)} paid ${esc(p.amount)} ${esc(p.symbol)}`, `For ${esc(p.item)}, over x402, signed with the agent's own key. ${tx(p.hash)}`, ask?.reason ? `<q>${esc(ask.reason)}</q>` : '') + act('reuse', `${name(u.agent)} paid nothing`, `It received the same data from the ${name(u.from)}. There is no second transaction.`); } },
+  { t: 'A larger payment needs the owner', s: 'Owner approval', why: 'The 20-hour data set costs more than an agent may pay at once. The agent asked, and the owner\'s keys approved exactly this payment.', mode: ['sent', 'model', 'owner'],
+    b: 'An exception is one payment. It does not raise a limit and does not use up the agents\' budget.',
+    body: async () => { const r = await theRun(), p = need(paidBy(r, 'owner')[0]), ask = need(r.events.find((e) => e.event === 'asks the owner' && e.agent === p.agent && e.item === p.item)), u = r.events.find((e) => e.event === 'reused a purchase of the other agent' && e.item === p.item), waits = r.events.some((e) => e.event === 'waits for the other agent\'s owner request' && e.item === p.item);
+      return act('wait', `${name(p.agent)} asked for ${esc(p.amount)} ${esc(p.symbol)}`, `The limit is ${usd(r.meta.budgets.agents[p.agent].perPaymentUsd)} per payment.`, `<q>${esc(ask.reason)}</q>`) + act('ok', `Paid once: ${esc(p.amount)} ${esc(p.symbol)}`, `Signed with both owner keys: a passkey and a post-quantum key. ${tx(p.hash)}`) + (u ? act('reuse', `${name(u.agent)} reused it`, `${waits ? 'It wanted the same data, so the owner was asked only once.' : 'It did not pay again.'}`) : '')
+        + `<p class="notice"><b>${r.meta.owner.by === 'person' ? 'Clicked by a person.' : 'No person approved this.'}</b> ${esc(r.meta.owner.note)} On your own test treasury you can use a real passkey.</p>`; } },
+  { t: 'The report is done, and the accounts add up', s: 'Result and cost', why: 'Both agents delivered. The treasury software joined the purchased data into one report and checked every payment against the ledger.', mode: ['sent', 'model', 'owner'],
+    b: 'You see what the work cost, in which currency, and who allowed it.',
+    body: async () => { const r = await theRun(), t = totalsOf(r), pay = (l) => l.map((e) => `${esc(e.amount)} ${esc(e.symbol)}`).join(' + ');
+      return `<div class="kv"><span>Combined report</span><b>${t.complete ? 'complete' : 'incomplete'}</b><span>Paid by an agent</span><b>${pay(t.agent)}<br><small>counted against the shared budget: ${usd(t.shared.leftUsd)} of ${usd(t.shared.limitUsd)} left</small></b><span>Paid with the owner's keys</span><b>${pay(t.owner)}<br><small>not taken from the agents' budget</small></b><span>Reuses</span><b>${t.reuses.length} <small>and ${t.duplicates} duplicate payments</small></b><span>Network fees</span><b>${known(t.feeStroops, xlm)}<br><small>paid by the x402 facilitators, not the treasury</small></b><span>AI model</span><b>${known(t.modelUsd, (v) => `$${v.toFixed(4)}`)}<br><small>${known(t.calls, (n) => `${n} calls`)}, at list price</small></b></div>
+        <details><summary>Read the combined report</summary><pre class="report" tabindex="0">${esc(r.combined.text)}</pre></details>`; } },
+  { t: 'Check it yourself', s: 'Check the evidence', why: 'Every payment in this tour is a transaction you can open on Stellar testnet.', mode: ['sent'], b: 'You do not have to trust this page.',
+    body: async () => { const r = await theRun(), t = totalsOf(r), c = need((await theContests())[0]), row = (what, who, h) => `<tr><td>${what}</td><td>${who}</td><td>${tx(h, `${h.slice(0, 8)}…`)}</td></tr>`;
+      return `<div class="scrollx"><table class="support"><thead><tr><th>What</th><th>Signed by</th><th>Transaction</th></tr></thead><tbody>${c.requests.map((x) => row(`Last dollar: ${x.outcome === 'confirmed' ? 'paid' : 'refused'}`, name(x.agent), x.hash)).join('')}${t.agent.map((e) => row(`${esc(e.amount)} ${esc(e.symbol)}, ${esc(e.item)}`, name(e.agent), e.hash)).join('')}${t.owner.map((e) => row(`${esc(e.amount)} ${esc(e.symbol)}, ${esc(e.item)}`, 'Owner keys (test script)', e.hash)).join('')}</tbody></table></div>
+        <div class="row"><a class="button primary" href="#treasury/replay">Replay the run event by event</a><a class="button secondary" href="#treasury/limits">Try to break the limits</a></div>
+        <ul class="plain"><li>${await doc('docs/full-orbit/EVIDENCE-MAP.md', 'Evidence map: every claim and its source')}</li><li><a href="https://stellar.expert/explorer/testnet/contract/${esc(r.meta.treasury.account)}" target="_blank" rel="noopener">The treasury of this run ↗</a></li><li><a href="#developers" data-goto="developers">Build with it: SDK and MCP</a></li><li><a href="#playground" data-goto="playground">Earlier recording (v0.3, one agent, 19 December) in the playground</a></li></ul><p class="fine">Testnet only, not audited. Testnet is reset from time to time; old links can then stop working.</p>`; } },
 ];
-$('jd-dots').innerHTML = STEPS.map((s, i) => `<li><button data-step="${i}"><span>${i + 1}</span><b>${s.t}</b></button></li>`).join('');
+$('jd-dots').innerHTML = STEPS.map((s, i) => `<li><button data-step="${i}"><span>${i + 1}</span><b>${s.s}</b></button></li>`).join('');
 async function draw(focus) {
-  const s = STEPS[at], me = at; $('jd-n').textContent = `Step ${at + 1} of ${STEPS.length}`; $('jd-t').textContent = s.t; $('jd-why').textContent = s.why; $('jd-b').textContent = s.b; $('jd-mode').textContent = s.mode;
+  const s = STEPS[at], me = at; $('jd-n').textContent = `Step ${at + 1} of ${STEPS.length}`; $('jd-t').textContent = s.t; $('jd-why').textContent = s.why; $('jd-b').textContent = s.b; $('jd-mode').innerHTML = s.mode.map((m) => `<span>${label[m]}</span>`).join('');
   for (const b of $('jd-dots').querySelectorAll('button')) { const i = Number(b.dataset.step); b.classList.toggle('past', i < at); if (i === at) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }
-  $('jd-prev').disabled = at === 0; $('jd-next').hidden = at === STEPS.length - 1; $('jd-restart').hidden = at === 0;
-  let html; try { html = await s.body(); } catch { html = `<p>The recorded data could not be loaded. Check your connection.</p><button class="secondary" data-step="${at}">Try again</button> <a href="${REPO}docs/JUDGE_GUIDE.md" target="_blank" rel="noopener">Read the same evidence on GitHub ↗</a>`; }
-  if (me !== at) return; $('jd-body').innerHTML = html; if (focus) $('jd-t').focus({ preventScroll: true });
+  $('jd-prev').disabled = at === 0; $('jd-next').hidden = at === STEPS.length - 1; $('jd-restart').hidden = at === 0; if (focus) $('jd-t').focus({ preventScroll: true });
+  const slow = setTimeout(() => { if (me === at) $('jd-body').innerHTML = '<p class="fine" role="status">Loading the recording…</p>'; }, 250);
+  let html; try { html = await s.body(); } catch { html = `<p>The recorded data could not be loaded. Check your connection.</p><button class="secondary" data-step="${at}">Try again</button>`; } finally { clearTimeout(slow); }
+  if (me === at) $('jd-body').innerHTML = html;
 }
 const go = (n, push = true) => { at = Math.min(STEPS.length - 1, Math.max(0, n)); if (push) history.pushState(null, '', `#judge/${at + 1}`); draw(push); if (push && $('tab-judge').getBoundingClientRect().top < 0) scrollTo({ top: 0 }); };
 $('tab-judge').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.step) go(Number(b.dataset.step)); else if (b.id === 'jd-next') go(at + 1); else if (b.id === 'jd-prev') go(at - 1); else if (b.id === 'jd-restart') go(0); else if (b.id === 'jd-exit') document.querySelector('nav button[data-tab=home]').click(); });
 document.addEventListener('keydown', (e) => { if (!$('tab-judge').classList.contains('active') || document.querySelector('dialog[open]') || /INPUT|SELECT|TEXTAREA|PRE/.test(e.target.tagName) || e.altKey || e.metaKey || e.ctrlKey) return; if (e.key === 'ArrowRight' && at < STEPS.length - 1) go(at + 1); if (e.key === 'ArrowLeft' && at > 0) go(at - 1); });
 addEventListener('view', (e) => { if (e.detail !== 'judge') return; const n = Number(location.hash.split('/')[1]); go(Number.isInteger(n) && n > 0 ? n - 1 : 0, false); });
+
+// The same totals on the overview page.
+theRun().then((r) => { const t = totalsOf(r), one = (k, v, s) => `<div><dt>${k}</dt><dd>${v}<small>${s}</small></dd></div>`, sum = (l) => l.map((e) => `${esc(e.amount)} ${esc(e.symbol)}`).join(' + ');
+  $('run-facts').innerHTML = `<dl>${one('Agent paid alone', sum(t.agent), `within its limits. ${t.agent.map((e) => tx(e.hash, 'Transaction')).join(' ')}`)}${one('Paid with the owner\'s keys', sum(t.owner), `above the agent limit. ${t.owner.map((e) => tx(e.hash, 'Transaction')).join(' ')}`)}${one('Purchases reused', String(t.reuses.length), `${t.duplicates} duplicate payments`)}${one('Shared budget left', usd(t.shared.leftUsd), `of ${usd(t.shared.limitUsd)}`)}</dl>`;
+}).catch(() => { $('run-facts').innerHTML = '<p class="fine">The recording could not be loaded.</p>'; });

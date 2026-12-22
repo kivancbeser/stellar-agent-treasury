@@ -113,4 +113,4 @@ Every payment from treasury E's contract (CBCEG2O6…) to the data shop since 08
 
 **What it does not show.** The second owner request came after the first was open, so it was turned away by the check that existed before `fc2583f`; two requests at the very same moment (the race the fix closes) did not occur. Two agents both allowed to buy the same product at once is still not observed.
 
-**Model errors in the agents' own reports.** In scenario 2 the operations agent wrote that the owner approved the hourly prices; the owner approved nothing in that scenario. In scenario 5 it wrote that the payees of both products were not on the approved list; the daily prices' payee was approved for the research agent. The combined report and the cost figures come from the treasury software and are correct; the agents' prose is shown as written.
+**Model error in an agent's own report.** In scenario 2 the operations agent wrote that the owner approved the hourly prices; the owner approved nothing in that scenario. The combined report and the cost figures come from the treasury software and are correct; the agents' prose is shown as written.

@@ -58,7 +58,7 @@ The public x402.org facilitator lists Stellar testnet as supported (read on 22 D
 ## The shared contracts were extended
 They would have left the live state from 24 December. On 22 December, 19:17 UTC, nine entries were extended to 30 days with nine transactions and **137.0810 test XLM** (real fees). They now last until about **21 January 2027, 19:17 UTC**. Only `ExtendFootprintTtl` was used. The content of every entry has the same hash before and after. Transactions, ledgers and exact values: [ttl-extensions.json](ttl-extensions.json).
 
-This does not cover the older contracts that only the signer demo and the Build Your Bridge version use. The USD policy v1 ends on 24 December, about 11:01 UTC, the dual-limit policy v2 and the test oracle on 25 December, about 13:07 UTC ([contract-lifetimes.json](contract-lifetimes.json)).
+The three older contracts of the signer demo and the Build Your Bridge version (USD policy v1, dual-limit policy v2, test oracle) were extended the same way at 20:15 UTC: six transactions, **61.9281 test XLM**, until about 21 January 2027 ([ttl-extensions-earlier.json](ttl-extensions-earlier.json)). The unsupported function guard was not extended and ends on 25 December.
 
 A treasury's own records are separate: each account has its own lifetime.
 

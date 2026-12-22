@@ -1,0 +1,162 @@
+{
+ "what": "Lifetime extensions of the shared contracts on Stellar testnet. ExtendFootprintTtl only; no contract was deployed, called or changed.",
+ "limits": {
+  "xlm": 100,
+  "transactions": 6,
+  "days": 30
+ },
+ "before": {
+  "USD policy v1, instance": {
+   "contract": "CBS5S3WDE6GNWNFUMKKGLLXQOPIAYMEFVJOVSH4KOP6EPVCYX2SZALTU",
+   "liveUntilLedgerSeq": 6417281,
+   "readAtLedger": 6389367,
+   "valueSha256": "6ab7601005f6a4f1c55596b30e1e98b7b2ea30852f4a9314f902440e484bfe58"
+  },
+  "USD policy v1, code": {
+   "contract": "CBS5S3WDE6GNWNFUMKKGLLXQOPIAYMEFVJOVSH4KOP6EPVCYX2SZALTU",
+   "wasmHash": "ddba3aee2f75cbbfcd0586150cfea4a13b617db1c58f5ab3208cc60cca761b34",
+   "liveUntilLedgerSeq": 6417280,
+   "readAtLedger": 6389367,
+   "valueSha256": "062b3254654e8a247aff46003efceb0e1bbb56b03294d9402b87de99429edce3"
+  },
+  "dual-limit policy v2, instance": {
+   "contract": "CCUHZWDI27M2BJVRFXHU23XT74ULCMRMDEBSNSVQAU37PFZCWLZHZG32",
+   "liveUntilLedgerSeq": 6436078,
+   "readAtLedger": 6389368,
+   "valueSha256": "70c8f1ad5016a196f78088fa0928eadbb946e32245b134fac731ca6b225803ed"
+  },
+  "dual-limit policy v2, code": {
+   "contract": "CCUHZWDI27M2BJVRFXHU23XT74ULCMRMDEBSNSVQAU37PFZCWLZHZG32",
+   "wasmHash": "6a93bb993c1b47bcf8e65a72fc1808ad8677fbed50ae6abd757edb0d77458233",
+   "liveUntilLedgerSeq": 6436077,
+   "readAtLedger": 6389368,
+   "valueSha256": "e4e041ff326c0dd7cfbe75484e896bcad67d7d87dbadee646f3280f54acfec1c"
+  },
+  "test oracle, instance": {
+   "contract": "CDR6YHSWFVDL53CD4I37XNEWPLC5ICOEV2Q5TK4DKR2ZJHOVWHND3L5F",
+   "liveUntilLedgerSeq": 6436080,
+   "readAtLedger": 6389368,
+   "valueSha256": "0e4763b15a5d20f13a9fe7aaee6a0d305146b8a424ab6aaa407b9c2b8df45305"
+  },
+  "test oracle, code": {
+   "contract": "CDR6YHSWFVDL53CD4I37XNEWPLC5ICOEV2Q5TK4DKR2ZJHOVWHND3L5F",
+   "wasmHash": "146b0d914ea056bb1b6f73fd3bcb8ece3ad6b3fa8606cefdd8f93ac9d241e1d2",
+   "liveUntilLedgerSeq": 6436079,
+   "readAtLedger": 6389368,
+   "valueSha256": "e93c2224c3d1355380aafad18095246ad1bd37a937e940a84fbd2134ce649141"
+  }
+ },
+ "transactions": [
+  {
+   "entry": "dual-limit policy v2, instance",
+   "hash": "93a6717caab858f0d7575fc339bda9858c03c764e6c8141813c127acc91b1056",
+   "maxFeeStroops": 226655,
+   "status": "confirmed",
+   "at": "2026-12-22T20:14:59.281Z",
+   "feeStroops": 192296,
+   "ledger": 6389369,
+   "liveUntilLedgerSeq": 6907769,
+   "valueUnchanged": true
+  },
+  {
+   "entry": "USD policy v1, code",
+   "hash": "2578c299d8950b1c2f1148ab1379e87cc850efe0da818b5cf57412265477a132",
+   "maxFeeStroops": 302938001,
+   "status": "confirmed",
+   "at": "2026-12-22T20:15:06.471Z",
+   "feeStroops": 263420622,
+   "ledger": 6389371,
+   "liveUntilLedgerSeq": 6907771,
+   "valueUnchanged": true
+  },
+  {
+   "entry": "USD policy v1, instance",
+   "hash": "78be3e9b89793a2144b46baed8ed3931618b2c7de1d9834c1257c39fb3b38ee7",
+   "maxFeeStroops": 235353,
+   "status": "confirmed",
+   "at": "2026-12-22T20:15:14.308Z",
+   "feeStroops": 199859,
+   "ledger": 6389372,
+   "liveUntilLedgerSeq": 6907772,
+   "valueUnchanged": true
+  },
+  {
+   "entry": "dual-limit policy v2, code",
+   "hash": "c45e1109a5baca0dc7033220ef05afaacd1b4b58a35b467d6696afaa7b9612b4",
+   "maxFeeStroops": 324658280,
+   "status": "confirmed",
+   "at": "2026-12-22T20:15:19.746Z",
+   "feeStroops": 282307346,
+   "ledger": 6389373,
+   "liveUntilLedgerSeq": 6907773,
+   "valueUnchanged": true
+  },
+  {
+   "entry": "test oracle, code",
+   "hash": "5c5fea5e0a34d5db7dbe76dab2c77ccfdac4d9be550668124f8cac55b378a4e8",
+   "maxFeeStroops": 83868595,
+   "status": "confirmed",
+   "at": "2026-12-22T20:15:24.115Z",
+   "feeStroops": 72924568,
+   "ledger": 6389374,
+   "liveUntilLedgerSeq": 6907774,
+   "valueUnchanged": true
+  },
+  {
+   "entry": "test oracle, instance",
+   "hash": "112c0a2ecbdaa4f46a04b2d9d0246dfed8fb95c9369e8526491e4a675896927a",
+   "maxFeeStroops": 277020,
+   "status": "confirmed",
+   "at": "2026-12-22T20:15:29.447Z",
+   "feeStroops": 236091,
+   "ledger": 6389375,
+   "liveUntilLedgerSeq": 6907775,
+   "valueUnchanged": true
+  }
+ ],
+ "after": {
+  "at": "2026-12-22T20:15:35.538Z",
+  "secondsPerLedger": 5,
+  "measuredOverLedgers": 4999,
+  "entries": {
+   "USD policy v1, instance": {
+    "liveUntilLedgerSeq": 6907772,
+    "readAtLedger": 6389375,
+    "endsAbout": "2027-01-21T20:15Z",
+    "unchanged": true
+   },
+   "USD policy v1, code": {
+    "liveUntilLedgerSeq": 6907771,
+    "readAtLedger": 6389375,
+    "endsAbout": "2027-01-21T20:15Z",
+    "unchanged": true
+   },
+   "dual-limit policy v2, instance": {
+    "liveUntilLedgerSeq": 6907769,
+    "readAtLedger": 6389375,
+    "endsAbout": "2027-01-21T20:15Z",
+    "unchanged": true
+   },
+   "dual-limit policy v2, code": {
+    "liveUntilLedgerSeq": 6907773,
+    "readAtLedger": 6389375,
+    "endsAbout": "2027-01-21T20:15Z",
+    "unchanged": true
+   },
+   "test oracle, instance": {
+    "liveUntilLedgerSeq": 6907775,
+    "readAtLedger": 6389375,
+    "endsAbout": "2027-01-21T20:15Z",
+    "unchanged": true
+   },
+   "test oracle, code": {
+    "liveUntilLedgerSeq": 6907774,
+    "readAtLedger": 6389375,
+    "endsAbout": "2027-01-21T20:15Z",
+    "unchanged": true
+   }
+  }
+ },
+ "payer": "GALDLUUEVYZVMYNYP7FHMHKVAWDF2ISLEPC55CFOLT55HKN3L7SPL2FO",
+ "feesStroops": 619280782
+}

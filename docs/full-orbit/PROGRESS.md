@@ -1,5 +1,14 @@
 # Progress log
 
+## 22 December 2026: costs of v7 and v8, set-up check, correctness report
+Local work and read-only simulations. No transaction, no model call.
+- v7 and v8 compared over 1, 10 and 100 payments at the current storage price: [V8-ECONOMICS.md](V8-ECONOMICS.md). v7 stays the default.
+- Found: the shared contracts leave the live state from 24 December.
+- The owner sees and approves the exact set-up; the page compares the ledger with it afterwards: [PASSKEY.md](PASSKEY.md).
+- Eight money rules, each with its tests and recorded transactions: [CORRECTNESS.md](CORRECTNESS.md).
+- The five recorded contests for the last dollar are in the app, under Policy challenge.
+- The starter shows an owner decision and a financial summary. A new map of old and new work: [PROVENANCE.md](PROVENANCE.md).
+
 ## 20 December 2026: second milestone, real testnet payments
 **Done**
 - The treasury screen makes real payments on testnet when the visitor chooses it: set-up, XLM and Circle's testnet USDC, x402 purchases, refusals, owner approval, suspend, resume, revoke, remaining budgets. The simulation stays and is labelled.

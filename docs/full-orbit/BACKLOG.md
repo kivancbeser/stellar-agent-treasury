@@ -5,6 +5,7 @@ Order is the working order. "Approval" means the project owner has to say yes fi
 ## Must be done before a release
 | # | Work | Needs |
 |---|---|---|
+| 0 | **Before 24 December, 10:42 UTC:** keep the shared contracts live, or decide to go without new testnet payments ([V8-ECONOMICS.md](V8-ECONOMICS.md)) | Approval: testnet transactions |
 | 1 | 24-hour v7/v8 measurement: `mid`, `observe`, `finish` on 21 December | `finish` passed on four accounts; `mid` and `observe` missed |
 | 2 | First paid evaluation, then one live run with testnet payments, all recorded | Approval: credential, spending |
 | 3 | Replace the replay with a run from this version: replay and recording done locally (`docs/full-orbit/RECORDING.md`); the recording itself still to be made | Approval: model and testnet spending |

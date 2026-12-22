@@ -83,7 +83,7 @@ The client simulates each call and refuses to sign anything but the requested pa
 We are not partners of these projects and they have not endorsed us.
 
 ### Fees, and the v8 experiment
-With the default contract, **v7**, an agent payment costs about 0.07 XLM in network fees, mostly storage rent. **v8** is a separate testnet contract for benchmarks only:
+**The testnet's storage price has risen about 400 times since these measurements of 19 December. Figures for 22 December are in [V8-ECONOMICS.md](docs/full-orbit/V8-ECONOMICS.md).** With the default contract, **v7**, an agent payment cost about 0.07 XLM in network fees, mostly storage rent. **v8** is a separate testnet contract for benchmarks only:
 the median fee of a later payment fell from 0.0726 to 0.0022 XLM (97% lower, 33 payments per version). Adding the first agent costs 60% more with v8. The public demo and SDK defaults use v7. [Measurements](docs/v030/BENCHMARKS.md).
 
 ## Known limits

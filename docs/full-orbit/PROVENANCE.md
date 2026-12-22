@@ -1,34 +1,44 @@
-# Where this project comes from
+# What is new here, and what is older
 
-This repository continues an existing project. Nothing here hides that.
+This repository continues an existing project. All of its history is kept.
+
+**In one line:** the contracts, the SDK and the first agent demo come from Hybrid PQ Signer and were submitted to Build Your Bridge. The treasury for two AI agents on top of them, from commit `e0b57c8` on, was built for Full Orbit.
 
 | | |
 |---|---|
 | Original project | Hybrid PQ Signer, https://github.com/kivancbeser/hybrid-pq-signer |
-| Baseline | `v0.3.0-alpha.6`, commit `87e4a9497e6cb1827e7bebb4e99bd8739f63519c`, 19 December 2026 |
-| History | All 35 commits up to the baseline are kept as they were, with author and date |
-| Earlier competition | The baseline was submitted to **Build Your Bridge**. Its repository, tags, site, contracts and videos are not changed from here |
-| This competition | **Stellar Hacks: Full Orbit** |
-| Branch | `full-orbit/v0.4.0` |
+| Line between old and new | `v0.3.0-alpha.6`, commit `87e4a9497e6cb1827e7bebb4e99bd8739f63519c`, 19 December 2026, 23:44 (UTC+1) |
+| Before the line | 35 commits, 17 to 19 December, unchanged |
+| After the line | Branch `full-orbit/v0.4.0`, from 20 December. `git log 87e4a94..HEAD` |
+| Contracts | **No contract was written, changed or deployed for Full Orbit.** After the line, `contracts/` only gained tests and measurements |
 
-## Timeline
-| Date (UTC+1) | What |
-|---|---|
-| 17 Dec 2026, 15:28 | First commit: passkey and ML-DSA signatures for OpenZeppelin smart accounts |
-| 17 to 18 Dec | v0.1: verifier contracts, account upgrade, Touch ID test |
-| 19 Dec, until 12:06 | v0.3.0-alpha.1: agent-policy contract, shared budget, emergency stop |
-| 19 Dec | alpha.2 to alpha.6: x402 shop, one recorded model run, v8 experiment, new app design |
-| 20 Dec | Baseline checked in a clean copy. Work for Full Orbit starts |
+## Development map
+| Part | Submitted to Build Your Bridge | Reused as it was | New for Full Orbit | Evidence |
+|---|---|---|---|---|
+| Passkey and ML-DSA signatures | `6efae51`, 17 Dec | yes | | [EVIDENCE.md](../EVIDENCE.md) |
+| Limits per agent, shared budget, emergency stop (contracts) | `9f599d6`, 19 Dec; v7 in `1ae1829` | yes | | [v030](../v030/) |
+| x402 shop, agent playground | `1ae1829`, 19 Dec | mostly | One payment at a time `bd5a559`, fee limit told to the buyer `127a247` | [FEES.md](FEES.md) |
+| Two agents with limits in the playground, one recorded model run | `4729dfe`, 19 Dec | the run is still shown as a replay | | [v030](../v030/) |
+| Read-only MCP server | `9f599d6`, 19 Dec | yes | A second server that pays inside a budget `409d44d` | [MCP-BUDGET-DESIGN.md](MCP-BUDGET-DESIGN.md) |
+| Visual design, judge tour | `87e4a94`, 19 Dec | yes | | |
+| **Treasury screen: a model for each agent, owner requests, simulation and testnet** | | | `f234750`, `1f0d2e5`, 20 Dec | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| **Both agents run by a real model** | | | `48185f4`, `876d07b`, 21 Dec | [LIVE-MODEL-RUN.md](LIVE-MODEL-RUN.md) |
+| **Two agents, last dollar, same ledger, on testnet** | contract tests only | | `46c1739`, 20 Dec | [races-testnet.json](races-testnet.json) |
+| **No second payment after an unknown outcome** | in part, one tab | | across tabs, decided by the ledger: `50668f1`, 20 Dec | [faults-testnet.json](faults-testnet.json) |
+| **Bought data reused inside one task** | | | `15b4588`, 22 Dec | [AGENT-SHARING.md](AGENT-SHARING.md), [LIVE-EVAL-SHARING.md](LIVE-EVAL-SHARING.md) |
+| **Recording and replay of a two-agent run** | | | `6051138`, `6c9db84`, 22 Dec | [RECORDING.md](RECORDING.md) |
+| **Passkey signs only the approved call and set-up** | passkey in the playground | | `6ab9cfc`, `dba0432`, and the commits after it, 22 Dec | [PASSKEY.md](PASSKEY.md) |
+| **Correctness report, costs of v7 and v8, starter example** | | | 20 to 22 Dec | [CORRECTNESS.md](CORRECTNESS.md), [V8-ECONOMICS.md](V8-ECONOMICS.md) |
 
-## Existed before 20 December
-The contracts (agent-policy v7 and v8, agent-brake, verifiers), the SDK, the x402 shop and facilitator, the testnet playground, the judge tour, the visual design, the read-only MCP server, and the recorded model run of 19 December that the replay mode shows.
+## Dates and the rules
+The [rules on DoraHacks](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) say that submissions open on 14 December 2026 and that only work done during the submission period is scored. The first commit of this project is from 17 December, 15:28, so all of it was written inside that period, **including the part submitted to Build Your Bridge**. The rules we read do not say whether work that was already entered elsewhere is scored. This is for the organisers to decide. We present only the last column as Full Orbit work.
 
-## New for Full Orbit
-Everything after the baseline commit:
-```bash
-git log --oneline 87e4a94..HEAD
-git diff --stat 87e4a94..HEAD
-```
-In short: the agent treasury screen, the interface between a model and the treasury, the hosted planner with cost limits, the simulated treasury, the payment journal shared by tabs, v8 support in SDK and scanner, the 24-hour measurement script and the starter example. [PROGRESS.md](PROGRESS.md) has the details and what is not done.
+## Not finished, or experimental
+- **agent-policy v8** (`4729dfe`, before the line) is experimental and not the default ([open points](V8-READINESS.md)).
+- A testnet payment approved with a real passkey: not done.
+- Records paid in advance at set-up: tested offline, not on testnet.
+- The public x402.org facilitator: not usable at the current storage price.
+- No independent security review. Testnet only.
 
-AI coding tools (Claude Code) were used for the work. Commits say so.
+## Other people's work
+OpenZeppelin stellar-accounts and its WebAuthn verifier, the ML-DSA verifier of Manatee (MIT), the noble libraries, Stellar SDK and x402 packages: see [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). AI coding tools (Claude Code) were used for the work. Commits say so.

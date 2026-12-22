@@ -31,6 +31,8 @@ E2E_TESTNET_WRITE=1 node x402/treasury-testnet.mjs --races 4
 ```
 Paid model runs are not part of this review. `agent/evaluate.mjs run` refuses without `EVAL_PAID=1`.
 
+The treasury's rules and which test shows each one: [CORRECTNESS.md](CORRECTNESS.md). Costs now: [V8-ECONOMICS.md](V8-ECONOMICS.md). What is new and what is older: [PROVENANCE.md](PROVENANCE.md).
+
 ## Evidence on testnet
 | Record | What |
 |---|---|
@@ -41,6 +43,8 @@ Paid model runs are not part of this review. `agent/evaluate.mjs run` refuses wi
 | [PROGRESS.md](PROGRESS.md) | Starter example run with links |
 
 ### Five shared-budget races
+Also in the app under Policy challenge. All ten transactions were looked up again on 22 December ([record](races-check.json), `node scripts/check-races.mjs`).
+
 Each time both final requests were accepted alone by the contracts in a simulation against the same state, then sent together from two fee accounts. The ledger decided.
 
 | # | Ledger | Research Agent | Operations Agent |
@@ -57,7 +61,8 @@ Each time both final requests were accepted alone by the contracts in a simulati
 
 ## Known limits
 - The browser journal covers one browser profile. Another device, a private window, cleared storage, or the agent key used outside this page are not covered. The contract has no purchase id; budgets still cap the damage.
-- In the live treasury the owner signs with throwaway software keys in the tab, not a passkey. The playground keeps the passkey.
+- In the live treasury the owner can choose a passkey or a throwaway software key. The recorded runs used software keys; no testnet payment was approved with a passkey yet ([PASSKEY.md](PASSKEY.md)).
+- Shared contracts leave the live state from 24 December 2026 unless somebody extends them ([V8-ECONOMICS.md](V8-ECONOMICS.md)).
 - After one race the shared budget is used for 24 hours; a new test treasury is needed. Set-up takes about 40 seconds.
 - No model has been called from this version. The complete task with real payments was run by a fixed script and is labelled so. The recorded replay is the 19 December model run of alpha.6.
 - Model cost figures are estimates. Hosted-planner counters are per process; the Console spend limit is the hard cap.

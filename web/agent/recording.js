@@ -13,7 +13,7 @@ export const EVENTS = [
   'owner payment settled', 'owner payment did not settle', 'not sent', 'report delivered',
 ];
 const AGENT = ['research', 'operations'], LAYERS = ['model', 'desk', 'contract', 'settlement', 'owner', 'deliverable'];
-const SECRET = /\bS[A-Z2-7]{55}\b|sk-ant-[A-Za-z0-9_-]+|\bBearer\s+[A-Za-z0-9._-]{12,}/;
+const SECRET = /\bS[A-Z2-7]{55}\b|\bsk-[a-z]{2,8}-[A-Za-z0-9_-]{8,}|\bBearer\s+[A-Za-z0-9._-]{12,}/; // a Stellar secret seed, an API key of the sk-…-… shape, a bearer token
 
 const no = (why) => { throw new Error(`not a recording: ${why}`); };
 const obj = (v, where) => (v && typeof v === 'object' && !Array.isArray(v) ? v : no(`${where} is not an object`));

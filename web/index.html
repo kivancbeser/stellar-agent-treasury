@@ -249,7 +249,7 @@
       <form id="tr-form">
         <fieldset class="tr-who"><legend>Who does it</legend><label class="chk"><input type="radio" name="who" value="research" checked> Research Agent</label><label class="chk"><input type="radio" name="who" value="operations"> Operations Agent</label><label class="chk"><input type="radio" name="who" value="both"> Both, at the same time</label><label class="chk tr-share"><input type="checkbox" name="share" checked> When both work: an agent may reuse what the other bought (this treasury and task only, if the seller allows it)</label></fieldset>
         <label>Task<textarea id="tr-task" rows="3" maxlength="300">Which of XLM, BTC, ETH and SOL moved most in the last hour, and is that unusual compared with the last day?</textarea></label>
-        <div class="row"><button class="primary" id="tr-run" type="submit" disabled>Run with the live model</button><button class="secondary" id="tr-stop" type="button" hidden>Stop</button></div>
+        <div class="row"><button class="primary" id="tr-run" type="submit" disabled>Run with the live model</button><button class="secondary" id="tr-stop" type="button" hidden>Stop</button><button class="secondary" id="tr-save" type="button" hidden>Save this run as a recording</button></div>
       </form>
     </article>
   </div>
@@ -269,9 +269,21 @@
   </div>
 
   <div id="tr-replay" hidden>
-    <article class="card"><header><h2>A model bought market data on testnet</h2><span class="pill">recorded</span></header>
-      <div id="tr-rec-head"></div><div class="row"><button class="primary" id="tr-play">Play the recording</button><button class="secondary" id="tr-all">Show everything</button></div>
+    <article class="card"><header><h2>Recording of an earlier run</h2><span class="pill">recorded · nothing is sent</span></header>
+      <div id="tr-rp-head"></div>
+      <div id="tr-rp-ctl" class="tr-rp-ctl"><div class="row"><button class="primary" id="tr-rp-play" type="button">Play</button><button class="secondary" id="tr-rp-restart" type="button" disabled>Restart</button><button class="secondary" id="tr-rp-skip" type="button">Show every event now</button><label class="tr-rp-speed">Speed <select id="tr-rp-speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div>
+        <div class="tr-rp-pos"><progress id="tr-rp-progress" value="0" max="1"></progress><span id="tr-rp-pos" class="fine" aria-live="polite"></span></div></div>
     </article>
+    <div id="tr-rp-body" hidden>
+      <div class="grid tr-rp-grid">
+        <article class="card"><header><h2>What happened</h2><span class="pill">timeline</span></header><ol id="tr-rp-line" class="tr-line" aria-live="polite"></ol></article>
+        <div class="tr-side">
+          <article class="card"><header><h2>Result</h2><span class="pill">final, shown at once</span></header><div id="tr-rp-report"></div></article>
+          <article class="card"><header><h2>What the task cost</h2></header><div id="tr-rp-econ"></div></article>
+        </div>
+      </div>
+      <article class="card"><header><h2>Payments and refusals so far</h2><span id="tr-rp-count" class="pill">none yet</span></header><div class="scrollx"><table class="support" id="tr-rp-receipts"><thead><tr><th>Who signed</th><th>Amount</th><th>To</th><th>Result</th><th>Money moved</th><th>How we know</th><th>Transaction</th></tr></thead><tbody></tbody></table></div></article>
+    </div>
   </div>
 
   <div id="tr-work" class="grid" hidden>

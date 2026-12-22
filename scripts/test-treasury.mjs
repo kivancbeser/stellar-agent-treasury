@@ -23,7 +23,7 @@ const J = (r) => JSON.parse(r.content);
 
 // ------------------------------------------------------------------ what a model may ask for
 test('no tool touches limits, recipients, policies, keys or approvals, and every schema is closed', () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ['list_offers', 'get_permissions', 'evaluate_offer', 'buy', 'ask_owner', 'approval_status', 'submit_report']);
+  assert.deepEqual(TOOLS.map((t) => t.name), ['list_offers', 'get_permissions', 'evaluate_offer', 'buy', 'ask_owner', 'approval_status', 'task_status', 'submit_report']);
   for (const t of TOOLS) { assert.equal(t.strict, true); assert.equal(t.input_schema.additionalProperties, false); assert.deepEqual(Object.keys(t.input_schema.properties).filter((k) => !['item', 'reason', 'id', 'text'].includes(k)), []); }
 });
 test('tool calls are validated whatever the provider promised', () => {

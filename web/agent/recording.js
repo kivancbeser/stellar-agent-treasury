@@ -11,7 +11,12 @@ export const EVENTS = [
   'payment allowed and settled', 'payment refused', 'payment outcome is open',
   'approval request is waiting', 'approved one exact payment', 'declined the request', 'approval not needed: the other agent bought it',
   'owner payment settled', 'owner payment did not settle', 'not sent', 'report delivered',
+  // since the coordination and fee changes (22 December 2026)
+  'waits for the other agent\'s owner request', 'read the task status', 'waits before the report: the other agent is still getting data', 'held the report back once: data still on its way',
+  'payment not sent: fee above the shop\'s limit', 'payment not made: confirmed on the ledger', 'payment not made', 'waiting for the ledger', 'owner payment not sent: fee above the shop\'s limit', 'approval cancelled: nothing was signed',
 ];
+/** How the owner's approval was signed. software-key: a disposable key in the page; passkey: WebAuthn with user verification required. */
+export const METHODS = ['software-key', 'passkey'];
 const AGENT = ['research', 'operations'], LAYERS = ['model', 'desk', 'contract', 'settlement', 'owner', 'deliverable'];
 const SECRET = /\bS[A-Z2-7]{55}\b|\bsk-[a-z]{2,8}-[A-Za-z0-9_-]{8,}|\bBearer\s+[A-Za-z0-9._-]{12,}/; // a Stellar secret seed, an API key of the sk-…-… shape, a bearer token
 
@@ -36,13 +41,14 @@ const EVENT = shape({
   task: opt(str(4000)), item: opt(ITEM), from: opt(oneOf(AGENT)), reason: opt(LINE), why: opt(LINE), outcome: opt(str(40, /^[a-z -]{1,40}$/)), name: opt(NAME), code: opt((v, w) => (typeof v === 'number' ? int(0, 99_999)(v, w) : str(8, /^\d{1,5}$/)(v, w))),
   amount: opt(AMOUNT), symbol: opt(SYMBOL), to: opt(ADDRESS), hash: opt(HASH), authorizedBy: opt(oneOf(['agent', 'owner'])), simulated: opt(bool), fundsMoved: opt(bool), tool: opt(str(40)),
   networkFee: opt(shape({ stroops: int(0, 1e12), paidBy: opt(str(80)) })),
+  feeEstimate: opt(shape({ estimateStroops: int(0, 1e12), limitStroops: opt(int(0, 1e12)), basis: opt(str(120)) })), method: opt(oneOf(METHODS)),
 });
 const FIGURES = shape({ by: str(120), hoursCovered: numb, minutesPerStep: numb, meaning: str(600), assets: map(SYMBOL, shape(Object.fromEntries(['netChange', 'range', 'largestRise', 'largestFall', 'lastStep', 'typicalStep'].map((k) => [k, str(12, /^[+-]?\d{1,6}\.\d\d%$/)])))) });
 const ECON = shape({
   purchases: int(0, 100), spentByAgent: MONEY, spentByOwner: MONEY, openPayments: int(0, 100),
   networkFees: shape({ text: str(200), basis: oneOf(['none', 'measured', 'incomplete']) }),
   model: shape({ text: opt(str(80)), basis: str(120), costUsd: opt(numb), turns: opt(int(0, 1000)), inputTokens: opt(int()), outputTokens: opt(int()) }),
-  approvals: shape({ asked: int(0, 100), approved: int(0, 100), declined: int(0, 100) }), fromOtherAgent: list(ITEM, 20), refused: list(shape({ item: ITEM, name: opt(NAME) }), 20),
+  approvals: shape({ asked: int(0, 100), approved: int(0, 100), declined: int(0, 100) }), fromOtherAgent: list(ITEM, 20), refused: list(shape({ item: ITEM, name: opt(NAME) }), 20), notPaid: opt(list(shape({ item: ITEM, outcome: str(40, /^[a-z -]{1,40}$/), name: opt(NAME) }), 20)),
   sharedLeftUsd: opt(USD), ownLeftUsd: opt(USD), delivered: bool,
 });
 const RUN = shape({ agent: oneOf(AGENT), state: str(40, /^[a-z -]{1,40}$/), report: opt(TEXT), detail: opt(LINE), provider: shape({ kind: oneOf(['model', 'script']), name: str(120) }), computed: list(FIGURES, 10), econ: ECON });
@@ -55,7 +61,7 @@ const COMBINED = shape({ text: TEXT, complete: bool, needs: list(NEED, 4), missi
 const BUDGETS = shape({ shared: shape({ limitUsd: USD, leftUsd: USD }), agents: map(oneOf(AGENT), shape({ perPaymentUsd: USD, dailyUsd: USD, leftUsd: USD, payees: list(ADDRESS, 10) }), 2) });
 const META = shape({
   date: str(30, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{3})?Z$/), task: str(4000), sharing: bool, payments: oneOf(['testnet', 'simulated']),
-  planner: shape({ kind: oneOf(['model', 'script']), name: str(120) }), owner: shape({ by: oneOf(['person', 'test-script']), note: str(400) }),
+  planner: shape({ kind: oneOf(['model', 'script']), name: str(120) }), owner: shape({ by: oneOf(['person', 'test-script']), method: opt(oneOf(METHODS)), note: str(400) }),
   treasury: shape({ network: opt(oneOf(['testnet'])), account: opt(ADDRESS) }), budgets: BUDGETS, recordedBy: str(120),
 });
 const RECORDING = shape({ format: oneOf([FORMAT]), meta: META, events: list(EVENT, LIMITS.events), runs: list(RUN, 2), combined: opt(COMBINED) });
@@ -72,7 +78,7 @@ export function checkRecording(x) {
 }
 
 const plain = (v) => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'bigint' ? Number(x) : x)));
-const pickEvent = (e) => { const o = {}; for (const k of ['at', 'agent', 'layer', 'event', 'task', 'item', 'from', 'reason', 'why', 'outcome', 'name', 'code', 'amount', 'symbol', 'to', 'hash', 'authorizedBy', 'simulated', 'fundsMoved', 'tool']) if (e[k] !== undefined && e[k] !== null) o[k] = e[k]; if (e.networkFee) o.networkFee = { stroops: Number(e.networkFee.stroops), ...(e.networkFee.paidBy ? { paidBy: String(e.networkFee.paidBy) } : {}) }; return plain(o); };
+const pickEvent = (e) => { const o = {}; for (const k of ['at', 'agent', 'layer', 'event', 'task', 'item', 'from', 'reason', 'why', 'outcome', 'name', 'code', 'amount', 'symbol', 'to', 'hash', 'authorizedBy', 'simulated', 'fundsMoved', 'tool', 'feeEstimate', 'method']) if (e[k] !== undefined && e[k] !== null) o[k] = e[k]; if (e.networkFee) o.networkFee = { stroops: Number(e.networkFee.stroops), ...(e.networkFee.paidBy ? { paidBy: String(e.networkFee.paidBy) } : {}) }; return plain(o); };
 
 /** Collects desk events as they happen, keeping only the public fields. */
 export function createRecorder() {
@@ -86,11 +92,11 @@ export function buildRecording({ meta, events, runs, combined, now = () => new D
   const b = meta.budgets;
   const r = {
     format: FORMAT,
-    meta: { date: now().toISOString(), task: String(meta.task), sharing: !!meta.sharing, payments: meta.payments, planner: pick(meta.planner, ['kind', 'name']), owner: pick(meta.owner, ['by', 'note']), treasury: pick(meta.treasury, ['network', 'account']),
+    meta: { date: now().toISOString(), task: String(meta.task), sharing: !!meta.sharing, payments: meta.payments, planner: pick(meta.planner, ['kind', 'name']), owner: pick(meta.owner, ['by', 'method', 'note']), treasury: pick(meta.treasury, ['network', 'account']),
       budgets: { shared: pick(b.shared, ['limitUsd', 'leftUsd']), agents: Object.fromEntries(Object.entries(b.agents).filter(([a]) => AGENT.includes(a)).map(([a, x]) => [a, pick(x, ['perPaymentUsd', 'dailyUsd', 'leftUsd', 'payees'])])) }, recordedBy: 'treasury page, v0.4.0' },
     events: events.map(pickEvent),
     runs: runs.map((x) => ({ agent: x.agent, state: x.out.state, report: x.out.report ?? null, detail: x.out.detail?.message ?? null, provider: pick(x.out.provider, ['kind', 'name']), computed: x.desk.computed(),
-      econ: { ...pick(x.econ, ['purchases', 'spentByAgent', 'spentByOwner', 'openPayments', 'fromOtherAgent', 'sharedLeftUsd', 'ownLeftUsd', 'delivered']), networkFees: pick(x.econ.networkFees, ['text', 'basis']), model: pick(x.econ.model, ['text', 'basis', 'costUsd', 'turns', 'inputTokens', 'outputTokens']), approvals: pick(x.econ.approvals, ['asked', 'approved', 'declined']), refused: x.econ.refused.map((y) => pick(y, ['item', 'name'])) } })),
+      econ: { ...pick(x.econ, ['purchases', 'spentByAgent', 'spentByOwner', 'openPayments', 'fromOtherAgent', 'sharedLeftUsd', 'ownLeftUsd', 'delivered']), networkFees: pick(x.econ.networkFees, ['text', 'basis']), model: pick(x.econ.model, ['text', 'basis', 'costUsd', 'turns', 'inputTokens', 'outputTokens']), approvals: pick(x.econ.approvals, ['asked', 'approved', 'declined']), refused: x.econ.refused.map((y) => pick(y, ['item', 'name'])), notPaid: (x.econ.notPaid ?? []).map((y) => pick(y, ['item', 'outcome', 'name'])) } })),
     combined: combined ? { text: combined.text, complete: combined.complete, needs: combined.needs ?? [], missing: combined.missing ?? [], summary: pick(combined.summary, ['productsPurchased', 'payments', 'duplicatePayments', 'reuses', 'avoided', 'ownerRequestsAvoided', 'paidBy', 'ownerAuthorized', 'networkFees', 'modelCalled', 'modelUsd', 'sharedLeftUsd', 'sharing']) } : null,
   };
   return checkRecording(plain(r));

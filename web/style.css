@@ -438,3 +438,7 @@ input:not([type=range]):focus-visible { outline: var(--focus); outline-offset: 1
 .tr-rp-ctl { margin-top: 1rem; } .tr-rp-ctl .row { flex-wrap: wrap; align-items: center; gap: .6rem; } .tr-rp-speed { display: flex; align-items: center; gap: .4rem; font-size: .88rem; color: var(--muted); } .tr-rp-speed select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line2); border-radius: var(--r-s); padding: .35rem .5rem; }
 .tr-rp-pos { display: flex; align-items: center; gap: .8rem; margin-top: .8rem; flex-wrap: wrap; } .tr-rp-pos progress { flex: 1 1 12rem; height: .5rem; accent-color: var(--em); } .tr-rp-facts code { overflow-wrap: anywhere; } #tr-rp-receipts td { white-space: nowrap; } #tr-replay > * + * { margin-top: var(--s3); }
 @media (max-width: 820px) { .tr-rp-grid .tr-side { order: -1; } }
+/* money statements of an agent that the verified accounts contradict (claims.js) */
+.claims-no { border-left: 3px solid var(--red); background: var(--redd); padding: .55rem .85rem; margin: .5rem 0 1.1rem; border-radius: var(--r-s); font-size: .92em; }
+.claims-no ul { margin: .35rem 0 0 1.1rem; padding: 0; } .claims-no li { margin: .3rem 0; } .claims-no q { color: var(--fg); } .claims-no small { color: var(--muted); }
+.tr-line .wait { color: var(--s-wait); }

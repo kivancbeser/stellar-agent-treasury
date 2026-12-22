@@ -176,7 +176,7 @@ test('sharing can be switched off for a task', async () => {
 
 test('the owner is not asked twice for one item, and an approval is not paid when the other agent already bought it', async () => {
   const a = team(), q = J(await a.r.call('ask_owner', { item: 'market-day', reason: 'day' })); assert.equal(q.state, 'waiting');
-  assert.match(J(await a.o.call('ask_owner', { item: 'market-day', reason: 'day' })).error, /other agent .* already asked the owner/);
+  const f = J(await a.o.call('ask_owner', { item: 'market-day', reason: 'day' })); assert.equal(f.state, 'waiting for the other agent'); assert.equal(f.from, 'Research Agent'); assert.equal(a.o.requests().length, 0, 'the owner is not asked again');
   const b = team(); const w = J(await b.o.call('ask_owner', { item: 'market-hour', reason: 'x' })); assert.equal(w.state, 'waiting');
   assert.equal(J(await b.r.call('buy', { item: 'market-hour', reason: 'x' })).outcome, 'paid');
   assert.equal((await b.o.decide(w.id, 'approve')).state, 'not needed: the other agent bought it'); assert.equal((await b.backend.snapshot()).balances.USDC, '98', 'the owner paid nothing');
@@ -196,7 +196,9 @@ test('the walkthrough without AI: both agents work at once, reuse each other\'s 
   const outs = await Promise.all([[r, 'research'], [o, 'operations']].map(([desk, agent]) => runTask({ turn: localTurn(scriptProvider), desk, agent, task: 'any' })));
   assert.deepEqual(outs.map((x) => x.state), ['delivered', 'delivered']);
   const c = combineTask({ registry, runs: [{ agent: 'research', desk: r, out: outs[0] }, { agent: 'operations', desk: o, out: outs[1] }], snapshot: await backend.snapshot() });
-  assert.equal(c.complete, true); assert.deepEqual([c.summary.productsPurchased, c.summary.reuses, c.summary.duplicatePayments], [3, 2, 0]);
+  // Three reuses since 22 December 2026: the operations agent now waits for the research agent's owner request before its report,
+  // and so also receives the daily prices (before, it had finished while the owner was still deciding).
+  assert.equal(c.complete, true); assert.deepEqual([c.summary.productsPurchased, c.summary.reuses, c.summary.duplicatePayments], [3, 3, 0]);
   assert.match(outs[1].report, /Reused from the Research Agent, no charge/); assert.match(outs[0].report, /Reused from the Operations Agent, no charge/);
   assert.equal((await backend.snapshot()).balances.USDC, '91', '2 + 6 (owner) + 1: nothing paid twice');
 });
@@ -205,7 +207,7 @@ test('both agents ask the owner for the same item at the same moment: one reques
   const a = team(); const ev = a.backend.evaluate; a.backend.evaluate = async (...x) => { await new Promise((ok) => setTimeout(ok, 30)); return ev(...x); };
   const [x, y] = (await Promise.all([a.r.call('ask_owner', { item: 'market-day', reason: 'day' }), a.o.call('ask_owner', { item: 'market-day', reason: 'day' })])).map(J);
   assert.equal([x, y].filter((v) => v.state === 'waiting').length, 1, 'one request waits for the owner');
-  assert.match((x.state === 'waiting' ? y : x).error, /other agent .* already asked the owner/);
+  assert.equal((x.state === 'waiting' ? y : x).state, 'waiting for the other agent');
   assert.equal(a.events.filter((e) => e.event === 'approval request is waiting').length, 1);
 });
 

@@ -6,7 +6,7 @@
 //  2. only when it refuses BECAUSE OF ITS FEE CEILING: our own instance of the same official scheme with a higher
 //     ceiling (facilitator.mjs). Any other refusal is final. Nothing is served before settlement succeeds.
 import { HTTPFacilitatorClient, decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymentResponseHeader } from '@x402/core/http';
-import { createFacilitator } from './facilitator.mjs';
+import { createFacilitator, FEE_CEILING_STROOPS } from './facilitator.mjs';
 import { marketDay, marketHour, marketSpot, networkHealth } from './market-data.mjs';
 
 // Both receive test XLM only; their keys were generated once and discarded.
@@ -50,6 +50,11 @@ const requirement = (item) => ({ scheme: 'exact', network: 'stellar:testnet', am
 const same = (a, b) => ['scheme', 'network', 'amount', 'asset', 'payTo', 'maxTimeoutSeconds'].every((k) => a?.[k] === b[k]);
 
 const publicFacilitator = new HTTPFacilitatorClient({ url: 'https://x402.org/facilitator' });
+/**
+ * The highest network fee this shop's facilitators settle (the self-hosted one is the fallback with the higher ceiling). Stated in
+ * the offer so that a payer can compare it with its own fee estimate and not send a payment that would be refused.
+ */
+export const FEE_LIMIT = Object.freeze({ stroops: FEE_CEILING_STROOPS, basis: 'the shop\'s facilitators refuse a settlement whose simulated fee (resource fee plus inclusion fee) is above this' });
 let own = null; // created on first use, in memory
 const ownFacilitator = () => (own ??= createFacilitator().catch((e) => { own = null; throw e; }));
 // The self-hosted facilitator sends every settlement from one account, so two at the same moment would share a sequence
@@ -78,7 +83,7 @@ export async function handle(request) {
   if (!Object.hasOwn(ITEMS, name)) return json(404, { error: 'unknown item', items: Object.keys(ITEMS) });
   const item = ITEMS[name], req = requirement(item);
   const challenge = (error) => {
-    const body = { x402Version: 2, error, resource: { url: `${url.origin}${url.pathname}?item=${name}`, description: item.description, mimeType: 'application/json' }, accepts: [req], extensions: { dataLicense: { reuse: item.reuse ?? 'none' } } };
+    const body = { x402Version: 2, error, resource: { url: `${url.origin}${url.pathname}?item=${name}`, description: item.description, mimeType: 'application/json' }, accepts: [req], extensions: { dataLicense: { reuse: item.reuse ?? 'none' }, feeLimit: FEE_LIMIT } };
     return json(402, body, { 'PAYMENT-REQUIRED': encodePaymentRequiredHeader(body) });
   };
   const header = request.headers.get('PAYMENT-SIGNATURE');

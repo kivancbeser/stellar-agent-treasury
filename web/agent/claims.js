@@ -1,0 +1,49 @@
+// Money statements in an agent's own text, checked against the treasury software's verified accounts. Pure: no network.
+//
+// The model writes its report; the software knows who paid what. A sentence of the report that talks about money (budget, spent,
+// paid, cost, left, fee) and names an amount is compared with the verified figures. A statement that contradicts them, or names an
+// amount the records do not hold, is flagged next to the report: the page never shows it as a verified fact. The check is narrow on
+// purpose (fixed patterns, no language model): it can miss a claim, so the page says "checked", not "correct".
+
+const MONEY_WORDS = /\b(budget|spent|spend|paid|pay|cost|costs|charged|left|remaining|fee|fees)\b/i;
+const AMOUNT = /(?:\$\s?(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s?(USDC|XLM|USD|dollars?)\b)/gi;
+const OWN = /\b(my|own|its own|our|the agent'?s)\s+(\w+\s+){0,2}budget\b|\bbudget\s+of\s+(the\s+)?(research|operations)\s+agent\b/i;
+const SHARED = /\bshared\s+(\w+\s+)?budget\b|\bpool\b/i;
+const SPENT = /\b(spent|spend|paid|used|charged|cost)\b/i, LEFT = /\b(left|remaining|remains)\b/i;
+const OWNER = /\bowner\b/i;
+
+const num = (x) => Number.parseFloat(String(x));
+const same = (a, b) => Math.abs(num(a) - num(b)) < 1e-6;
+const sentences = (t) => String(t ?? '').split(/(?<=[.!?;])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+const amounts = (s) => [...s.matchAll(AMOUNT)].map((m) => ({ value: num(m[1] ?? m[2]), unit: (m[3] ?? 'USD').toUpperCase().replace(/^DOLLARS?$/, 'USD'), text: m[0] }));
+const sum = (o, unit) => num(o?.[unit] ?? 0);
+
+/**
+ * `facts` (from economics.js and the desk): { spentByAgent: {USDC: '2'}, spentByOwner: {USDC: '6'}, ownLeftUsd, ownBudgetUsd,
+ * sharedLeftUsd, sharedBudgetUsd, perPaymentUsd, prices: ['2', '6', …] (amounts of the offers), fees: ['0.0039267'] (XLM) }.
+ * Returns { checked, flags: [{ sentence, problem }] }.
+ */
+export function checkClaims(text, facts) {
+  const known = new Set([...Object.values(facts.spentByAgent ?? {}), ...Object.values(facts.spentByOwner ?? {}), facts.ownLeftUsd, facts.ownBudgetUsd, facts.sharedLeftUsd, facts.sharedBudgetUsd, facts.perPaymentUsd, ...(facts.prices ?? []), ...(facts.fees ?? [])].filter((x) => x !== null && x !== undefined).map((x) => num(x)));
+  const flags = []; let checked = 0;
+  for (const s of sentences(text)) {
+    const list = amounts(s); if (!list.length || !MONEY_WORDS.test(s)) continue;
+    checked++; const flag = (problem) => flags.push({ sentence: s.slice(0, 300), problem });
+    const usd = list.filter((a) => a.unit !== 'XLM'), first = usd[0];
+    if (OWN.test(s) && !OWNER.test(s.replace(OWN, '')) && first) {
+      const ownSpent = sum(facts.spentByAgent, 'USDC'), ownerPaid = sum(facts.spentByOwner, 'USDC');
+      if (SPENT.test(s) && !usd.some((a) => same(a.value, ownSpent))) { flag(`It says its own budget paid ${first.text}. Verified: its own budget paid ${ownSpent} USDC${ownerPaid ? `; ${ownerPaid} USDC was paid on the owner's approval, which uses no agent budget` : ''}.`); continue; }
+      if (LEFT.test(s) && facts.ownLeftUsd !== null && facts.ownLeftUsd !== undefined && !usd.some((a) => same(a.value, facts.ownLeftUsd))) { flag(`It says ${usd.map((a) => a.text).join(' / ')} of its own budget is left. Verified: $${num(facts.ownLeftUsd)} left of $${num(facts.ownBudgetUsd ?? facts.ownLeftUsd)}.`); continue; }
+    }
+    if (SHARED.test(s) && first && LEFT.test(s) && facts.sharedLeftUsd !== null && facts.sharedLeftUsd !== undefined && !usd.some((a) => same(a.value, facts.sharedLeftUsd))) { flag(`It says ${first.text} of the shared budget is left. Verified: $${num(facts.sharedLeftUsd)} left.`); continue; }
+    const unknown = list.filter((a) => ![...known].some((k) => same(k, a.value)));
+    if (unknown.length) flag(`${unknown.map((a) => a.text).join(', ')} ${unknown.length === 1 ? 'is' : 'are'} not among the verified amounts of this task (payments, prices, budgets, fees).`);
+  }
+  return { checked, flags };
+}
+
+/** The facts for checkClaims from what a run (live or recorded) holds: its economics, the budgets and the offers' prices. */
+export function factsOf({ econ, budget = null, shared = null, prices = [], fees = [] }) {
+  return { spentByAgent: econ?.spentByAgent ?? {}, spentByOwner: econ?.spentByOwner ?? {}, ownLeftUsd: econ?.ownLeftUsd ?? budget?.leftUsd ?? null, ownBudgetUsd: budget?.dailyUsd ?? null, perPaymentUsd: budget?.perPaymentUsd ?? null,
+    sharedLeftUsd: econ?.sharedLeftUsd ?? shared?.leftUsd ?? null, sharedBudgetUsd: shared?.limitUsd ?? null, prices, fees };
+}

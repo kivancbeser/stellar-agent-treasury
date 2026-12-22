@@ -18,7 +18,9 @@ export async function readPaymentRequired(res, { tokens }) {
   if (!req) throw new Error('no supported payment option (exact, stellar:testnet, a known token)');
   if (!/^[1-9]\d{0,18}$/.test(String(req.amount)) || !/^[GC][A-Z2-7]{55}$/.test(req.payTo) || !(req.maxTimeoutSeconds > 0)) throw new Error('malformed payment requirement');
   const [symbol, t] = Object.entries(tokens).find(([, x]) => x.token === req.asset);
-  return { resource: pr.resource, requirement: req, error: pr.error, symbol, amount: formatAmount(req.amount, t.decimals) };
+  // The shop's stated fee limit (not part of x402). Untrusted, so it is only ever used to NOT send a payment.
+  const lim = pr.extensions?.feeLimit?.stroops, feeLimitStroops = Number.isSafeInteger(lim) && lim > 0 ? lim : null;
+  return { resource: pr.resource, requirement: req, error: pr.error, symbol, amount: formatAmount(req.amount, t.decimals), feeLimitStroops };
 }
 
 /** Independent check of the receipt: the transaction on the ledger is exactly the transfer that was agreed. */
@@ -54,11 +56,23 @@ export async function findTransfer(session, { asset, payTo, amount, fromLedger, 
   return r.latestLedger > expiresLedger + 1 ? { state: 'not-paid' } : { state: 'open', why: 'the signature can still be used' };
 }
 
+/** The inclusion fee the official facilitator bids on top of the simulated resource fee (its default, BASE_FEE). */
+export const INCLUSION_FEE_STROOPS = 100;
+/**
+ * The network fee a facilitator would compute for this signed payment: the resource fee of the simulation with the signed
+ * authorization (the contracts ran, so their storage writes and rent are in it) plus the inclusion fee. An estimate: the
+ * facilitator simulates again, against a ledger a few seconds newer.
+ */
+export const feeEstimate = (signed) => ({ estimateStroops: Number(signed.minResourceFee) + INCLUSION_FEE_STROOPS, basis: 'simulation with the signed authorization, plus the inclusion fee' });
+const xlm = (stroops) => `${(stroops / 1e7).toFixed(4)} XLM`;
+
 /**
  * One x402 purchase. `by` = agent rule id, or 'owner' (human approval of an exact request).
- * Returns { outcome: 'paid'|'refused'|'declined', ... }. A policy refusal happens before anything is sent to the merchant.
+ * Returns { outcome: 'paid'|'refused'|'declined'|'not-sent', ... }. A policy refusal happens before anything is sent to the merchant.
+ * `not-sent` + FeeAboveShopLimit: the estimated fee is above the limit the shop states, so the signed payment never left this
+ * process. That is final: nobody else holds the signature, and it expires after a few ledgers.
  */
-export async function payX402(session, url, { by, approved = null, fetchImpl = globalThis.fetch.bind(globalThis), onStep = () => {} }) {
+export async function payX402(session, url, { by, approved = null, fetchImpl = globalThis.fetch.bind(globalThis), onStep = () => {}, maxFeeStroops = null }) {
   onStep('request', 'GET without payment');
   const first = await fetchImpl(url, { cache: 'no-store' });
   const offer = await readPaymentRequired(first, session.contracts);
@@ -71,16 +85,23 @@ export async function payX402(session, url, { by, approved = null, fetchImpl = g
   let signed;
   try { signed = await session.signedTransferXdr({ token: req.asset, to: req.payTo, units: req.amount, by, ledgers: Math.max(4, Math.min(10, Math.floor(req.maxTimeoutSeconds / 6))) }); }
   catch (e) { const r = session.refusal(e, by); onStep('refused', r.name); return { ...r, offer }; }
+  const fee = feeEstimate(signed), limit = [maxFeeStroops, offer.feeLimitStroops].filter((x) => x > 0).reduce((a, b) => Math.min(a, b), Infinity);
+  if (fee.estimateStroops > limit) {
+    const why = `The estimated network fee, ${xlm(fee.estimateStroops)}, is above the shop's limit of ${xlm(limit)}. The payment was not sent; nothing was paid.`;
+    onStep('fee-too-high', why, { ...fee, limitStroops: limit });
+    return { outcome: 'not-sent', name: 'FeeAboveShopLimit', why, fee: { ...fee, limitStroops: limit }, offer };
+  }
   // Enough to find this payment on the ledger later, even if the shop never answers (findTransfer).
   const trace = { asset: req.asset, payTo: req.payTo, amount: String(req.amount), fromLedger: signed.signedAtLedger, expiresLedger: signed.expiresLedger };
   onStep('signed', 'auth entry signed; the contracts accepted it in simulation', trace);
   const header = b64.enc(JSON.stringify({ x402Version: 2, resource: offer.resource, accepted: req, payload: { transaction: signed.xdr } }));
   const res = await fetchImpl(url, { cache: 'no-store', headers: { 'PAYMENT-SIGNATURE': header } });
   const body = await res.json().catch(() => ({}));
-  if (res.status !== 200) { onStep('declined', body.error); return { outcome: 'declined', status: res.status, message: body.error, offer, trace }; }
+  const limitStroops = Number.isFinite(limit) ? limit : null;
+  if (res.status !== 200) { onStep('declined', body.error); return { outcome: 'declined', status: res.status, message: body.error, offer, trace, fee: { ...fee, limitStroops } }; }
   const receipt = JSON.parse(b64.dec(res.headers.get('PAYMENT-RESPONSE') ?? b64.enc('{}')));
   onStep('settled', receipt.transaction);
   const check = await verifyReceipt(session, receipt.transaction, req);
   onStep('receipt', check.why);
-  return { outcome: check.ok ? 'paid' : 'unverified-receipt', hash: receipt.transaction, receipt, check, data: body, offer, trace, ruleId: by === 'owner' ? session.state.adminRuleId : by };
+  return { outcome: check.ok ? 'paid' : 'unverified-receipt', hash: receipt.transaction, receipt, check, data: body, offer, trace, fee: { ...fee, limitStroops }, ruleId: by === 'owner' ? session.state.adminRuleId : by };
 }

@@ -65,6 +65,28 @@ export async function purchase(session, url, { onStep = () => {}, known = [], ..
 }
 
 /**
+ * A shop declined after it had received the signed payment (for example its facilitator's fee limit). Read-only: waits, bounded,
+ * until the signature has expired, then asks the ledger whether the transfer happened. It never sends or signs anything again.
+ *   lapsed      the signature expired and the ledger shows no such transfer: nothing was paid, and nothing can be any more
+ *   confirmed   the transfer is on the ledger although the shop declined (no data was delivered)
+ *   declined    still open: the ledger could not answer in time. The payment is not sent again.
+ */
+export async function resolveDeclined(session, p, { known = [], maxWaitMs = 90_000, everyMs = 5_000, sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)), now = () => Date.now(), onWait = () => {} } = {}) {
+  if (p.outcome !== 'declined' || !(p.x402?.expiresLedger > 0)) return p;
+  const until = now() + maxWaitMs; let told = false, f;
+  for (;;) {
+    try { f = await findTransfer(session, p.x402, { known }); } catch (e) { f = { state: 'open', why: `the ledger could not be read (${String(e.message).slice(0, 80)})` }; }
+    if (f.state !== 'open' || now() + everyMs > until) break;
+    if (!told) { told = true; onWait(`Waiting for the signature to expire at ledger ${p.x402.expiresLedger}, then checking the ledger. Nothing is sent again.`); }
+    await sleep(everyMs);
+  }
+  const shop = `The shop declined${p.message ? ` ("${String(p.message).slice(0, 120)}")` : ''}.`;
+  if (f.state === 'not-paid') return { ...p, outcome: 'lapsed', hash: null, why: `${shop} Its signature expired at ledger ${p.x402.expiresLedger} and the ledger shows no such transfer: nothing was paid. This is final.` };
+  if (f.state === 'paid') return { ...p, outcome: 'confirmed', hash: f.hash, why: `${shop} But the ledger shows exactly this transfer (${f.hash.slice(0, 8)}…): it was paid. No data was delivered.` };
+  return { ...p, why: `${p.why} Checked the ledger until ${new Date(until).toISOString().slice(11, 19)} UTC: ${f.why}.` };
+}
+
+/**
  * Looks at the ledger once more for one open entry. Returns { outcome, why }; the outcome stays as it was unless the evidence is there.
  * Throws when the ledger cannot be read (the entry stays open).
  */

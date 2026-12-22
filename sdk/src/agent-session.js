@@ -9,6 +9,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { xdr, Address, Keypair, Operation, nativeToScVal, scValToNative } from '@stellar/stellar-sdk';
 import { addr, u32, hex, unhex, concat, signerScVal, webauthnSigner, mldsa44Signer, TxError } from './core.js';
 import { createClient, TESTNET } from './client.js';
+import { agentRecordKeys, estimateKeepAlive, planKeepAlive, readRuleIds, sendKeepAlive } from './ttl.js';
 import { AGENT_ERRORS, AGENT_TESTNET, agentSigner, boundAgentKeyData, nextContextRuleId, planAgentDelegation, planAgentRemove, planEmergencyCall, planEmergencyRule, planResumeAgents, policyVersion, assertOneBudget, readAgentState, simulateAgentPayment } from './agent.js';
 
 export const SESSION_TESTNET = {
@@ -197,6 +198,17 @@ export class AgentSession {
   }
 
   transferArgs({ to, amount }) { return [addr(this.account), addr(to), i128(BigInt(amount))]; }
+  /**
+   * The agent's records that its first payment would otherwise extend (and pay rent for) inside that payment. Read-only.
+   * `send: true` extends them to 30 days now, paid by this session's fee account. See ttl.js.
+   */
+  async keepAgentRecordsAlive(ruleId, { symbols = ['USDC', 'XLM'], send = false } = {}) {
+    const ids = await readRuleIds(this.client.server, this.account, ruleId);
+    const plan = await planKeepAlive(this.client.server, agentRecordKeys({ account: this.account, policy: this.policy, ruleId, tokens: symbols.map((x) => this.#token(x).token), ...ids }));
+    const estimate = await estimateKeepAlive(this.client.server, plan, { source: this.feePayer.publicKey(), passphrase: this.client.passphrase });
+    return { plan, estimate, ...(send ? { sent: await sendKeepAlive(this.client, this.feePayer, plan) } : {}) };
+  }
+
   #token(symbol) { const t = this.contracts.tokens[symbol]; if (!t) throw new Error(`unknown asset ${symbol}`); return t; }
 
   /** The agent tries to pay. `amount` is a decimal string. Never throws for a contract refusal. */

@@ -25,7 +25,7 @@ export function freshnessOf(data, boughtAt) {
 
 export function createRegistry({ treasury, task, sharing = true, readers = DEFAULT_READERS, maxAgeMs = MAX_AGE_MS, syncMs = 20_000, now = () => Date.now() }) {
   if (!treasury || !task) throw new Error('a registry belongs to one treasury and one task');
-  const entries = new Map(), flights = new Map(), failures = new Map(), asking = new Map();
+  const entries = new Map(), flights = new Map(), failures = new Map(), asking = new Map(), answers = new Map();
   const view = (e) => { const { data, ...rest } = e; return { ...rest, reusedBy: e.reusedBy.map((x) => ({ ...x })) }; };
 
   /** Why `agent` may not reuse this entry, or null. */
@@ -61,8 +61,30 @@ export function createRegistry({ treasury, task, sharing = true, readers = DEFAU
     inProgress: (item, agent) => { const f = flights.get(item); return f && f.agent !== agent ? f.p : null; },
     /** The other agents' purchases in progress, for the bounded wait before a report. */
     othersInFlight: (agent) => [...flights.values()].filter((f) => f.agent !== agent).map((f) => f.p),
-    ask(item, agent) { if (!asking.has(item)) asking.set(item, agent); },
-    asked: (item, agent) => { const a = asking.get(item); return a && a !== agent ? a : null; },
-    answered(item, agent) { if (asking.get(item) === agent) asking.delete(item); },
+    /** An owner request in progress, one per item for the whole task: the first agent to ask owns it. */
+    ask(item, agent) { if (asking.has(item)) return; let end; const p = new Promise((ok) => { end = ok; }); asking.set(item, { agent, p, end }); answers.delete(item); },
+    asked: (item, agent) => { const a = asking.get(item); return a && a.agent !== agent ? a.agent : null; },
+    /** The other agent's owner request for this item, to wait for: { agent, p } (p resolves with the answer), or null. */
+    askOf: (item, agent) => { const a = asking.get(item); return a && a.agent !== agent ? { agent: a.agent, p: a.p } : null; },
+    /** Ends an owner request. `outcome`: declined, paid, not paid, not needed, closed (the run ended), cancelled. */
+    answered(item, agent, outcome = 'answered') { const a = asking.get(item); if (a?.agent !== agent) return; asking.delete(item); answers.set(item, { agent, outcome }); a.end(outcome); },
+    answerOf: (item) => answers.get(item) ?? null,
+    /** What the other agents are still doing that may give `agent` data: purchases in flight and owner requests waiting. */
+    othersPending: (agent) => [...[...flights.values()].filter((f) => f.agent !== agent).map((f) => f.p), ...[...asking.values()].filter((a) => a.agent !== agent).map((a) => a.p)],
+    /**
+     * The task as `agent` can see it, built from this registry only. Data is not in it. Who paid is stated per purchase:
+     * the agent's own budget ('agent') or the owner's approval ('owner').
+     */
+    status(agent) {
+      const name = (a) => NAMES[a] ?? a;
+      return {
+        purchased: [...entries.values()].map((e) => { const why = e.agent === agent ? null : refusal(e, agent); return { item: e.item, by: name(e.agent), paidWith: e.authorizedBy === 'owner' ? "the owner's approval" : `${name(e.agent)}'s own budget`, amount: `${e.amount} ${e.asset}`, transaction: e.transaction, observedAt: e.freshness.observedAt, ...(e.agent === agent ? { yours: true } : { reusableByYou: !why, ...(why ? { notReusableBecause: why } : {}) }) }; }),
+        buyingNow: [...flights.entries()].map(([item, f]) => ({ item, by: name(f.agent) })),
+        waitingForOwner: [...asking.entries()].map(([item, a]) => ({ item, askedBy: name(a.agent) })),
+        notBought: [...failures.entries()].map(([item, f]) => ({ item, by: name(f.agent), outcome: f.outcome, reason: f.name, final: !['unknown', 'unverified-receipt', 'declined'].includes(f.outcome) })),
+        ownerAnswers: [...answers.entries()].map(([item, a]) => ({ item, askedBy: name(a.agent), outcome: a.outcome })),
+        sharing: sharing ? `on, for this treasury and task; reuse needs the seller's licence (${REUSE_OK}) and the owner's read permission` : 'off for this task',
+      };
+    },
   };
 }

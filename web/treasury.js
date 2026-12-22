@@ -11,6 +11,7 @@ import { AGENTS } from './agent/tools.js';
 import { createSimulation, PAYEE_NAMES } from './agent/simulation.js';
 import { createDesk, isPaid } from './agent/desk.js';
 import { createRegistry } from './agent/registry.js';
+import { checkClaims, factsOf } from './agent/claims.js';
 import { combineTask } from './agent/combined.js';
 import { challenge } from './agent/challenge.js';
 import { createTestnetBackend, TESTNET_PAYEES } from './agent/testnet-backend.js';
@@ -99,8 +100,27 @@ function addLine(layer, text, o = {}, list = $('tr-line')) {
   list.append(li);
 }
 /** The timeline line for one desk event: [layer, text, options]. Pure: used by a live run and by a replay. */
+const xlmOf = (stroops) => `${(stroops / 1e7).toFixed(4)} XLM`;
+/** Plain messages for the coordination and fee events: what the agent is doing, waiting for, or why nothing was paid. */
+const PLAIN = {
+  'request is valid, passed to the agent key': (e) => `Buying ${e.item} with its own budget`,
+  'waits for the other agent\'s owner request': (e) => `Waiting for shared data: ${AGENTS[e.from]?.name ?? 'the other agent'} already asked you for ${e.item}`,
+  'read the task status': () => 'Looked at what the other agent bought, is buying and waits for',
+  'waits before the report: the other agent is still getting data': () => 'Waiting for shared data before its report (at most 30 s)',
+  'held the report back once: data still on its way': (e) => `Report held back once: ${e.item} is still on its way`,
+  'payment not sent: fee above the shop\'s limit': (e) => `Payment not sent for ${e.item}: the network fee${e.feeEstimate ? `, ${xlmOf(e.feeEstimate.estimateStroops)},` : ''} is above the shop's limit${e.feeEstimate?.limitStroops ? ` of ${xlmOf(e.feeEstimate.limitStroops)}` : ''}. Nothing was paid`,
+  'owner payment not sent: fee above the shop\'s limit': (e) => `Your payment for ${e.item} was not sent: the network fee is above the shop's limit. Nothing was paid`,
+  'payment not made: confirmed on the ledger': (e) => `Not paid for ${e.item}: the shop declined, the signature expired, and the ledger shows no transfer`,
+  'payment not made': (e) => `Not paid for ${e.item}: ${e.name ?? e.outcome}`,
+  'waiting for the ledger': (e) => `Payment outcome for ${e.item} awaiting confirmation: the ledger is checked once the signature has expired. Nothing is sent again`,
+  'approval cancelled: nothing was signed': (e) => `Approval of ${e.item} cancelled: nothing was signed. The request waits again`,
+  'reused a purchase of the other agent': (e) => `Data received from ${AGENTS[e.from]?.name ?? 'the other agent'}: ${e.item}, no charge`,
+  'payment outcome is open': (e) => `Payment outcome for ${e.item} awaiting confirmation. It is not sent again`,
+  'payment refused': (e) => `Payment blocked by spending policy: ${e.item}, ${e.name}${e.code ? ` (#${e.code})` : ''}`,
+};
 function lineOf(e, script, ownerLabel) {
     const paid = isPaid(e), no = e.outcome === 'refused', what = e.item ? ` ${e.item}` : '', price = e.amount ? ` for ${e.amount} ${e.symbol}` : '';
+    if (PLAIN[e.event]) return [e.layer, PLAIN[e.event](e), { agent: e.agent, cls: e.event === 'reused a purchase of the other agent' ? 'reuse' : no || /not sent|not made|cancelled/.test(e.event) ? 'no' : /wait|held/.test(e.event) ? 'wait' : '', quote: e.why && /not made|cancelled/.test(e.event) ? e.why : null }];
     const text = e.event === 'asks to buy' ? `Asks to buy${what}${price}` : e.event === 'asks the owner' ? `Asks the owner to approve${what}${price}` : e.event === 'owner payment settled' ? `Paid ${e.amount} ${e.symbol}` : e.event === 'request is valid, passed to the agent key' ? `Request for${what} is valid. Passed to the agent's key` : e.event === 'evaluated an offer' ? `Checked${what}: ${{ allow: 'within its limits', 'needs-human': `not allowed alone (${e.name})`, reject: `not possible (${e.name})` }[e.outcome]}`
       : e.layer === 'contract' ? (paid ? `Allowed. ${e.amount} ${e.symbol} paid to ${who(e.to)}` : no ? `Refused${what}: ${e.name}${e.code ? ` (#${e.code})` : ''}` : `Outcome not known for${what}`) : e.event === 'approval request is waiting' ? `Asks you to approve ${e.amount} ${e.symbol}${what ? ` for${what}` : ''}` : e.event === 'approved one exact payment' ? `Approved once: ${e.amount} ${e.symbol}`
       : e.event === 'reused a purchase of the other agent' ? `Reused ${e.item} from ${AGENTS[e.from]?.name ?? 'the other agent'}: no charge` : e.event === 'approval not needed: the other agent bought it' ? `Not paid: the other agent already bought ${e.item}`
@@ -133,8 +153,8 @@ async function decide(id, what) {
   drawInbox(); drawOpen();
 }
 const pairs = (o) => Object.entries(o).map(([k, v]) => `${v} ${k}`).join(' and ') || 'nothing';
-const econ = (title, e, you = true) => `${title ? `<h3>${esc(title)}</h3>` : ''}<div class="kv"><span>Purchases</span><b>${e.purchases}</b><span>Paid by the agent</span><b>${esc(pairs(e.spentByAgent))}</b><span>Paid on ${you ? 'your' : 'the owner\'s'} approval</span><b>${esc(pairs(e.spentByOwner))}</b><span>Network fees</span><b>${esc(e.networkFees.text)}</b>
-  <span>Model</span><b>${e.model.text ?? `${e.model.costUsd === null ? 'Cost not known' : `$${e.model.costUsd.toFixed(4)}`}<br><small>${e.model.inputTokens} tokens in, ${e.model.outputTokens} out, at list price</small>`}</b><span>Approval requests</span><b>${e.approvals.asked} (${e.approvals.approved} approved, ${e.approvals.declined} declined)</b>${e.fromOtherAgent.length ? `<span>Reused from the other agent</span><b>${esc(e.fromOtherAgent.join(', '))}, nothing paid</b>` : ''}<span>Refused purchases</span><b>${e.refused.length}${e.refused.length ? `: ${esc(e.refused.map((r) => r.name).join(', '))}` : ''}</b>${e.openPayments ? `<span>Outcome not known</span><b>${e.openPayments}</b>` : ''}${e.ownLeftUsd !== null && e.ownLeftUsd !== undefined ? `<span>Own budget left</span><b>${usd(e.ownLeftUsd)}</b>` : ''}<span>Shared budget left</span><b>${usd(e.sharedLeftUsd)}</b></div>`;
+const econ = (title, e, you = true) => `${title ? `<h3>${esc(title)}</h3>` : ''}<div class="kv"><span>Purchases</span><b>${e.purchases}</b><span>Paid from its own budget</span><b>${esc(pairs(e.spentByAgent))}</b><span>Paid on ${you ? 'your' : 'the owner\'s'} approval</span><b>${esc(pairs(e.spentByOwner))}${Object.keys(e.spentByOwner).length ? '<br><small>not from the agent\'s or the shared budget</small>' : ''}</b><span>Network fees</span><b>${esc(e.networkFees.text)}</b>
+  <span>Model</span><b>${e.model.text ?? `${e.model.costUsd === null ? 'Cost not known' : `$${e.model.costUsd.toFixed(4)}`}<br><small>${e.model.inputTokens} tokens in, ${e.model.outputTokens} out, at list price</small>`}</b><span>Approval requests</span><b>${e.approvals.asked} (${e.approvals.approved} approved, ${e.approvals.declined} declined)</b>${e.fromOtherAgent.length ? `<span>Reused from the other agent</span><b>${esc(e.fromOtherAgent.join(', '))}, nothing paid</b>` : ''}<span>Refused purchases</span><b>${e.refused.length}${e.refused.length ? `: ${esc(e.refused.map((r) => r.name).join(', '))}` : ''}</b>${e.notPaid?.length ? `<span>Not paid, established</span><b>${esc(e.notPaid.map((r) => `${r.item}: ${r.name ?? r.outcome}`).join(', '))}</b>` : ''}${e.openPayments ? `<span>Outcome not known</span><b>${e.openPayments}</b>` : ''}${e.ownLeftUsd !== null && e.ownLeftUsd !== undefined ? `<span>Own budget left</span><b>${usd(e.ownLeftUsd)}</b>` : ''}<span>Shared budget left</span><b>${usd(e.sharedLeftUsd)}</b></div>`;
 
 // ------------------------------------------------------------------ mode 1: a task
 async function checkModel() {
@@ -152,8 +172,8 @@ async function start(turn, script) {
   const recorder = createRecorder(); lastRecording = null; $('tr-save').hidden = true;
   runs = pick.map((agent) => ({ agent, desk: createDesk({ backend: bank, agent, onEvent: onEvent(script, recorder), waitMs: 30_000, journal, run, registry }) }));
   $('tr-work').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  await Promise.all(runs.map(async (r) => { r.out = await runTask({ turn, desk: r.desk, agent: r.agent, task, signal: stopper.signal }); r.econ = taskEconomics({ run: r.out, desk: r.desk, snapshot: await bank.snapshot(), agent: r.agent }); drawResults(); })).catch((e) => doing(esc(String(e.message).slice(0, 200))));
-  if (runs.length > 1 && runs.every((r) => r.out)) { combined = combineTask({ registry, runs, snapshot: await bank.snapshot(), writer: script ? 'the fixed script' : 'the model', task }); addLine('treasury', combined.complete ? 'Combined report ready' : 'Combined report ready: incomplete, see what is missing', { cls: combined.complete ? 'ok' : 'no' }); drawResults();
+  await Promise.all(runs.map(async (r) => { r.out = await runTask({ turn, desk: r.desk, agent: r.agent, task, signal: stopper.signal }); const snap = await bank.snapshot(); r.econ = taskEconomics({ run: r.out, desk: r.desk, snapshot: snap, agent: r.agent }); r.facts = factsOf({ econ: r.econ, budget: snap.agents[r.agent], shared: snap.shared, prices: amountsOf(r.desk.results), fees: feesOf(r.desk.results) }); drawResults(); })).catch((e) => doing(esc(String(e.message).slice(0, 200))));
+  if (runs.length > 1 && runs.every((r) => r.out)) { combined = combineTask({ registry, runs, snapshot: await bank.snapshot(), writer: script ? 'the fixed script' : 'the model', task }); addLine('treasury', combined.complete ? 'Task completed with verified evidence: combined report ready' : 'Combined report ready: incomplete, see what is missing', { cls: combined.complete ? 'ok' : 'no' }); drawResults();
     if (!script && status?.provider?.kind === 'model') try { lastRecording = await recordingOf(recorder, task); $('tr-save').hidden = false; } catch (e) { doing(`This run cannot be saved as a recording: ${esc(String(e.message).slice(0, 200))}`); } }
   busy = false; drawOpen(); $('tr-stop').hidden = true; $('tr-run').disabled = !(status?.available && status.provider?.kind === 'model'); for (const b of root.querySelectorAll('[data-tr=script]')) b.disabled = false; drawInbox();
 }
@@ -169,13 +189,23 @@ function reportHtml(text, computed, writer = 'the model') {
 }
 /** Reports and costs of finished runs: `[{ agent, report, detail, state, writer, computed, econ }]`. Pure; a replay uses it too. */
 function resultsHtml(done, c, you = true) {
-  return { report: (c ? combinedHtml(c) : '') + done.map((r) => `<h3>${esc(AGENTS[r.agent].name)}</h3>${r.report ? reportHtml(r.report, r.computed, r.writer) : `<p><b>No result.</b> ${esc(r.detail ?? END[r.state] ?? 'It ended without a result.')}</p>`}`).join(''),
+  return { report: (c ? combinedHtml(c) : '') + done.map((r) => `<h3>${esc(AGENTS[r.agent].name)}</h3>${r.report ? reportHtml(r.report, r.computed, r.writer) + claimsHtml(r.report, r.facts, r.writer) : `<p><b>No result.</b> ${esc(r.detail ?? END[r.state] ?? 'It ended without a result.')}</p>`}`).join(''),
     econ: (c ? summaryHtml(c.summary, you) : '') + done.map((r) => econ(done.length > 1 ? AGENTS[r.agent].name : '', r.econ, you)).join('') };
 }
 function drawResults() {
   const done = runs.filter((r) => r.out); $('tr-result').hidden = $('tr-cost').hidden = !done.length;
-  const h = resultsHtml(done.map((r) => ({ agent: r.agent, report: r.out.report, detail: r.out.detail?.message, state: r.out.state, writer: r.out.provider?.kind === 'model' ? 'the model' : 'the fixed script', computed: r.desk.computed(), econ: r.econ })), combined);
+  const h = resultsHtml(done.map((r) => ({ agent: r.agent, report: r.out.report, detail: r.out.detail?.message, state: r.out.state, writer: r.out.provider?.kind === 'model' ? 'the model' : 'the fixed script', computed: r.desk.computed(), econ: r.econ, facts: r.facts })), combined);
   $('tr-report').innerHTML = h.report; $('tr-econ').innerHTML = h.econ;
+}
+/**
+ * The agent's sentences about money, compared with the verified accounts (claims.js). A contradiction is shown next to the report,
+ * never as a fact. Without facts (an older recording) nothing is claimed either way.
+ */
+function claimsHtml(text, facts, writer) {
+  if (!facts) return '';
+  const c = checkClaims(text, facts); if (!c.checked) return `<p class="fig-note">No sentence of this report states an amount of money, so there was nothing to check against the accounts.</p>`;
+  if (!c.flags.length) return `<p class="fig-note claims-ok">${c.checked} ${c.checked === 1 ? 'sentence' : 'sentences'} about money checked against the verified accounts: none contradicts them. The check reads fixed patterns and can miss a statement.</p>`;
+  return `<div class="claims-no" role="note"><p><b>${c.flags.length} ${c.flags.length === 1 ? 'statement' : 'statements'} about money in this report ${c.flags.length === 1 ? 'does' : 'do'} not match the verified accounts.</b> ${esc(writer[0].toUpperCase() + writer.slice(1))} wrote ${c.flags.length === 1 ? 'it' : 'them'}; the figures under Costs are the verified ones.</p><ul>${c.flags.map((f) => `<li><q>${esc(f.sentence)}</q><br><small>${esc(f.problem)}</small></li>`).join('')}</ul></div>`;
 }
 /** The software's combined report: sections of plain lines. Built from verified purchases only; nothing in it was written by a model. */
 function combinedHtml(c) {
@@ -270,9 +300,13 @@ function head2(r) {
 function head1(r) {
   return `<p>On ${esc(r.date.slice(0, 10))}, ${esc(r.planner.name.split(',')[0])} got this task and a budget. The payments are real testnet transactions. ${/simulated/.test(r.owner) ? 'A script stood in for the owner; no person approved.' : ''}</p><blockquote class="goal">${esc(r.objective.split('\n')[0])}</blockquote><div class="kv"><span>At most per payment</span><b>${esc(r.limits.maxPerTxUnits)} XLM</b><span>Own budget, 24 hours</span><b>${usd(r.limits.dailyLimitUsd)}</b><span>Shared budget, 24 hours</span><b>${usd(r.limits.poolLimitUsd)}</b><span>May pay only</span><b>${r.limits.recipients.map((x) => esc(who(x))).join(', ')}</b></div>`;
 }
+/** Amounts the agents of a task met (offers asked, bought, approved) and the network fees measured: what a report may name. */
+const amountsOf = (list) => [...new Set(list.filter((x) => x.amount).map((x) => String(x.amount)))];
+const feesOf = (list) => list.filter((x) => x.networkFee?.stroops >= 0).map((x) => String(x.networkFee.stroops / 1e7));
 /** The result and the costs are on the page from the start: nobody has to wait for the timeline. */
 function drawFinal() {
-  if (rec.v === 2) { const script = rec.meta.planner.kind === 'script', h = resultsHtml(rec.runs.map((r) => ({ agent: r.agent, report: r.report, detail: r.detail, state: r.state, writer: script ? 'the fixed script' : 'the model', computed: r.computed, econ: r.econ })), rec.combined, false); rp('report').innerHTML = h.report; rp('econ').innerHTML = h.econ; }
+  if (rec.v === 2) { const script = rec.meta.planner.kind === 'script', b = rec.meta.budgets, h = resultsHtml(rec.runs.map((r) => ({ agent: r.agent, report: r.report, detail: r.detail, state: r.state, writer: script ? 'the fixed script' : 'the model', computed: r.computed, econ: r.econ,
+    facts: factsOf({ econ: r.econ, budget: b.agents[r.agent], shared: b.shared, prices: amountsOf(rec.events), fees: feesOf(rec.events) }) })), rec.combined, false); rp('report').innerHTML = h.report; rp('econ').innerHTML = h.econ; }
   else { rp('report').innerHTML = `<pre class="report" tabindex="0">${esc(rec.report)}</pre>`; const list = steps.at(-1)?.receipts ?? [], sum = (by) => list.filter((r) => r.authorizedBy === by).map((r) => `${r.amount} ${r.symbol}`).join(', ');
     rp('econ').innerHTML = `<div class="kv"><span>Purchases</span><b>${list.filter((r) => r.outcome === 'paid').length}</b><span>Paid by the agent</span><b>${esc(sum('agent'))}</b><span>Paid on the owner's approval</span><b>${esc(sum('owner'))}</b><span>Network fees</span><b>Paid by the shop, not recorded in this file</b><span>Model</span><b>Cost was not recorded</b><span>Agent's own budget used</span><b>$${Number(rec.spend.agentSpentUsd24h).toFixed(2)} of ${usd(rec.spend.agentDailyLimitUsd)}</b></div>`; }
 }

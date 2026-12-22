@@ -6,7 +6,7 @@ import { TESTNET_PAYEES } from './testnet-backend.js';
 
 export const LIVE = { usdc: '40', xlm: 50, shared: '12', daily: '8', perPayment: '5', hours: 72 };
 const AGENTS = { research: [TESTNET_PAYEES.shop], operations: [TESTNET_PAYEES.ops] };
-export const STEPS = ['Smart account with two owner keys', 'Stop switch', `${LIVE.usdc} USDC from the testnet exchange`, 'Research Agent and its limits', 'Operations Agent and its limits'];
+export const STEPS = ['Smart account with two owner keys', 'Stop switch', `${LIVE.usdc} USDC from the testnet exchange`, 'Research Agent and its limits', 'Operations Agent and its limits', 'Agents\' records kept for 30 days, paid now instead of in their first payment'];
 export const isReady = (state) => !!state?.session?.account && state.session.emergencyRuleId != null && state.session.agents?.length === 2 && !!state.funded;
 
 /** state = { session, payer, funded, txs } and is changed in place; save() is called after every step. onStep(index, 'now' | 'done'). */
@@ -26,5 +26,8 @@ export async function setUpTreasury({ state = {}, save = () => {}, onStep = () =
   });
   const limits = (recipients) => ({ symbols: ['USDC', 'XLM'], maxPerTxUnits: 1000, dailyUnits: 1000, maxPerTxUsd: LIVE.perPayment, dailyLimitUsd: LIVE.daily, poolLimitUsd: LIVE.shared, recipients, lifetimeSeconds: LIVE.hours * 3600 });
   for (const [i, [name, to]] of Object.entries(AGENTS).entries()) await step(3 + i, s.state.agents.some((a) => a.name === name), async () => tx(`added the ${name} agent`, (await s.addAgent(name, limits(to))).hash));
+  // agent-policy v7 extends an agent's records to 30 days in its first payment, and that rent can exceed a facilitator's fee limit
+  // (22 December 2026). Paid here once by the fee account instead; the first payment then finds 30 days left. See sdk/src/ttl.js.
+  await step(5, !!state.kept, async () => { for (const a of s.state.agents) { const r = await s.keepAgentRecordsAlive(a.ruleId, { send: true }); tx(`kept the ${a.name} agent's ${r.sent.entries} records for 30 days (${(r.sent.feeStroops / 1e7).toFixed(4)} XLM of rent, paid by the fee account)`, r.sent.hash); } state.kept = true; });
   return { session: s, secondPayer: await second, rules: Object.fromEntries(s.state.agents.map((a) => [a.name, a.ruleId])) };
 }

@@ -1,20 +1,56 @@
 # Agent treasury starter
 
-Two agents, one shared budget, one refused payment. Node 20 or newer.
+Two agents, one shared budget, one payment for the owner to decide. Node 20 or newer. No wallet, no API key, no network after the install.
 
 ```bash
 npm ci --prefix ../../sdk --ignore-scripts
 node index.mjs
 ```
-`index.mjs` runs offline. It uses the SDK's model of the contract, so nothing is sent and no key exists. You should see one paid and one refused request for the last dollar.
 
-To set your own limits, copy `config.example.json` to `config.json`. Amounts are text in USD. There is no field for a key, and none belongs there.
+Expected output:
+```
+1. Limits
+   both agents together: $3 in 24 hours
+   research: $1 per payment, $2 in 24 hours, approved payees: 1
+   operations: $1 per payment, $2 in 24 hours, approved payees: 1
+2. Allowed and blocked purchases
+   research buys from its shop: paid. Shared budget left: $2
+   research pays somebody else: refused, RecipientNotAllowed. Shared budget left: $2
+   operations pays its provider: paid. Shared budget left: $1
+3. Both ask for 1 USDC at the same time
+   research: paid. Shared budget left: $0
+   operations: refused, PoolLimitExceeded. Shared budget left: $0
+4. The owner reviews the refused payment
+   operations asks for 1 USDC to GAAE63…
+   refused because: The payment would exceed the budget all agents share.
+   can the owner approve it: yes
+   the owner approves this one: paid. Shared budget left: $0
+5. Financial summary
+   paid by agents: 3 USDC, by the owner: 1 USDC, refused requests: 2
+   balance: 20 USDC before, 16 now. Shared budget used: $3 of $3
+   each payment counted once, the owner's outside the shared budget: yes
+```
+The decisions come from `simulateAgentPayment()`, the SDK's model of the contract. Nothing is sent and no transaction exists.
+
+**Time from a clean copy:** 2.0 seconds of commands: copy 0.5 s, install 1.4 s with an empty npm cache, run 0.1 s. Measured once on 22 December 2026 on a Mac with Node 22.16 and a fast connection. It is machine time. No other person has tried the guide yet.
+
+## Your own limits
+Copy `config.example.json` to `config.json` and change it. Amounts are text in USD. `sharedDailyUsd` is the budget of both agents together. There is no field for a key, and none belongs there.
+
+## Where each step is
+| Step | In `index.mjs` | With real contracts |
+|---|---|---|
+| Two agents and their limits | `config.json` | `session.addAgent(name, limits)` |
+| A purchase, allowed or blocked | `treasury.pay(agent, …)` | `session.agentPay(ruleId, …)` |
+| Why, and may the owner approve it | `agentRefusalAdvice(name)` | the same function |
+| The owner's decision for one payment | `treasury.ownerPay(request)` | `session.requestApproval(…)`, then `session.approve(request)` |
+| What is left | `treasury.snapshot()` | `readAgentState(…)` |
 
 ## On testnet
 ```bash
 E2E_TESTNET_WRITE=1 node testnet.mjs
 ```
-This makes a throwaway account with test XLM, adds two agents and sends three kinds of request to the real contracts. Keys live in memory only. State: written for v0.4.0, **not run yet**.
+Makes a throwaway account with test XLM, adds two agents and sends requests to the real contracts. Keys live in memory only. It ran on 20 December 2026 ([links](../../docs/full-orbit/PROGRESS.md)). **On 22 December the testnet's storage price was about 400 times its target**, so a run now costs hundreds of test XLM, and from 24 December it fails unless the shared contracts are extended ([details](../../docs/full-orbit/V8-ECONOMICS.md)).
 
 ## Who can do what
 | Part | Can | Cannot |

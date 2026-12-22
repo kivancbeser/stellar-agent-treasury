@@ -144,7 +144,7 @@ async function start(turn, script) {
   runs = pick.map((agent) => ({ agent, desk: createDesk({ backend: bank, agent, onEvent: onEvent(script), waitMs: 30_000, journal, run, registry }) }));
   $('tr-work').scrollIntoView({ behavior: 'smooth', block: 'start' });
   await Promise.all(runs.map(async (r) => { r.out = await runTask({ turn, desk: r.desk, agent: r.agent, task, signal: stopper.signal }); r.econ = taskEconomics({ run: r.out, desk: r.desk, snapshot: await bank.snapshot() }); drawResults(); })).catch((e) => doing(esc(String(e.message).slice(0, 200))));
-  if (runs.length > 1 && runs.every((r) => r.out)) { combined = combineTask({ registry, runs, snapshot: await bank.snapshot(), writer: script ? 'the fixed script' : 'the model' }); addLine('treasury', combined.complete ? 'Combined report ready' : 'Combined report ready: incomplete, see what is missing', { cls: combined.complete ? 'ok' : 'no' }); drawResults(); }
+  if (runs.length > 1 && runs.every((r) => r.out)) { combined = combineTask({ registry, runs, snapshot: await bank.snapshot(), writer: script ? 'the fixed script' : 'the model', task }); addLine('treasury', combined.complete ? 'Combined report ready' : 'Combined report ready: incomplete, see what is missing', { cls: combined.complete ? 'ok' : 'no' }); drawResults(); }
   busy = false; drawOpen(); $('tr-stop').hidden = true; $('tr-run').disabled = !(status?.available && status.provider?.kind === 'model'); for (const b of root.querySelectorAll('[data-tr=script]')) b.disabled = false; drawInbox();
 }
 /** The report, with every percentage marked: a figure the software computed from the purchased prices, or one the model wrote itself. */

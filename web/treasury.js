@@ -12,6 +12,7 @@ import { createSimulation, PAYEE_NAMES } from './agent/simulation.js';
 import { createDesk, isPaid } from './agent/desk.js';
 import { createRegistry } from './agent/registry.js';
 import { checkClaims, factsOf } from './agent/claims.js';
+import { createGate, createOwnerPasskey, passkeyOwner, passkeyPossible } from './agent/owner-passkey.js';
 import { combineTask } from './agent/combined.js';
 import { challenge } from './agent/challenge.js';
 import { createTestnetBackend, TESTNET_PAYEES } from './agent/testnet-backend.js';
@@ -43,18 +44,34 @@ let mode = 'challenge', sim = null, bank = null, journal = null, status = null, 
 
 // ------------------------------------------------------------------ treasury
 const real = () => saved.env === 'testnet';
+// The owner's passkey (owner-passkey.js): a signature is requested only while one exact owner action is armed here.
+const gate = createGate();
+const usesPasskey = () => real() && saved.state?.session?.ownerKind === 'passkey';
+const ownerMethod = () => (!real() ? null : usesPasskey() ? 'passkey' : 'software-key');
+const passkeyFactory = (stored, verifier) => passkeyOwner(stored, verifier, gate, { onPrompt: (i) => doing(`Your passkey asks you to confirm: ${esc(i.purpose)}. Nothing is signed until you do.`) });
+const ownerOpts = () => (saved.state?.session?.ownerKind === 'passkey' || saved.state?.ownerPasskey ? { passkey: saved.state.session?.passkey ?? saved.state.ownerPasskey, factory: passkeyFactory } : null);
+/** Runs one owner action with the passkey armed for exactly that purpose, and disarms it afterwards, whatever happened. */
+async function asOwner(purpose, fn, uses = 1) { if (!usesPasskey()) return fn(); gate.arm({ purpose }, { uses }); try { return await fn(); } finally { gate.disarm(); doing(); } }
 const doing = (html = '') => { $('tr-doing').innerHTML = html; $('tr-doing').hidden = !html; };
 function keep(r) { receipts.push(r); if (real() && mode !== 'replay') { saved.receipts = receipts; store(); } drawReceipts(); }
 function connect() {
   bank = sim; journal = null; if (!real()) return; bank = null; if (!isReady(saved.state)) return;
-  setUpTreasury({ state: saved.state }).then((t) => { // everything exists already: this only opens it again and sends nothing
+  setUpTreasury({ state: saved.state, owner: ownerOpts() }).then((t) => { // everything exists already: this only opens it again and sends nothing
     journal = createJournal({ scope: t.session.account }); bank = createTestnetBackend({ ...t, journal, known: () => receipts.map((r) => r.hash).filter(isHash) }); drawTreasury(); drawOpen();
   }).catch((e) => doing(esc(e.message)));
 }
+/** The owner-key choice of the set-up: a passkey needs a browser with WebAuthn on https or localhost (not an IP address). */
+function drawOwnerChoice() { const ok = passkeyPossible(), pk = $('tr-setup').querySelector('[value=passkey]'); if (!pk) return; pk.disabled = !ok; $('tr-owner-why').hidden = ok; }
 async function setEnv(env) { if (busy) return; saved.env = env; store(); connect(); await setMode(mode); }
 async function create(btn) {
   if (busy) return; busy = true; btn.disabled = true; saved.state ??= {}; const state = STEPS.map(() => ''), draw = () => { $('tr-steps').innerHTML = STEPS.map((t, i) => `<li class="${state[i]}">${esc(t)}${state[i] === 'now' ? ' <span class="fine">working…</span>' : ''}</li>`).join(''); }; draw();
-  try { await setUpTreasury({ state: saved.state, save: store, onStep: (i, s) => { state[i] = s; draw(); } }); $('tr-steps').innerHTML = ''; busy = false; connect(); await drawTreasury(); } catch (e) { doing(`The set-up stopped: ${esc(String(e.message).slice(0, 200))} Press the button again to continue where it stopped.`); }
+  try {
+    // The owner key is chosen once, before the account exists: a passkey (one prompt now, then one per owner signature) or a disposable software key.
+    if (!saved.state.session?.account && !saved.state.ownerPasskey && $('tr-setup').querySelector('[name=owner]:checked')?.value === 'passkey') { doing('Create the owner passkey: your device asks you to confirm.'); saved.state.ownerPasskey = await createOwnerPasskey(); store(); doing(); }
+    const owner = ownerOpts(); if (owner) gate.arm({ purpose: 'set up this test treasury (stop switch, two agents)' }, { uses: 8, forMs: 15 * 60_000 });
+    try { await setUpTreasury({ state: saved.state, save: store, owner, onStep: (i, s) => { state[i] = s; draw(); } }); } finally { gate.disarm(); }
+    $('tr-steps').innerHTML = ''; busy = false; connect(); await drawTreasury();
+  } catch (e) { doing(e.code === 'passkey-cancelled' ? `The set-up stopped: ${esc(e.message)} Press the button again to continue where it stopped; nothing else signs for you.` : `The set-up stopped: ${esc(String(e.message).slice(0, 200))} Press the button again to continue where it stopped.`); }
   busy = false; btn.disabled = false;
 }
 /** Payments whose outcome is not known: kept in this browser, also after a reload and in other tabs. */
@@ -73,7 +90,7 @@ async function settle(key, b) {
 }
 const isOpen = (x) => !['confirmed', 'paid', 'refused', 'rejected', 'failed-on-chain', 'lapsed', 'not-sent'].includes(x?.state);
 async function drawTreasury() {
-  const t = real(), ready = !t || isReady(saved.state); $('tr-setup').hidden = ready; $('tr-body').hidden = !ready; for (const b of root.querySelectorAll('[data-env]')) b.setAttribute('aria-pressed', String((b.dataset.env === 'testnet') === t));
+  const t = real(), ready = !t || isReady(saved.state); $('tr-setup').hidden = ready; drawOwnerChoice(); $('tr-body').hidden = !ready; for (const b of root.querySelectorAll('[data-env]')) b.setAttribute('aria-pressed', String((b.dataset.env === 'testnet') === t));
   $('tr-kind').textContent = t ? 'real, on Stellar testnet' : 'simulated in this page'; $('tr-kind').className = `pill ${t ? 'on' : ''}`; $('tr-reset').textContent = t ? 'New test treasury' : 'Start over'; $('tr-flag-kind').textContent = t ? 'real testnet payments' : 'simulation';
   $('tr-acct').innerHTML = t && saved.state?.session?.account ? `Account <a href="https://stellar.expert/explorer/testnet/contract/${esc(saved.state.session.account)}" target="_blank" rel="noopener">${esc(short(saved.state.session.account))} ↗</a>, agent-policy v7. Throwaway keys, kept in this tab only. The owner here is a software key, not a passkey.` : ''; $('tr-create').textContent = saved.state?.session?.account ? 'Continue the set-up' : 'Create a test treasury';
   if (!bank) { $('tr-balance').innerHTML = $('tr-agents').innerHTML = $('tr-shared').innerHTML = ''; if (t && ready) $('tr-shared').innerHTML = '<p class="fine">Reading the ledger…</p>'; return; }
@@ -141,13 +158,14 @@ function drawInbox() {
   $('tr-inbox-n').textContent = open.length ? `${open.length} waiting` : 'empty'; $('tr-inbox-n').className = `pill ${open.length ? 'warn' : ''}`;
   $('tr-inbox').innerHTML = open.length ? open.map((q) => `<li class="approval"><div class="kv"><span>Asked by</span><b>${esc(AGENTS[q.agent].name)}</b><span>Pay</span><b>${esc(q.amount)} ${esc(q.symbol)}${q.item ? ` for ${esc(q.item)}` : ''}</b><span>To</span><b>${esc(who(q.to))} <code>${esc(short(q.to))}</code></b><span>Why it needs you</span><b>${esc(reason({ name: q.refusedBecause }))}</b></div>
     ${q.refusedBecause === 'RecipientNotAllowed' ? '<p class="notice">You never approved this recipient. Pay it only if you know whose address it is.</p>' : ''}${q.modelSays ? `<p class="fine">The agent says: “${esc(q.modelSays)}”</p>` : ''}<p class="fine">Approving pays this once. It does not use the agents' budget and does not raise a limit.</p>
-    <div class="row"><button class="primary" data-ok="${esc(q.id)}" ${q.state === 'signing' ? 'disabled' : ''}>Approve this payment</button><button class="secondary" data-no="${esc(q.id)}" ${q.state === 'signing' ? 'disabled' : ''}>Decline</button></div></li>`).join('') : '<li class="empty">When an agent needs more than its limits allow, the exact payment waits here.</li>';
+    ${usesPasskey() ? '<p class="fine">Approve opens your passkey prompt (Touch ID or your device lock). It signs exactly this payment, once. If you close the prompt, nothing is signed and the request waits.</p>' : real() ? '<p class="fine">Approve signs with the disposable owner keys in this tab: no passkey, no prompt.</p>' : ''}<div class="row"><button class="primary" data-ok="${esc(q.id)}" ${q.state === 'signing' ? 'disabled' : ''}>Approve this payment</button><button class="secondary" data-no="${esc(q.id)}" ${q.state === 'signing' ? 'disabled' : ''}>Decline</button></div></li>`).join('') : '<li class="empty">When an agent needs more than its limits allow, the exact payment waits here.</li>';
 }
 async function decide(id, what) {
   const r = runs.find((x) => x.desk.requests().some((q) => q.id === id));
-  if (r) { const p = r.desk.decide(id, what); drawInbox(); await p; } else {
+  const q0 = r?.desk.requests().find((q) => q.id === id), terms = q0 ? `pay ${q0.amount} ${q0.symbol} to ${who(q0.to)} for ${q0.item}, once` : 'this exact payment, once';
+  if (r) { const p = what === 'approve' ? asOwner(terms, () => r.desk.decide(id, what, { method: ownerMethod() })) : r.desk.decide(id, what); drawInbox(); const x = await p; if (x?.cancelled) doing('Approval cancelled: nothing was signed. The request is waiting again.'); drawInbox(); } else {
     const q = loose.find((x) => x.id === id); if (!q) return; loose = loose.filter((x) => x !== q); // taken out first: a second click finds nothing
-    if (what === 'approve') { let x; if (real()) doing('Signing with both owner keys and sending…'); try { x = { ...await bank.ownerPay(q), agent: q.agent, authorizedBy: 'owner' }; } catch (e) { doing(); addLine('owner', `Not sent: ${String(e.message).slice(0, 200)}`, { cls: 'no' }); drawInbox(); return drawOpen(); } doing(); keep(x); addLine('settlement', isPaid(x) ? `You paid ${x.amount} ${x.symbol} to ${who(x.to)}. The agents' budgets did not change.` : x.fundsMoved === null ? 'Sent, and the outcome is not known yet. It is not sent again.' : `Not paid: ${reason(x)}`, { cls: isPaid(x) ? 'ok' : 'no', hash: x.hash }); } else addLine('owner', `You declined ${q.amount} ${q.symbol}. Nothing was paid.`);
+    if (what === 'approve') { let x; if (real()) doing('Signing with both owner keys and sending…'); try { x = { ...await asOwner(`pay ${q.amount} ${q.symbol} to ${who(q.to)}, once`, () => bank.ownerPay(q)), agent: q.agent, authorizedBy: 'owner' }; } catch (e) { doing(); addLine('owner', `Not sent: ${String(e.message).slice(0, 200)}`, { cls: 'no' }); drawInbox(); return drawOpen(); } doing(); keep(x); addLine('settlement', isPaid(x) ? `You paid ${x.amount} ${x.symbol} to ${who(x.to)}. The agents' budgets did not change.` : x.fundsMoved === null ? 'Sent, and the outcome is not known yet. It is not sent again.' : `Not paid: ${reason(x)}`, { cls: isPaid(x) ? 'ok' : 'no', hash: x.hash }); } else addLine('owner', `You declined ${q.amount} ${q.symbol}. Nothing was paid.`);
     await drawTreasury();
   }
   drawInbox(); drawOpen();
@@ -257,8 +275,13 @@ async function guard(btn, fn) { if (busy) return; busy = true; btn.classList.add
 // ------------------------------------------------------------------ saving a run
 let lastRecording = null;
 /** Who clicked Approve, as far as the page can tell. An automated browser says so (navigator.webdriver); a person cannot be proven. */
-const ownerOf = () => (navigator.webdriver ? { by: 'test-script', note: 'A test script drove this browser (navigator.webdriver was true) and clicked Approve. No person approved.' }
-  : { by: 'person', note: 'Approve was clicked in a browser that no automation tool controlled (navigator.webdriver was false); the page cannot prove who clicked. The owner keys are software keys in that tab, not a passkey.' });
+/** Who clicked Approve, as far as the page can tell, and how the owner's signature was made. Never more than that. */
+const ownerOf = () => {
+  const method = ownerMethod(), how = method === 'passkey' ? 'The owner\'s first key is a passkey: every approval needed a WebAuthn assertion with user verification required, and the ledger checked its signature and its user-verified flag. That proves the passkey signed this exact payment, not who the person was.'
+    : method === 'software-key' ? 'The owner keys are software keys in that tab, not a passkey.' : 'Payments were simulated: no owner key signed anything.';
+  return navigator.webdriver ? { by: 'test-script', ...(method ? { method } : {}), note: `A test script drove this browser (navigator.webdriver was true) and clicked Approve. No person approved. ${method === 'passkey' ? 'The passkey was a virtual test authenticator.' : how}`.slice(0, 400) }
+    : { by: 'person', ...(method ? { method } : {}), note: `Approve was clicked in a browser that no automation tool controlled (navigator.webdriver was false); the page cannot prove who clicked. ${how}`.slice(0, 400) };
+};
 async function recordingOf(recorder, task) {
   return buildRecording({ meta: { task, sharing: registry.sharing, payments: real() ? 'testnet' : 'simulated', planner: { kind: status.provider.kind, name: status.provider.name }, owner: ownerOf(), treasury: { network: real() ? 'testnet' : null, account: real() ? bank.account() : null }, budgets: await bank.snapshot() },
     events: recorder.events(), runs: runs.map((r) => ({ agent: r.agent, out: r.out, desk: r.desk, econ: r.econ })), combined });
@@ -295,7 +318,7 @@ function stepsOf1(r) {
 const budgets = (b) => `<span>Shared budget, 24 hours</span><b>${usd(b.shared.limitUsd)}</b>${Object.entries(b.agents).map(([a, x]) => `<span>${esc(AGENTS[a].name)}</span><b>${usd(x.perPaymentUsd)} a payment, ${usd(x.dailyUsd)} a day; may pay only ${x.payees.map((p) => esc(who(p))).join(', ')}</b>`).join('')}`;
 function head2(r) {
   const m = r.meta, model = m.planner.kind === 'model';
-  return `<div class="kv tr-rp-facts"><span>Recorded</span><b>${esc(when(r.events[0].at))}</b><span>Who decided</span><b>${model ? `AI model: <code>${esc(m.planner.name)}</code>` : 'A fixed script, no AI'}</b><span>Payments</span><b>${m.payments === 'testnet' ? 'Real transactions on Stellar testnet (test money)' : 'Simulated in the browser; no transaction'}</b><span>Owner approval</span><b>${m.owner.by === 'person' ? 'Clicked by a person' : 'Clicked by a test script, not a person'}<br><small>${esc(m.owner.note)}</small></b><span>Sharing between agents</span><b>${m.sharing ? 'On, for this treasury and task only' : 'Off'}</b>${m.treasury.account ? `<span>Treasury</span><b><a href="https://stellar.expert/explorer/testnet/contract/${esc(m.treasury.account)}" target="_blank" rel="noopener">${esc(short(m.treasury.account))} ↗</a></b>` : ''}${budgets(m.budgets)}</div><blockquote class="goal">${esc(m.task)}</blockquote>`;
+  return `<div class="kv tr-rp-facts"><span>Recorded</span><b>${esc(when(r.events[0].at))}</b><span>Who decided</span><b>${model ? `AI model: <code>${esc(m.planner.name)}</code>` : 'A fixed script, no AI'}</b><span>Payments</span><b>${m.payments === 'testnet' ? 'Real transactions on Stellar testnet (test money)' : 'Simulated in the browser; no transaction'}</b><span>Owner approval</span><b>${m.owner.by === 'person' ? 'Clicked by a person' : 'Clicked by a test script, not a person'}${m.owner.method === 'passkey' ? ' · signed with a passkey (WebAuthn, user verification required)' : m.owner.method === 'software-key' ? ' · signed with software keys, not a passkey' : ''}<br><small>${esc(m.owner.note)}</small></b><span>Sharing between agents</span><b>${m.sharing ? 'On, for this treasury and task only' : 'Off'}</b>${m.treasury.account ? `<span>Treasury</span><b><a href="https://stellar.expert/explorer/testnet/contract/${esc(m.treasury.account)}" target="_blank" rel="noopener">${esc(short(m.treasury.account))} ↗</a></b>` : ''}${budgets(m.budgets)}</div><blockquote class="goal">${esc(m.task)}</blockquote>`;
 }
 function head1(r) {
   return `<p>On ${esc(r.date.slice(0, 10))}, ${esc(r.planner.name.split(',')[0])} got this task and a budget. The payments are real testnet transactions. ${/simulated/.test(r.owner) ? 'A script stood in for the owner; no person approved.' : ''}</p><blockquote class="goal">${esc(r.objective.split('\n')[0])}</blockquote><div class="kv"><span>At most per payment</span><b>${esc(r.limits.maxPerTxUnits)} XLM</b><span>Own budget, 24 hours</span><b>${usd(r.limits.dailyLimitUsd)}</b><span>Shared budget, 24 hours</span><b>${usd(r.limits.poolLimitUsd)}</b><span>May pay only</span><b>${r.limits.recipients.map((x) => esc(who(x))).join(', ')}</b></div>`;

@@ -168,12 +168,14 @@ if (args.has('--frontend')) {
   const media = process.env.PLAYWRIGHT_DIR ?? `${process.env.HOME}/hybrid-pq-signer-media`;
   if (existsSync(`${media}/node_modules/playwright`)) run('frontend: Security Console (desktop + mobile, read-only)', 'node', ['sdk/test/console-screens.mjs'], { category: 'browser', parse: (o) => { const m = o.match(/(\d+)\/(\d+) console checks passed/); return m ? { passed: Number(m[1]), failed: Number(m[2]) - Number(m[1]) } : {}; } });
   if (existsSync(`${media}/node_modules/playwright`)) run('frontend: agent treasury (needs serve-local on :5191)', 'node', ['sdk/test/treasury-screens.mjs'], { category: 'browser', parse: (o) => { const m = o.match(/(\d+) passed, (\d+) failed/); return m ? { passed: Number(m[1]), failed: Number(m[2]) } : {}; } });
+  if (existsSync(`${media}/node_modules/playwright`)) run('frontend: owner passkey with a virtual authenticator: assertion, gate, cancellation, timeout (needs serve-local on :5191)', 'node', ['sdk/test/passkey-owner.mjs'], { category: 'browser', parse: (o) => { const m = o.match(/(\d+) passed, (\d+) failed/); return m ? { passed: Number(m[1]), failed: Number(m[2]) } : null; } });
   if (existsSync(`${media}/node_modules/playwright`)) run('frontend: navigation with visible clicks, touch and keyboard', 'node', ['sdk/test/web-navigation.mjs'], { category: 'browser', parse: (o) => { const m = o.match(/(\d+)\/(\d+) navigation checks passed/); return m ? { passed: Number(m[1]), failed: Number(m[2]) - Number(m[1]) } : {}; } });
   else skip('frontend: Security Console', `Playwright not found at ${media} (set PLAYWRIGHT_DIR)`, 'skipped', 'browser');
 } else skip('frontend: Security Console', 'opt-in: --frontend (needs Playwright and a local static server on :5176)', 'skipped', 'browser');
 
 if (args.has('--testnet-read')) {
   run('testnet (read-only): recorded agent E2E transactions exist and succeeded', 'node', ['scripts/check-evidence-testnet.mjs'], { parse: nodeParse, category: 'testnet-read' });
+  run('testnet (simulation only): the deployed WebAuthn verifier judges passkey and software-key assertions', 'node', ['sdk/test/passkey-verifier-sim.mjs'], { parse: (o) => { const m = o.match(/(\d+) passed, (\d+) failed/); return m ? { passed: Number(m[1]), failed: Number(m[2]) } : null; }, category: 'testnet-read' });
 } else skip('testnet read-only evidence check', 'opt-in: --testnet-read', 'skipped', 'testnet-read');
 
 if (args.has('--testnet-write')) {

@@ -9,15 +9,20 @@ const AGENTS = { research: [TESTNET_PAYEES.shop], operations: [TESTNET_PAYEES.op
 export const STEPS = ['Smart account with two owner keys', 'Stop switch', `${LIVE.usdc} USDC from the testnet exchange`, 'Research Agent and its limits', 'Operations Agent and its limits', 'Agents\' records kept for 30 days, paid now instead of in their first payment'];
 export const isReady = (state) => !!state?.session?.account && state.session.emergencyRuleId != null && state.session.agents?.length === 2 && !!state.funded;
 
-/** state = { session, payer, funded, txs } and is changed in place; save() is called after every step. onStep(index, 'now' | 'done'). */
-export async function setUpTreasury({ state = {}, save = () => {}, onStep = () => {} } = {}) {
+/**
+ * state = { session, payer, funded, txs } and is changed in place; save() is called after every step. onStep(index, 'now' | 'done').
+ * owner = { passkey, factory } makes a real passkey the owner's first factor (owner-passkey.js); without it the first factor is a
+ * disposable software key. The choice is made when the account is created and cannot change afterwards.
+ */
+export async function setUpTreasury({ state = {}, save = () => {}, onStep = () => {}, owner = null } = {}) {
   const s = new AgentSession({ state: state.session?.account ? state.session : {} }); state.txs ??= [];
+  if (owner?.factory) s.passkeyFactory = owner.factory;
   const tx = (what, hash) => { if (hash) state.txs.push({ what, hash }); if (s.account) state.session = s.toJSON(); save(); };
   const step = async (i, done, fn) => { if (!done) { onStep(i, 'now'); await fn(); tx(); } onStep(i, 'done'); };
   // A second account with two jobs: it buys the USDC, and it pays the network fee of one agent when both pay at the same moment.
   const second = (async () => { const key = await throwawayAccount(state.payer); state.payer = key.secret(); save(); if (!state.funded) tx('bought USDC with test XLM on the testnet exchange', (await buyTestnetUsdc(key, LIVE.usdc)).hash); return key; })();
   second.catch(() => {}); // runs next to the steps below; its failure is reported in step 3
-  await step(0, !!s.account, async () => { const r = await s.create({ startXlm: LIVE.xlm }); tx('created the smart account', r.deployHash); tx(`moved ${LIVE.xlm} test XLM into it`, r.fundHash); });
+  await step(0, !!s.account, async () => { const r = await s.create({ startXlm: LIVE.xlm, ...(owner?.passkey ? { ownerKind: 'passkey', passkey: owner.passkey } : {}) }); tx('created the smart account', r.deployHash); tx(`moved ${LIVE.xlm} test XLM into it`, r.fundHash); });
   await step(1, s.state.emergencyRuleId != null, async () => tx('enabled the stop switch', (await s.enableEmergency()).hash));
   await step(2, !!state.funded, async () => {
     const key = await second;

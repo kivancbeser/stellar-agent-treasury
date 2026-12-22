@@ -2,7 +2,7 @@
 import { formatAmount, parseAmount } from '../../sdk/src/index.js';
 import { isPaid } from './desk.js';
 const add = (list) => { const t = {}; for (const r of list) t[r.symbol] = (t[r.symbol] ?? 0n) + parseAmount(r.amount); return Object.fromEntries(Object.entries(t).map(([k, v]) => [k, formatAmount(v)])); };
-export function taskEconomics({ run, desk, snapshot }) {
+export function taskEconomics({ run, desk, snapshot, agent = null }) {
   const paid = desk.results.filter(isPaid), refused = desk.results.filter((r) => r.outcome === 'refused'), open = desk.results.filter((r) => !isPaid(r) && r.outcome !== 'refused');
   const fees = paid.map((r) => r.networkFee), sim = desk.results.some((r) => r.simulated), reqs = desk.requests(), costs = run.usage.map((u) => u.costUsd);
   return {
@@ -11,6 +11,6 @@ export function taskEconomics({ run, desk, snapshot }) {
     model: run.provider?.kind !== 'model' ? { text: 'No model was called', basis: 'none', costUsd: null }
       : { turns: run.usage.length, inputTokens: run.usage.reduce((n, u) => n + u.inputTokens, 0), outputTokens: run.usage.reduce((n, u) => n + u.outputTokens, 0), costUsd: costs.length === run.turns && costs.every((c) => typeof c === 'number') ? Number(costs.reduce((a, b) => a + b, 0).toFixed(6)) : null, basis: 'tokens measured by the API, multiplied by the list price' },
     approvals: { asked: reqs.length, approved: reqs.filter((q) => q.state.startsWith('approved')).length, declined: reqs.filter((q) => q.state === 'declined').length }, fromOtherAgent: desk.received?.() ?? [],
-    refused: refused.map((r) => ({ item: r.item, name: r.name })), sharedLeftUsd: snapshot.shared.leftUsd, delivered: run.state === 'delivered',
+    refused: refused.map((r) => ({ item: r.item, name: r.name })), sharedLeftUsd: snapshot.shared.leftUsd, ownLeftUsd: agent ? snapshot.agents?.[agent]?.leftUsd ?? null : null, delivered: run.state === 'delivered',
   };
 }

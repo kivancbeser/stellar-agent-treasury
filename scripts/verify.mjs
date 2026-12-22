@@ -82,6 +82,7 @@ run('agent policies v7 and v8 side by side, 24 hour measurement (offline)', 'nod
 run('agent treasury: tools, desk, simulation, journal, hosted planner (offline, no model)', 'node', ['--test', 'scripts/test-treasury.mjs'], { parse: tapParse, category: 'mock' });
 run('two agents, one task: purchase registry, reuse rules, combined report (offline, no model)', 'node', ['--test', 'scripts/test-sharing.mjs'], { parse: tapParse, category: 'mock' });
 run('two agents, one task: completion follows what the task asked for (offline, no model)', 'node', ['--test', 'scripts/test-completion.mjs'], { parse: tapParse, category: 'mock' });
+run('run recordings: public fields only, checked when read (offline, no model)', 'node', ['--test', 'scripts/test-recording.mjs'], { parse: tapParse, category: 'mock' });
 if (existsSync(`${ROOT}agent/node_modules`)) run('Claude adapter: the real SDK against a local stand-in server (offline, no paid call)', 'node', ['--test', 'agent/test.mjs'], { parse: tapParse, category: 'mock' });
 else skip('Claude adapter: the real SDK against a local stand-in server', 'run `npm ci --prefix agent --ignore-scripts` first');
 run('model evaluation harness with the fixed script (offline, no model)', 'node', ['agent/evaluate.mjs', 'dry']);

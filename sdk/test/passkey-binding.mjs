@@ -127,8 +127,21 @@ test('set-up: the ledger is read back and compared; any difference is found', as
   for (const [why, f] of Object.entries(wrong)) { const r = await ledger(f); assert.equal(r.ok, false, why); assert.ok(r.checks.some((c) => !c.ok && c.expected !== c.found), why); }
 });
 test('set-up through setUpTreasury: declined means no prompt and nothing sent; a retry shows the same terms', async () => {
-  reset(); let n = 0; const real = P.sendTransaction; P.sendTransaction = async () => { n++; throw new Error('sent'); }; const seen = [], s = fresh(), state = { session: s.toJSON(), funded: true, payer: Keypair.random().secret() };
+  reset(); let n = 0; const real = P.sendTransaction; P.sendTransaction = async () => { n++; throw new Error('sent'); }; const seen = [], s = fresh(), state = { session: s.toJSON(), funded: true, xlm: true, payer: Keypair.random().secret() };
   const go = () => setUpTreasury({ state, owner: { passkey: stored, factory: (x, v) => passkeyOwner(x, v, gate) }, approve: async (x) => { seen.push(x); return false; } });
   for (let i = 0; i < 2; i++) await assert.rejects(go(), (e) => e.code === 'setup-declined'); P.sendTransaction = real;
   assert.equal(n, 0); assert.equal(prompts.length, 0); assert.equal(seen[0].calls.length, 3); assert.deepEqual(seen[0], seen[1]); assert.equal(isReady(state), false); assert.equal(seen[0].terms.agents[0].policyVersion, 7, 'v7 is the default');
+});
+
+test('set-up: an account that was created but got no XLM is not passed over; a retry moves it once, and never twice', async () => {
+  // 22 December 2026, treasury CDQAUMJX…: the account existed, the 50 XLM did not, and the set-up said nothing.
+  const run = async (balance) => {
+    const s = fresh(), moved = [], state = { session: s.toJSON(), funded: true, payer: Keypair.random().secret() }, { fundToken, balance: read } = AgentSession.prototype;
+    AgentSession.prototype.balance = async () => balance; AgentSession.prototype.fundToken = async (o) => { moved.push(o); return { hash: 'h' }; };
+    try { await assert.rejects(setUpTreasury({ state, owner: { passkey: stored, factory: (x, v) => passkeyOwner(x, v, gate) }, approve: async () => false }), (e) => e.code === 'setup-declined'); } finally { Object.assign(AgentSession.prototype, { fundToken, balance: read }); }
+    return { moved, state };
+  };
+  const none = await run('0'); assert.deepEqual(none.moved, [{ symbol: 'XLM', to: ACCOUNT, amount: '50' }]); assert.equal(none.state.xlm, true); assert.ok(none.state.txs.some((t) => t.what.includes('50 test XLM')));
+  const there = await run('50'); assert.deepEqual(there.moved, []); assert.equal(there.state.xlm, true);
+  const ready = { session: { account: 'C', emergencyRuleId: 1, agents: [1, 2] }, funded: true, verified: { ok: true }, kept: true }; assert.equal(isReady(ready), false); assert.equal(isReady({ ...ready, xlm: true }), true);
 });

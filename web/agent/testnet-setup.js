@@ -8,7 +8,7 @@ import { agentLimits, describeSetup, fixedOf, planSetup, setupCalls, verifySetup
 export const LIVE = { usdc: '40', xlm: 50, shared: '12', daily: '8', perPayment: '5', hours: 72 };
 export const AGENTS = { research: [TESTNET_PAYEES.shop], operations: [TESTNET_PAYEES.ops] };
 export const STEPS = ['Smart account with two owner keys', 'Stop switch', `${LIVE.usdc} USDC from the testnet exchange`, 'Research Agent and its limits', 'Operations Agent and its limits', 'The rules on the ledger are the ones you approved', 'Agents\' records kept for 30 days, paid now instead of in their first payment'];
-export const isReady = (state) => !!state?.session?.account && state.session.emergencyRuleId != null && state.session.agents?.length === 2 && !!state.funded && !!state.verified?.ok && !!state.kept;
+export const isReady = (state) => !!state?.session?.account && state.session.emergencyRuleId != null && state.session.agents?.length === 2 && !!state.xlm && !!state.funded && !!state.verified?.ok && !!state.kept;
 
 /**
  * state = { session, payer, funded, txs } and is changed in place; save() is called after every step. onStep(index, 'now' | 'done').
@@ -29,7 +29,12 @@ export async function setUpTreasury({ state = {}, save = () => {}, onStep = () =
   // A second account with two jobs: it buys the USDC, and it pays the network fee of one agent when both pay at the same moment.
   const second = (async () => { const key = await throwawayAccount(state.payer); state.payer = key.secret(); save(); if (!state.funded) tx('bought USDC with test XLM on the testnet exchange', (await buyTestnetUsdc(key, LIVE.usdc)).hash); return key; })();
   second.catch(() => {}); // runs next to the steps below; its failure is reported in step 3
-  await step(0, !!s.account, async () => { const r = await s.create({ startXlm: LIVE.xlm, ...(owner?.passkey ? { ownerKind: 'passkey', passkey: owner.passkey } : {}) }); tx('created the smart account', r.deployHash); tx(`moved ${LIVE.xlm} test XLM into it`, r.fundHash); });
+  // Two transactions: when the second one fails, the account exists and a retry must still move the XLM. The balance decides, so it moves once.
+  await step(0, !!s.account && !!state.xlm, async () => {
+    if (!s.account) { const r = await s.create({ startXlm: 0, ...(owner?.passkey ? { ownerKind: 'passkey', passkey: owner.passkey } : {}) }); tx('created the smart account', r.deployHash); }
+    if (parseAmount(await s.balance('XLM')) < parseAmount(String(LIVE.xlm))) tx(`moved ${LIVE.xlm} test XLM into it`, (await s.fundToken({ symbol: 'XLM', to: s.account, amount: String(LIVE.xlm) })).hash);
+    state.xlm = true;
+  });
   const limits = { symbols: ['USDC', 'XLM'], maxPerTxUnits: 1000, dailyUnits: 1000, maxPerTxUsd: LIVE.perPayment, dailyLimitUsd: LIVE.daily, poolLimitUsd: LIVE.shared, lifetimeSeconds: LIVE.hours * 3600 };
   if (!state.plan) { state.plan = planSetup({ agents: AGENTS, limits, ledger: (await s.client.server.getLatestLedger()).sequence }); save(); }
   const calls = setupCalls(s, state.plan), made = (c) => (c.what === 'stop' ? s.state.emergencyRuleId != null : s.state.agents.some((a) => a.name === c.what)), open = calls.filter((c) => !made(c));

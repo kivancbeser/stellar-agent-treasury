@@ -120,6 +120,7 @@ export class AgentSession {
     this.state.account = scValToNative(r.result);
     this.state.agentPolicy = this.contracts.agentPolicy;
     this.state.adminRuleId = 0;
+    if (!startXlm) return { account: this.state.account, deployHash: r.hash, fundHash: null };
     this.onStep('Moving test XLM into the smart account');
     const f = await this.client.sendOp(payer, Operation.invokeContractFunction({ contract: this.contracts.tokens.XLM.token, function: 'transfer',
       args: [addr(payer.publicKey()), addr(this.state.account), i128(BigInt(startXlm) * 10_000_000n)] }));

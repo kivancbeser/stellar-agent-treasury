@@ -247,7 +247,7 @@ export class AgentSession {
   /** The agent-policy contract of this account, fixed when the account was created. */
   readonly policy: string;
   toJSON(): Record<string, unknown>;
-  create(o?: { ownerKind?: 'software' | 'passkey'; passkey?: unknown; startXlm?: number }): Promise<{ account: string; deployHash: string; fundHash: string }>;
+  create(o?: { ownerKind?: 'software' | 'passkey'; passkey?: unknown; startXlm?: number }): Promise<{ account: string; deployHash: string; fundHash: string | null }>;
   enableEmergency(): Promise<{ hash: string; ruleId: number }>;
   /** The exact calls behind enableEmergency() and addAgent(), for showing them before anything is signed. */
   planEmergency(): { contractId: string; fn: string; args: unknown[] };

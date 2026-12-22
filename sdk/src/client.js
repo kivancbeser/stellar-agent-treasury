@@ -107,8 +107,10 @@ export function createClient({ rpcUrl = TESTNET.rpcUrl, passphrase = TESTNET.pas
         const payload = new Uint8Array(hash(pre.toXDR()));
         const digest = authDigest(account, payload, ruleIds);
         const signed = [];
-        // Signers get the digest; agent signers (agent-policy v6) also need the payload and the rule ids it covers.
-        for (const s of signers) { onStep(`signing with ${s.kind}…`); signed.push({ signer: s, sigData: await s.sign(digest, { signaturePayload: payload, ruleIds }) }); }
+        // Signers get the digest; agent signers (agent-policy v6) also need the payload and the rule ids it covers. The preimage lets a
+        // signer see which call it signs, and check that the digest really is that call (web/agent/owner-passkey.js does).
+        const authorization = new Uint8Array(pre.toXDR());
+        for (const s of signers) { onStep(`signing with ${s.kind}…`); signed.push({ signer: s, sigData: await s.sign(digest, { signaturePayload: payload, ruleIds, account, authorization }) }); }
         ac.signature(authPayload(ruleIds, signed));
       }
       auth.push(entry);

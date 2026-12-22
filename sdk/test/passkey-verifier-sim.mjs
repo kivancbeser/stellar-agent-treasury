@@ -11,6 +11,7 @@ import { p256 } from '@noble/curves/nist.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { rpc, xdr, TransactionBuilder, Operation, Account, Networks, scValToNative } from '@stellar/stellar-sdk';
 import { struct } from '../src/core.js';
+import { ownerPayment } from './owner-context.mjs';
 const { chromium } = createRequire(`${process.env.HOME}/hybrid-pq-signer-media/package.json`)('playwright');
 const BASE = process.argv[2] ?? 'http://localhost:5191', VERIFIER = 'CCEZKI36QYEIMICPD25KOMEEUSSBAKKGOWBMIFPJR5T7N2SEMKJWVSP6';
 const server = new rpc.Server('https://soroban-testnet.stellar.org'), checks = [], ok = (n, pass, d = '') => { checks.push(pass); console.log(pass ? 'ok  ' : 'FAIL', n, pass ? '' : d); };
@@ -23,8 +24,8 @@ async function verify(digest, publicKey, sigXdr) {
 const b = await chromium.launch(), ctx = await b.newContext(), p = await ctx.newPage(), cdp = await ctx.newCDPSession(p);
 await cdp.send('WebAuthn.enable'); await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
 await p.goto(`${BASE}/#treasury`, { waitUntil: 'networkidle' });
-const digest = crypto.getRandomValues(new Uint8Array(32));
-const pk = await p.evaluate(async (d) => { const m = await import('./agent/owner-passkey.js'), stored = await m.createOwnerPasskey(), g = m.createGate(), s = m.passkeyOwner(stored, 'CCEZKI36QYEIMICPD25KOMEEUSSBAKKGOWBMIFPJR5T7N2SEMKJWVSP6', g); g.arm({ purpose: 'test' }); return { pub: stored.publicKey, sig: [...await s.sign(new Uint8Array(d))] }; }, [...digest]);
+const payment = ownerPayment(60_000_000, String(BigInt.asIntN(63, BigInt(Date.now())))), digest = new Uint8Array(payment.digest); // the digest of a 6 USDC transfer, never sent
+const pk = await p.evaluate(async (x) => { const m = await import('./agent/owner-passkey.js'), stored = await m.createOwnerPasskey(), g = m.createGate(), s = m.passkeyOwner(stored, 'CCEZKI36QYEIMICPD25KOMEEUSSBAKKGOWBMIFPJR5T7N2SEMKJWVSP6', g); g.arm({ purpose: 'test', calls: [x.call] }); return { pub: stored.publicKey, sig: [...await s.sign(new Uint8Array(x.digest), { ...x.context, authorization: new Uint8Array(x.context.authorization) })] }; }, payment);
 await b.close();
 const pub = Buffer.from(pk.pub, 'hex'), sig = new Uint8Array(pk.sig), other = digest.slice(); other[0] ^= 1;
 const r1 = await verify(digest, pub, sig), r2 = await verify(other, pub, sig);

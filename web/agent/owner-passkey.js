@@ -8,8 +8,10 @@
 //   - on chain, the OpenZeppelin WebAuthn verifier checks the P-256 signature, the challenge, type "webauthn.get" and the UP and UV
 //     flags. It does not check the origin, the RP ID, a signature counter or an attestation, so the ledger proves "the registered
 //     key signed this exact payment and its authenticator reported user verification", not who the person was.
-//   - a signature is only requested while the page has armed one exact purpose (one click on Approve): nothing signs silently.
-import { webauthnSigner, unhex, hex } from '../../sdk/src/index.js';
+//   - a signature is only requested for a call the page has armed (one click on Approve). The signer decodes the authorization it is
+//     asked to sign, checks that the digest is that authorization, and compares contract, function, arguments and rule with what the
+//     owner was shown. A mismatch is refused before a prompt opens: nothing signs silently, and nothing signs something else.
+import { AGENT_TESTNET, SESSION_TESTNET, callOf, parseAmount, webauthnSigner, unhex, hex } from '../../sdk/src/index.js';
 
 export const PASSKEY_TIMEOUT_MS = 60_000;
 const FLAG_UP = 0x01, FLAG_UV = 0x04;
@@ -32,18 +34,37 @@ export async function createOwnerPasskey({ label = 'Agent treasury owner (testne
   return { credentialId: hex(new Uint8Array(cred.rawId)), publicKey: hex(publicKey) };
 }
 
+const same = (a, b) => JSON.stringify(a, (k, v) => (typeof v === 'bigint' ? String(v) : v)) === JSON.stringify(b, (k, v) => (typeof v === 'bigint' ? String(v) : v));
+/** Does `call` match what was armed? Every field that is given must match. `contractId: 'account'` = the account itself. */
+const fits = (want, call) => (!want.account || want.account === call.account) && (want.contractId === 'account' ? call.account : want.contractId) === call.contractId
+  && want.fn === call.fn && (want.args === undefined || same(want.args, call.args)) && same(want.ruleIds, call.ruleIds);
+
 /**
- * The page arms one purpose before a signature may be requested: { purpose, uses, until }. Approve arms one use for one exact
- * payment; the set-up arms its own steps. Anything else that asks for an owner signature is refused before a prompt opens.
+ * What the owner confirmed: arm({ purpose, calls: [{ account, contractId, fn, args, ruleIds, times }] }). Approve arms one exact transfer,
+ * once; the set-up arms its three rule changes. take(call) uses up one matching call, or returns null: then nothing may be signed.
  */
 export function createGate({ now = () => Date.now() } = {}) {
   let armed = null;
   return {
-    arm(intent, { uses = 1, forMs = 120_000 } = {}) { armed = { ...intent, uses, until: now() + forMs }; },
+    arm({ purpose, calls }, { forMs = 120_000 } = {}) { armed = { purpose, calls: calls.map((c) => ({ times: 1, ...c })), until: now() + forMs }; },
     disarm() { armed = null; },
-    take() { if (!armed || armed.until < now() || armed.uses < 1) { armed = null; return null; } armed.uses--; const x = { ...armed }; if (armed.uses < 1) armed = null; return x; },
-    get armed() { return !!armed && armed.until >= now() && armed.uses > 0; },
+    take(call) {
+      if (!armed || armed.until < now()) { armed = null; return null; }
+      const c = armed.calls.find((x) => x.times > 0 && fits(x, call)); if (!c) return null;
+      c.times--; return { purpose: armed.purpose };
+    },
   };
+}
+
+/** The exact call behind an owner action of this page. `s` = the saved session; x = the payment { symbol, to, amount } or the agent's name. */
+export function ownerCall(s, what, x) {
+  if (what === 'setup') return { contractId: 'account', fn: 'add_context_rule', ruleIds: [0], times: 3 }; // the stop switch and two agents, on the account being made
+  const from = { account: s.account }, admin = [s.adminRuleId], stop = [s.emergencyRuleId];
+  if (what === 'pay') return { ...from, contractId: SESSION_TESTNET.tokens[x.symbol].token, fn: 'transfer', args: [s.account, x.to, parseAmount(x.amount)], ruleIds: admin };
+  if (what === 'suspend') return { ...from, contractId: AGENT_TESTNET.agentBrake, fn: 'suspend', args: [s.account], ruleIds: stop };
+  if (what === 'revoke') return { ...from, contractId: AGENT_TESTNET.agentBrake, fn: 'revoke', args: [s.account, s.agents.find((a) => a.name === x).ruleId], ruleIds: stop };
+  if (what === 'resume') return { ...from, contractId: s.agentPolicy, fn: 'resume', args: [s.account], ruleIds: admin };
+  throw new Error(`unknown owner action ${what}`);
 }
 
 /** One assertion over `digest`, user verification required, with this passkey only. Throws `passkey-cancelled` on close or timeout. */
@@ -57,11 +78,11 @@ export async function assertOwner(stored, digest, { timeoutMs = PASSKEY_TIMEOUT_
   return out;
 }
 
-/** The owner's first factor as an SDK signer: signs only while the gate is armed, one assertion per signature. */
+/** The owner's first factor as an SDK signer: signs only a call the gate was armed for, one assertion per signature. */
 export function passkeyOwner(stored, verifier, gate, { timeoutMs = PASSKEY_TIMEOUT_MS, onPrompt = () => {} } = {}) {
-  return webauthnSigner({ verifier, publicKey: unhex(stored.publicKey), kind: 'passkey', async getAssertion(digest) {
-    const intent = gate.take();
-    if (!intent) throw Object.assign(new Error('No owner action is armed: a passkey signature needs a click on Approve for this exact payment.'), { code: 'not-armed' });
+  return webauthnSigner({ verifier, publicKey: unhex(stored.publicKey), kind: 'passkey', async getAssertion(digest, context) {
+    const intent = gate.take(callOf(digest, context));
+    if (!intent) throw Object.assign(new Error('You did not approve this exact action, so your passkey was not asked. Nothing was signed.'), { code: 'not-armed' });
     onPrompt(intent); return assertOwner(stored, digest, { timeoutMs });
   } });
 }

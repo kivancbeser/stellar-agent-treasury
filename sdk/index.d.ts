@@ -27,13 +27,17 @@ export const MLDSA_CONTEXT: Uint8Array;
 /** ML-DSA-44, Manatee-compatible (key_data = sha256(pk), sig_data = pk || sig). Caller owns seed custody. */
 export function mldsa44Signer(seedHex: string, verifier: string): Signer & { publicKey: Uint8Array };
 /** Passkey signer; getAssertion must use challenge = digest and userVerification 'required'. */
-export function webauthnSigner(o: { publicKey: Uint8Array; verifier: string; getAssertion(challenge: Uint8Array): Promise<WebAuthnAssertion>; kind?: string }): Signer;
+export function webauthnSigner(o: { publicKey: Uint8Array; verifier: string; getAssertion(challenge: Uint8Array, context?: SigningContext): Promise<WebAuthnAssertion>; kind?: string }): Signer;
 /** Test helper: flips one signature byte; must be refused on-chain. */
 export function corruptSigner(s: Signer): Signer;
 export function derToCompactLowS(der: Uint8Array): Uint8Array;
 export function signerScVal(s: Signer): xdr.ScVal;
 
 // ------------------------------------------------------------------ OZ authorization
+/** What the client tells a signer about the digest: enough to decode the call and to recompute the digest from it. */
+export interface SigningContext { signaturePayload: Uint8Array; ruleIds: number[]; account: string; authorization: Uint8Array }
+/** The one contract call a digest authorizes. Throws when the digest is not exactly the described authorization. */
+export function callOf(digest: Uint8Array, context: Pick<SigningContext, 'account' | 'authorization' | 'ruleIds'>): { account: string; contractId: string; fn: string; args: unknown[]; ruleIds: number[] };
 export function authDigest(account: string, signaturePayload: Uint8Array, ruleIds: number[]): Uint8Array;
 export function authPayload(ruleIds: number[], signed: { signer: Signer; sigData: Uint8Array }[]): xdr.ScVal;
 export function assertInvocation(entry: xdr.SorobanAuthorizationEntry, contractId: string, fn: string, args: xdr.ScVal[]): void;

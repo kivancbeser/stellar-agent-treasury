@@ -12,7 +12,7 @@ import { createSimulation, PAYEE_NAMES } from './agent/simulation.js';
 import { createDesk, isPaid } from './agent/desk.js';
 import { createRegistry } from './agent/registry.js';
 import { checkClaims, factsOf } from './agent/claims.js';
-import { createGate, createOwnerPasskey, passkeyOwner, passkeyPossible } from './agent/owner-passkey.js';
+import { createGate, createOwnerPasskey, ownerCall, passkeyOwner, passkeyPossible } from './agent/owner-passkey.js';
 import { combineTask } from './agent/combined.js';
 import { challenge } from './agent/challenge.js';
 import { createTestnetBackend, TESTNET_PAYEES } from './agent/testnet-backend.js';
@@ -50,8 +50,12 @@ const usesPasskey = () => real() && saved.state?.session?.ownerKind === 'passkey
 const ownerMethod = () => (!real() ? null : usesPasskey() ? 'passkey' : 'software-key');
 const passkeyFactory = (stored, verifier) => passkeyOwner(stored, verifier, gate, { onPrompt: (i) => doing(`Your passkey asks you to confirm: ${esc(i.purpose)}. Nothing is signed until you do.`) });
 const ownerOpts = () => (saved.state?.session?.ownerKind === 'passkey' || saved.state?.ownerPasskey ? { passkey: saved.state.session?.passkey ?? saved.state.ownerPasskey, factory: passkeyFactory } : null);
-/** Runs one owner action with the passkey armed for exactly that purpose, and disarms it afterwards, whatever happened. */
-async function asOwner(purpose, fn, uses = 1) { if (!usesPasskey()) return fn(); gate.arm({ purpose }, { uses }); try { return await fn(); } finally { gate.disarm(); doing(); } }
+/** Runs one owner action with the passkey armed for exactly this call, and disarms it afterwards. One at a time: a second click waits. */
+let ownerTurn = Promise.resolve();
+function asOwner(purpose, call, fn) {
+  if (!usesPasskey()) return fn();
+  const r = ownerTurn.then(async () => { gate.arm({ purpose, calls: [call()] }); try { return await fn(); } finally { gate.disarm(); doing(); } }); ownerTurn = r.catch(() => {}); return r;
+}
 const doing = (html = '') => { $('tr-doing').innerHTML = html; $('tr-doing').hidden = !html; };
 function keep(r) { receipts.push(r); if (real() && mode !== 'replay') { saved.receipts = receipts; store(); } drawReceipts(); }
 function connect() {
@@ -68,7 +72,7 @@ async function create(btn) {
   try {
     // The owner key is chosen once, before the account exists: a passkey (one prompt now, then one per owner signature) or a disposable software key.
     if (!saved.state.session?.account && !saved.state.ownerPasskey && $('tr-setup').querySelector('[name=owner]:checked')?.value === 'passkey') { doing('Create the owner passkey: your device asks you to confirm.'); saved.state.ownerPasskey = await createOwnerPasskey(); store(); doing(); }
-    const owner = ownerOpts(); if (owner) gate.arm({ purpose: 'set up this test treasury (stop switch, two agents)' }, { uses: 8, forMs: 15 * 60_000 });
+    const owner = ownerOpts(); if (owner) gate.arm({ purpose: 'set up this test treasury: the stop switch and two agents, one confirmation each', calls: [ownerCall(null, 'setup')] }, { forMs: 15 * 60_000 });
     try { await setUpTreasury({ state: saved.state, save: store, owner, onStep: (i, s) => { state[i] = s; draw(); } }); } finally { gate.disarm(); }
     $('tr-steps').innerHTML = ''; busy = false; connect(); await drawTreasury();
   } catch (e) { doing(e.code === 'passkey-cancelled' ? `The set-up stopped: ${esc(e.message)} Press the button again to continue where it stopped; nothing else signs for you.` : `The set-up stopped: ${esc(String(e.message).slice(0, 200))} Press the button again to continue where it stopped.`); }
@@ -163,9 +167,9 @@ function drawInbox() {
 async function decide(id, what) {
   const r = runs.find((x) => x.desk.requests().some((q) => q.id === id));
   const q0 = r?.desk.requests().find((q) => q.id === id), terms = q0 ? `pay ${q0.amount} ${q0.symbol} to ${who(q0.to)} for ${q0.item}, once` : 'this exact payment, once';
-  if (r) { const p = what === 'approve' ? asOwner(terms, () => r.desk.decide(id, what, { method: ownerMethod() })) : r.desk.decide(id, what); drawInbox(); const x = await p; if (x?.cancelled) doing('Approval cancelled: nothing was signed. The request is waiting again.'); drawInbox(); } else {
+  if (r) { const p = what === 'approve' ? asOwner(terms, () => ownerCall(saved.state.session, 'pay', q0), () => r.desk.decide(id, what, { method: ownerMethod() })) : r.desk.decide(id, what); drawInbox(); const x = await p; if (x?.cancelled) doing('Approval cancelled: nothing was signed. The request is waiting again.'); drawInbox(); } else {
     const q = loose.find((x) => x.id === id); if (!q) return; loose = loose.filter((x) => x !== q); // taken out first: a second click finds nothing
-    if (what === 'approve') { let x; if (real()) doing('Signing with both owner keys and sending…'); try { x = { ...await asOwner(`pay ${q.amount} ${q.symbol} to ${who(q.to)}, once`, () => bank.ownerPay(q)), agent: q.agent, authorizedBy: 'owner' }; } catch (e) { doing(); addLine('owner', `Not sent: ${String(e.message).slice(0, 200)}`, { cls: 'no' }); drawInbox(); return drawOpen(); } doing(); keep(x); addLine('settlement', isPaid(x) ? `You paid ${x.amount} ${x.symbol} to ${who(x.to)}. The agents' budgets did not change.` : x.fundsMoved === null ? 'Sent, and the outcome is not known yet. It is not sent again.' : `Not paid: ${reason(x)}`, { cls: isPaid(x) ? 'ok' : 'no', hash: x.hash }); } else addLine('owner', `You declined ${q.amount} ${q.symbol}. Nothing was paid.`);
+    if (what === 'approve') { let x; if (real()) doing('Signing with both owner keys and sending…'); try { x = { ...await asOwner(`pay ${q.amount} ${q.symbol} to ${who(q.to)}, once`, () => ownerCall(saved.state.session, 'pay', q), () => bank.ownerPay(q)), agent: q.agent, authorizedBy: 'owner' }; } catch (e) { doing(); addLine('owner', `Not sent: ${String(e.message).slice(0, 200)}`, { cls: 'no' }); drawInbox(); return drawOpen(); } doing(); keep(x); addLine('settlement', isPaid(x) ? `You paid ${x.amount} ${x.symbol} to ${who(x.to)}. The agents' budgets did not change.` : x.fundsMoved === null ? 'Sent, and the outcome is not known yet. It is not sent again.' : `Not paid: ${reason(x)}`, { cls: isPaid(x) ? 'ok' : 'no', hash: x.hash }); } else addLine('owner', `You declined ${q.amount} ${q.symbol}. Nothing was paid.`);
     await drawTreasury();
   }
   drawInbox(); drawOpen();
@@ -267,14 +271,13 @@ $('tr-try').innerHTML = Object.entries(TRY).map(([k, [t]]) => `<button class="se
 const show = (r) => { $('tr-force-out').innerHTML = `<div class="tr-two">${verdict(r)}</div>`; };
 /** The owner's switches. On testnet each one is a transaction. */
 async function control(what, agent) {
-  if (real()) doing('Signing as the owner. Waiting for Stellar testnet…'); let r; try { r = await need()[what](agent); } catch (e) { doing(`Not done: ${esc(String(e.message).slice(0, 160))}`); throw e; }
+  if (real()) doing('Signing as the owner. Waiting for Stellar testnet…'); let r; try { const b = need(); r = usesPasskey() ? await asOwner({ suspend: 'suspend all agents', resume: 'let the agents pay again', revoke: `revoke ${AGENTS[agent]?.name} for good` }[what], () => ownerCall(saved.state.session, what, agent), () => b[what](agent)) : await b[what](agent); } catch (e) { doing(`Not done: ${esc(String(e.message).slice(0, 160))}`); throw e; }
   doing(r?.hash ? `${{ suspend: 'All agents are suspended.', resume: 'The agents may pay again.', revoke: `${esc(AGENTS[agent]?.name)} is revoked for good.` }[what]} ${link(r.hash, 'See the transaction')}` : ''); await drawTreasury();
 }
 async function guard(btn, fn) { if (busy) return; busy = true; btn.classList.add('busy'); try { await fn(); } catch (e) { doing(esc(String(e.message).slice(0, 300))); $('tr-doing').scrollIntoView({ behavior: 'smooth', block: 'center' }); } busy = false; btn.classList.remove('busy'); drawOpen(); }
 
 // ------------------------------------------------------------------ saving a run
 let lastRecording = null;
-/** Who clicked Approve, as far as the page can tell. An automated browser says so (navigator.webdriver); a person cannot be proven. */
 /** Who clicked Approve, as far as the page can tell, and how the owner's signature was made. Never more than that. */
 const ownerOf = () => {
   const method = ownerMethod(), how = method === 'passkey' ? 'The owner\'s first key is a passkey: every approval needed a WebAuthn assertion with user verification required, and the ledger checked its signature and its user-verified flag. That proves the passkey signed this exact payment, not who the person was.'

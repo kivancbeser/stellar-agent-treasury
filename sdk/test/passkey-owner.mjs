@@ -6,6 +6,7 @@
 import { createRequire } from 'node:module';
 import { p256 } from '@noble/curves/nist.js';
 import { sha256 } from '@noble/hashes/sha2.js';
+import { ownerPayment } from './owner-context.mjs';
 const { chromium } = createRequire(`${process.env.HOME}/hybrid-pq-signer-media/package.json`)('playwright');
 const BASE = process.argv[2] ?? 'http://localhost:5191';
 const checks = [], ok = (name, pass, detail = '') => { checks.push(pass); console.log(pass ? 'ok  ' : 'FAIL', name, pass ? '' : detail); };
@@ -29,15 +30,18 @@ const valid = p256.verify(new Uint8Array(a.sig), sha256(msg), Buffer.from(create
 ok('the assertion passes the verifier\'s checks: type, challenge = the digest, UP and UV flags, P-256 signature by the registered key', cd.type === 'webauthn.get' && cd.challenge === b64u && (flags & 1) && (flags & 4) && valid, JSON.stringify({ type: cd.type, flags, valid }));
 ok('what the verifier does not check is still bound in the browser: origin and RP ID hash are this page\'s', cd.origin === new URL(BASE).origin && Buffer.from(a.ad.slice(0, 32)).equals(Buffer.from(sha256(new TextEncoder().encode(new URL(BASE).hostname)))));
 
-// The gate: a signature only while one exact purpose is armed, one use, then nothing.
-const gated = await run(async (d) => {
+// The gate: a signature only for the exact payment that is armed, once, then nothing. The browser bundle decodes the call itself.
+const gated = await run(async ([ok6, bad60]) => {
+  const sign = (s, x) => s.sign(new Uint8Array(x.digest), { ...x.context, authorization: new Uint8Array(x.context.authorization) });
   const g = window.__pk.createGate(), s = window.__pk.passkeyOwner(window.__stored, 'CCEZKI36QYEIMICPD25KOMEEUSSBAKKGOWBMIFPJR5T7N2SEMKJWVSP6', g), out = {};
-  try { await s.sign(new Uint8Array(d)); out.unarmed = 'signed'; } catch (e) { out.unarmed = e.code; }
-  g.arm({ purpose: 'pay 6 USDC to Data shop for market-day-usdc, once' }); out.armed = (await s.sign(new Uint8Array(d))).length > 0;
-  try { await s.sign(new Uint8Array(d)); out.second = 'signed'; } catch (e) { out.second = e.code; }
+  try { await sign(s, ok6); out.unarmed = 'signed'; } catch (e) { out.unarmed = e.code; }
+  g.arm({ purpose: 'pay 6 USDC to Data shop for market-day-usdc, once', calls: [ok6.call] });
+  try { await sign(s, bad60); out.other = 'signed'; } catch (e) { out.other = e.code; }
+  out.armed = (await sign(s, ok6)).length > 0;
+  try { await sign(s, ok6); out.second = 'signed'; } catch (e) { out.second = e.code; }
   return out;
-}, digest);
-ok('nothing signs silently: no prompt without an armed approval, one signature per approval', gated.unarmed === 'not-armed' && gated.armed === true && gated.second === 'not-armed', JSON.stringify(gated));
+}, [ownerPayment(60_000_000), ownerPayment(600_000_000)]);
+ok('nothing signs silently: no signature without an approval, none for another amount, one per approval', gated.unarmed === 'not-armed' && gated.other === 'not-armed' && gated.armed === true && gated.second === 'not-armed', JSON.stringify(gated));
 
 // The person does not verify: the authenticator refuses; the page reports a cancellation and uses no other key.
 await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: false });

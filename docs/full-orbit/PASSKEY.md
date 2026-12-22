@@ -11,9 +11,15 @@ a real Touch ID prompt and not yet used for a testnet payment.
 - Every owner signature is one `navigator.credentials.get` with `userVerification: 'required'`, this credential only, and the
   account's auth digest as the challenge. The digest binds the exact authorization: the transfer (token, amount, recipient), the
   rule ids, a nonce and an expiry ledger.
-- **Nothing signs silently.** The signer asks the page's gate first. Approve arms one use for one exact payment
-  ("pay 6 USDC to Data shop for market-day-usdc, once"); the set-up arms its own steps. Without an armed purpose the signer refuses
-  before any prompt opens.
+- **The passkey signs only what was approved.** Approve arms one exact call: account, token contract, `transfer`, payer, recipient,
+  amount and rule. Before a prompt opens, the signer decodes the authorization it is asked to sign, recomputes the digest from it, and
+  compares the call with what was armed. Another amount, recipient, function or a digest that does not belong to its description is
+  refused (`not-armed`, or an error), and the authenticator is not asked. One approval gives one signature, within two minutes.
+- Suspend, revoke and resume are armed the same way, each as its own exact call. The set-up arms its three `add_context_rule` calls on
+  the new account; their arguments (the limits) are not compared, because the owner is shown no terms for them.
+- Owner actions run one at a time: a second click waits for the first prompt.
+- The system prompt itself shows the site, not the amount. The amount, asset and recipient are on the page, next to Approve, so a
+  compromised page could show one thing and arm another. WebAuthn has no trusted display; this is a limit of passkeys, not only of this page.
 - Closing the prompt, a timeout or a failed user verification is `passkey-cancelled`: nothing is signed, the request returns to
   "waiting", the timeline says "Approval cancelled: nothing was signed". There is no fallback to a software key.
 - A recording states the method: `owner.method` is `passkey` or `software-key`; approval events carry the method.
@@ -38,6 +44,7 @@ the page, checks the person; that is established by the device, not by the ledge
 |---|---|---|
 | `sdk/test/passkey-owner.mjs` (10 checks) | creation; an assertion that passes the verifier's checks (type, challenge, UP, UV, signature); origin and RP ID bound in the browser; the gate (no prompt unarmed, one use); failed user verification and a timeout both end as `passkey-cancelled`; the set-up choice and its labels; the choice disabled at an IP address | local site only |
 | `sdk/test/passkey-verifier-sim.mjs` (4 checks) | the deployed verifier accepts the passkey assertion, refuses it for another digest (#3114), accepts a software key that sets UV, refuses one without UV (#3117) | testnet RPC simulation, nothing sent |
+| `sdk/test/passkey-binding.mjs` (8 tests) | the real payment code with a stand-in RPC, shop and authenticator: an approved payment carries both owner signatures; another amount, recipient or function gets no prompt; one approval, one signature; a wrong digest or an RPC that swaps the call gets nothing; a closed prompt sends nothing; suspend, revoke, resume and the set-up work | offline |
 | `scripts/test-coordination.mjs` | a cancelled passkey approval returns the request to waiting and pays nothing | offline |
 
 ## Not done
@@ -46,3 +53,9 @@ the page, checks the person; that is established by the device, not by the ledge
 - A testnet payment approved with a passkey (needs a new treasury set-up with the passkey: testnet transactions, approval needed).
 - Contract changes. None are needed for this; binding the origin or RP ID on chain would need a different verifier (a contract
   deployment, not authorized).
+
+## Corrected on 22 December 2026
+
+The first version (commit `6ab9cfc`) counted signatures and showed the terms, but the signer did not check that the digest belonged to
+them; only the calling code did. It also never armed the stop switch, so suspend, revoke and resume could not be signed in a treasury
+with a passkey. Both were found in a review after that commit and are covered by tests now.

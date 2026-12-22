@@ -2,7 +2,7 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { p256 } from '@noble/curves/nist.js';
 import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js';
-import { xdr, Address } from '@stellar/stellar-sdk';
+import { xdr, Address, scValToNative } from '@stellar/stellar-sdk';
 
 const B = globalThis.Buffer;
 /** stellar-sdk wants Buffers in Node; in the browser bundle a Uint8Array works. */
@@ -48,14 +48,14 @@ export function derToCompactLowS(der) {
 
 /**
  * WebAuthn (passkey) signer for OpenZeppelin's WebAuthn verifier.
- * getAssertion(challenge32) must return { authenticatorData, clientDataJSON, signature(DER) } as Uint8Arrays,
+ * getAssertion(challenge32, context) must return { authenticatorData, clientDataJSON, signature(DER) } as Uint8Arrays,
  * e.g. from navigator.credentials.get with challenge = digest and userVerification 'required'.
  */
 export function webauthnSigner({ publicKey, verifier, getAssertion, kind = 'passkey' }) {
   return {
     kind, verifier, keyData: publicKey, // 65-byte uncompressed P-256 key
-    async sign(digest) {
-      const a = await getAssertion(digest);
+    async sign(digest, context) {
+      const a = await getAssertion(digest, context);
       return struct({ authenticator_data: bytes(a.authenticatorData), client_data: bytes(a.clientDataJSON), signature: bytes(derToCompactLowS(a.signature)) }).toXDR();
     },
   };
@@ -73,6 +73,15 @@ export function authDigest(account, signaturePayload, ruleIds) {
   }).toXDR()));
 }
 
+/** The call behind a digest: { account, contractId, fn, args, ruleIds }. Throws when the digest is not exactly this authorization. */
+export function callOf(digest, { account, authorization, ruleIds } = {}) {
+  if (!authorization || !account || !ruleIds) throw new Error('The signature request does not say what it signs.');
+  if (hex(authDigest(account, sha256(authorization), ruleIds)) !== hex(digest)) throw new Error('The signature request does not match its description.');
+  const inv = xdr.HashIdPreimage.fromXDR(buf(authorization)).sorobanAuthorization().invocation(), f = inv.function();
+  if (f.switch().name !== 'sorobanAuthorizedFunctionTypeContractFn' || inv.subInvocations().length) throw new Error('Only a single contract call can be signed.');
+  const c = f.contractFn();
+  return { account, contractId: Address.fromScAddress(c.contractAddress()).toString(), fn: c.functionName().toString(), args: c.args().map(scValToNative), ruleIds: [...ruleIds] };
+}
 /** AuthPayload{context_rule_ids, signers: Map<Signer, Bytes>} with map keys in Soroban order. */
 export function authPayload(ruleIds, signed) {
   const key = (s) => new Uint8Array(new Address(s.verifier).toBuffer());

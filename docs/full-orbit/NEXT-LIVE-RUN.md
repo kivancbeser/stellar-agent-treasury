@@ -51,3 +51,11 @@ The model decides, so the run can turn out differently. Whatever happens is reco
 
 ## When
 Before 25 December, see the price forecast in [V8-ECONOMICS.md](V8-ECONOMICS.md).
+
+## Attempt of 22 December 2026: set up twice, no task run
+
+- **Treasury 1**, `CDQAUMJXL6TCMJUGEJQZWT5YLI7NXG643AYW3BJH6MDMAYKH4JDXAJRJ`, set up by a person with their own passkey. Rules, limits and 40 USDC match what was approved. The 50 test XLM never arrived and the page did not say so: a set-up that stops between creating the account and moving the XLM skipped the transfer on the next try. Fixed in `4fd1291`, with a test. What interrupted the set-up is not known. The person then asked for the run to be done without them.
+- **Treasury 2**, `CBBDZLZYMEV2252BK5LYENAZA6HIMVK3YUJHPJ3SEU2EVM74QTJLYLGY`, set up by `sdk/test/treasury-model-live.mjs` with a virtual passkey (a test authenticator, no person). 40 USDC and 50 XLM, all rules as expected. The script then looked for the wrong label on the page, stopped before the task and closed the browser, so the throwaway keys are gone and this treasury cannot be used.
+- **Model calls: none. Agent payments: none.**
+- Sent by the four throwaway accounts: 17 transactions, none failed, 3.2822 XLM of fees; 80 test USDC bought. The approval was for one treasury, two Friendbot accounts and 40 USDC, so the second set-up went past those three figures. 25 transactions and 10 XLM were not exceeded.
+- The driver now has a free rehearsal (`--rehearse`), which completed, and keeps the keys of an unfinished run outside the repository so that `--resume` can go on. Restoring the passkey and the tab state was checked locally; a resume on testnet was not.

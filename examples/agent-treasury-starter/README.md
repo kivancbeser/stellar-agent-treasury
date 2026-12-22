@@ -34,6 +34,12 @@ The decisions come from `simulateAgentPayment()`, the SDK's model of the contrac
 
 **Time from a clean copy:** 2.0 seconds of commands: copy 0.5 s, install 1.4 s with an empty npm cache, run 0.1 s. Measured once on 22 December 2026 on a Mac with Node 22.16 and a fast connection. It is machine time. No other person has tried the guide yet.
 
+## Several agents that share purchases
+```bash
+node team.mjs
+```
+One agent buys, the other receives the same data without a payment, and a larger payment waits for the owner. No AI is called: the requests are written out where your model would make them. More: [DEVELOPERS.md](../../docs/full-orbit/DEVELOPERS.md).
+
 ## Your own limits
 Copy `config.example.json` to `config.json` and change it. Amounts are text in USD. `sharedDailyUsd` is the budget of both agents together. There is no field for a key, and none belongs there.
 

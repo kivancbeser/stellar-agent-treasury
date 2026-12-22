@@ -1,6 +1,6 @@
 # Agent treasury: how it is put together
 
-For small teams that run several agents which buy APIs, data or services from one stablecoin treasury. There are no users yet.
+For small teams that run several agents which buy APIs, data or services from one stablecoin treasury. There are no users yet. For code that uses it: [DEVELOPERS.md](DEVELOPERS.md).
 
 | Step | Who does it | Code |
 |---|---|---|
@@ -12,6 +12,53 @@ For small teams that run several agents which buy APIs, data or services from on
 | 6. Approve an exception | The owner, with a button that is not among the tools | `desk.decide()` |
 | 7. Settle | The x402 shop's facilitator. The SDK then looks for the exact transfer on the ledger | `sdk/src/x402.js` |
 | 8. Deliver | `submit_report`, plus a cost summary the model did not write | `economics.js` |
+
+## Who trusts whom
+```mermaid
+flowchart LR
+  subgraph untrusted["Untrusted input"]
+    M["AI model<br/>chooses an item and a reason"]
+    S["x402 merchant<br/>price, payee, data"]
+  end
+  subgraph app["The app: checks, no authority over limits"]
+    T["Agent tools<br/>fixed list, strict input"]
+    C["Treasury coordinator<br/>desk, registry, journal"]
+  end
+  subgraph keys["Signing layer: holds keys"]
+    A["Agent key<br/>one per agent"]
+    O["Owner keys<br/>passkey or software key, and ML-DSA"]
+  end
+  subgraph chain["Stellar network: decides"]
+    W["Soroban smart account<br/>OpenZeppelin 0.8.0"]
+    P["Spending policy<br/>agent-policy v7: agent limits, shared budget"]
+    U["USDC contract"]
+  end
+  F["x402 facilitator<br/>submits, pays the network fee"]
+  H(["Owner, a person"])
+  M -- tool call --> T --> C
+  C -- "result, marked as third-party text" --> M
+  C -- "asks for terms" --> S
+  C -- "valid request" --> A
+  C -- "exceeds a limit" --> H
+  H -- "approves one exact payment" --> O
+  A -- "signed payment" --> S
+  O -- "signed payment" --> S
+  S --> F -- transaction --> W
+  W -- "agent payments only" --> P
+  W --> U
+  C -. "reads the ledger to confirm" .-> W
+```
+
+| Boundary | What crosses it | What cannot |
+|---|---|---|
+| Model to tools | An item name and a reason | An amount, a payee, a key, an approval, a limit |
+| Merchant to coordinator | Terms and data | Instructions: the data is marked as text. Changed terms after an approval are refused |
+| Coordinator to signing layer | One exact payment | A change of rules by an agent key |
+| Signing layer to the network | A signature that is valid once, for a few ledgers | |
+| Facilitator to the network | The signed payment, unchanged | Another amount or payee: the signature would not fit |
+| Policy to payment | Yes or no for every agent payment | Owner payments do not pass the agent policy: the two owner keys authorize them |
+
+If the app is wrong or taken over, the contracts still hold each agent to its limits. They do not protect the owner keys in the page: whoever controls the page while an owner key is unlocked could ask it to sign. That is why testnet treasuries use throwaway keys.
 
 ## The model cannot
 Ask for a limit, recipient, policy, key, suspension or approval change: no such tool exists, and unknown tools and fields are rejected. It cannot name an amount or a payee. Purchased data reaches it marked as third-party text.

@@ -7,7 +7,8 @@ The line at the top of the demo shows the exact version and source commit it was
 
 | | |
 |---|---|
-| **Fastest: Judge tour** | https://hybrid-pq-signer-experimental.vercel.app/#judge, eight steps in about 90 seconds. Recorded payments, nothing is sent |
+| **Full Orbit (v0.4, not published yet)** | [Evidence map](full-orbit/EVIDENCE-MAP.md). Run it locally and open `#judge`: seven steps, two AI agents, one treasury |
+| **Fastest: Judge tour (v0.3)** | https://hybrid-pq-signer-experimental.vercel.app/#judge, eight steps in about 90 seconds. Recorded payments, nothing is sent |
 | **Live demo** | https://hybrid-pq-signer-experimental.vercel.app/ → **Start live demo** |
 | **Video, 2:26** | https://hybrid-pq-signer-experimental.vercel.app/watch.html |
 | **Code** | branch `exp/v0.3.0`. `main` is the older stable version, v0.1.2 |

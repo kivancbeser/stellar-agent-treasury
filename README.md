@@ -2,13 +2,15 @@
 
 > **Development version v0.4.0-alpha.1 for Stellar Hacks: Full Orbit.** It continues [Hybrid PQ Signer](https://github.com/kivancbeser/hybrid-pq-signer) v0.3.0-alpha.6, which was submitted to Build Your Bridge. [What existed before and what is new](docs/full-orbit/PROVENANCE.md). Links to a live demo below open the earlier version.
 
+**One treasury. Multiple AI agents. One enforceable budget.**
+
 Two AI agents buy data and services from one stablecoin treasury. A model chooses what to ask for. Limits on Stellar decide what is paid, and the owner approves exceptions.
 
 ```bash
 npm ci --prefix sdk --ignore-scripts && npm ci --prefix x402 --ignore-scripts
-node scripts/build-site.mjs && node scripts/serve-local.mjs 5191   # then open http://127.0.0.1:5191/#treasury
+node scripts/build-site.mjs && node scripts/serve-local.mjs 5191   # then open http://localhost:5191/#judge
 ```
-The screen opens as a simulation: no wallet, no key, no transaction. [Architecture](docs/full-orbit/ARCHITECTURE.md) · [Guarantees and limits](docs/full-orbit/GUARANTEES.md) · [Live model and its cost](docs/full-orbit/MODEL-OPERATIONS.md) · [Starter example](examples/agent-treasury-starter/README.md) · [Progress](docs/full-orbit/PROGRESS.md)
+The judge tour shows recorded testnet payments in seven steps. `#treasury` opens as a simulation: no wallet, no key, no transaction. **[Evidence map: every claim and its source](docs/full-orbit/EVIDENCE-MAP.md)** · [For developers](docs/full-orbit/DEVELOPERS.md) · [Architecture](docs/full-orbit/ARCHITECTURE.md) · [Guarantees and limits](docs/full-orbit/GUARANTEES.md) · [Live model and its cost](docs/full-orbit/MODEL-OPERATIONS.md) · [Starter example](examples/agent-treasury-starter/README.md) · [Progress](docs/full-orbit/PROGRESS.md)
 
 ---
 

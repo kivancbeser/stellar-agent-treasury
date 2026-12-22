@@ -7,15 +7,17 @@
 
 const MONEY_WORDS = /\b(budget|spent|spend|paid|pay|cost|costs|charged|left|remaining|fee|fees)\b/i;
 const AMOUNT = /(?:\$\s?(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s?(USDC|XLM|USD|dollars?)\b)/gi;
+const PART_OF = /(\d+(?:\.\d+)?)(?=\s+(?:out\s+)?of\s+\d+(?:\.\d+)?\s?(USDC|XLM|USD|dollars?)\b)/gi; // "6 of 8 USDC left": the first number has the second one's unit
 const OWN = /\b(my|own|its own|our|the agent'?s)\s+(\w+\s+){0,2}budget\b|\bbudget\s+of\s+(the\s+)?(research|operations)\s+agent\b/i;
 const SHARED = /\bshared\s+(\w+\s+)?budget\b|\bpool\b/i;
 const SPENT = /\b(spent|spend|paid|used|charged|cost)\b/i, LEFT = /\b(left|remaining|remains)\b/i;
 const OWNER = /\bowner\b/i;
 
+const unitOf = (u) => (u ?? 'USD').toUpperCase().replace(/^DOLLARS?$/, 'USD');
 const num = (x) => Number.parseFloat(String(x));
 const same = (a, b) => Math.abs(num(a) - num(b)) < 1e-6;
 const sentences = (t) => String(t ?? '').split(/(?<=[.!?;])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
-const amounts = (s) => [...s.matchAll(AMOUNT)].map((m) => ({ value: num(m[1] ?? m[2]), unit: (m[3] ?? 'USD').toUpperCase().replace(/^DOLLARS?$/, 'USD'), text: m[0] }));
+const amounts = (s) => [...(LEFT.test(s) ? s.matchAll(PART_OF) : [])].map((m) => ({ value: num(m[1]), unit: unitOf(m[2]), text: m[1] })).concat([...s.matchAll(AMOUNT)].map((m) => ({ value: num(m[1] ?? m[2]), unit: unitOf(m[3]), text: m[0] })));
 const sum = (o, unit) => num(o?.[unit] ?? 0);
 
 /**

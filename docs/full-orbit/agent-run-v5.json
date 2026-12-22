@@ -1,0 +1,577 @@
+{
+ "format": "agent-run/2",
+ "meta": {
+  "date": "2026-12-22T22:34:46.898Z",
+  "task": "Compare the price moves of XLM, BTC, ETH and SOL in the last hour with the last 20 hours.",
+  "sharing": true,
+  "payments": "testnet",
+  "planner": {
+   "kind": "model",
+   "name": "Claude (claude-haiku-5-5)"
+  },
+  "owner": {
+   "by": "test-script",
+   "method": "passkey",
+   "note": "A test script drove this browser (navigator.webdriver was true) and clicked Approve. No person approved. The passkey was a virtual test authenticator."
+  },
+  "treasury": {
+   "network": "testnet",
+   "account": "CBXMEJ74IBMXLNRCPJ4N6CM6XF2YMHHIQGCDVIEFACUNWYULNRXOPT2F"
+  },
+  "budgets": {
+   "shared": {
+    "limitUsd": "12.0000000",
+    "leftUsd": "10.0004912"
+   },
+   "agents": {
+    "research": {
+     "perPaymentUsd": "5.0000000",
+     "dailyUsd": "8.0000000",
+     "leftUsd": "6.0004912",
+     "payees": [
+      "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA"
+     ]
+    },
+    "operations": {
+     "perPaymentUsd": "5.0000000",
+     "dailyUsd": "8.0000000",
+     "leftUsd": "8",
+     "payees": [
+      "GAAE63C7RHBHBY7LFLM7GQRIPZMY2YIWWQBVOXFVFSZ2VOBNXL2N43CF"
+     ]
+    }
+   }
+  },
+  "recordedBy": "treasury page, v0.4.0"
+ },
+ "events": [
+  {
+   "at": 1797978835651,
+   "agent": "research",
+   "layer": "model",
+   "event": "received the task",
+   "task": "Compare the price moves of XLM, BTC, ETH and SOL in the last hour with the last 20 hours."
+  },
+  {
+   "at": 1797978835652,
+   "agent": "operations",
+   "layer": "model",
+   "event": "received the task",
+   "task": "Compare the price moves of XLM, BTC, ETH and SOL in the last hour with the last 20 hours."
+  },
+  {
+   "at": 1797978839631,
+   "agent": "research",
+   "layer": "model",
+   "event": "asked for offers"
+  },
+  {
+   "at": 1797978839670,
+   "agent": "operations",
+   "layer": "model",
+   "event": "asked for offers"
+  },
+  {
+   "at": 1797978841072,
+   "agent": "research",
+   "layer": "model",
+   "event": "read its permissions"
+  },
+  {
+   "at": 1797978841076,
+   "agent": "operations",
+   "layer": "model",
+   "event": "read its permissions"
+  },
+  {
+   "at": 1797978843499,
+   "agent": "research",
+   "layer": "model",
+   "event": "evaluated an offer",
+   "item": "market-hour-usdc",
+   "outcome": "allow"
+  },
+  {
+   "at": 1797978844278,
+   "agent": "research",
+   "layer": "model",
+   "event": "evaluated an offer",
+   "item": "market-day-usdc",
+   "outcome": "needs-human",
+   "name": "PerTxLimitExceeded"
+  },
+  {
+   "at": 1797978846183,
+   "agent": "research",
+   "layer": "model",
+   "event": "asks to buy",
+   "item": "market-hour-usdc",
+   "reason": "Hourly USD prices of XLM, BTC, ETH, SOL needed for the last-hour price move comparison.",
+   "amount": "2",
+   "symbol": "USDC"
+  },
+  {
+   "at": 1797978846183,
+   "agent": "research",
+   "layer": "desk",
+   "event": "request is valid, passed to the agent key",
+   "item": "market-hour-usdc"
+  },
+  {
+   "at": 1797978846284,
+   "agent": "operations",
+   "layer": "model",
+   "event": "evaluated an offer",
+   "item": "market-hour-usdc",
+   "outcome": "needs-human",
+   "name": "RecipientNotAllowed"
+  },
+  {
+   "at": 1797978847131,
+   "agent": "operations",
+   "layer": "model",
+   "event": "evaluated an offer",
+   "item": "market-day-usdc",
+   "outcome": "needs-human",
+   "name": "RecipientNotAllowed"
+  },
+  {
+   "at": 1797978849545,
+   "agent": "operations",
+   "layer": "model",
+   "event": "asks the owner",
+   "item": "market-hour-usdc",
+   "reason": "Needed to compare XLM, BTC, ETH and SOL price moves over the last hour (13 readings at 5-minute intervals), for the requested comparison with the last 20 hours. Costs 2 USDC.",
+   "amount": "2",
+   "symbol": "USDC"
+  },
+  {
+   "at": 1797978859737,
+   "agent": "research",
+   "layer": "contract",
+   "event": "payment allowed and settled",
+   "item": "market-hour-usdc",
+   "outcome": "paid",
+   "amount": "2",
+   "symbol": "USDC",
+   "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+   "hash": "c2386337fbf39213cef7851872bde8f7855a901d06a02fe7e28d906d12136b75",
+   "authorizedBy": "agent",
+   "simulated": false,
+   "fundsMoved": true,
+   "networkFee": {
+    "stroops": 564152,
+    "paidBy": "the shop's facilitator"
+   },
+   "feeEstimate": {
+    "estimateStroops": 650931,
+    "limitStroops": 20000000,
+    "basis": "simulation with the signed authorization, plus the inclusion fee"
+   }
+  },
+  {
+   "at": 1797978861207,
+   "agent": "research",
+   "layer": "model",
+   "event": "asks the owner",
+   "item": "market-day-usdc",
+   "reason": "The task compares last-hour moves with last-20-hour moves for XLM, BTC, ETH, SOL. market-day-usdc (6 USDC, 2-hour readings over 20 hours) is needed for the 20-hour side; it exceeds my 5 USDC per-payment limit.",
+   "amount": "6",
+   "symbol": "USDC"
+  },
+  {
+   "at": 1797978861214,
+   "agent": "operations",
+   "layer": "desk",
+   "event": "reused a purchase of the other agent",
+   "item": "market-hour-usdc",
+   "from": "research",
+   "amount": "2",
+   "symbol": "USDC"
+  },
+  {
+   "at": 1797978861216,
+   "agent": "operations",
+   "layer": "model",
+   "event": "asks the owner",
+   "item": "market-day-usdc",
+   "reason": "Needed to compare XLM, BTC, ETH and SOL price moves over the last 20 hours (11 readings at 2-hour intervals), for the requested comparison with the last hour. Costs 6 USDC.",
+   "amount": "6",
+   "symbol": "USDC"
+  },
+  {
+   "at": 1797978861216,
+   "agent": "operations",
+   "layer": "desk",
+   "event": "waits for the other agent's owner request",
+   "item": "market-day-usdc",
+   "from": "research"
+  },
+  {
+   "at": 1797978861990,
+   "agent": "research",
+   "layer": "owner",
+   "event": "approval request is waiting",
+   "item": "market-day-usdc",
+   "reason": "The task compares last-hour moves with last-20-hour moves for XLM, BTC, ETH, SOL. market-day-usdc (6 USDC, 2-hour readings over 20 hours) is needed for the 20-hour side; it exceeds my 5 USDC per-payment limit.",
+   "name": "PerTxLimitExceeded",
+   "amount": "6",
+   "symbol": "USDC",
+   "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA"
+  },
+  {
+   "at": 1797978862146,
+   "agent": "research",
+   "layer": "owner",
+   "event": "approved one exact payment",
+   "item": "market-day-usdc",
+   "amount": "6",
+   "symbol": "USDC",
+   "method": "passkey"
+  },
+  {
+   "at": 1797978875083,
+   "agent": "research",
+   "layer": "settlement",
+   "event": "owner payment settled",
+   "item": "market-day-usdc",
+   "outcome": "paid",
+   "amount": "6",
+   "symbol": "USDC",
+   "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+   "hash": "df57982680c3bd120ea4c9cd716a81a21d4d29ee9a0770bb705f2f5f1d9bb24a",
+   "authorizedBy": "owner",
+   "simulated": false,
+   "fundsMoved": true,
+   "networkFee": {
+    "stroops": 22547,
+    "paidBy": "the shop's facilitator"
+   }
+  },
+  {
+   "at": 1797978876343,
+   "agent": "operations",
+   "layer": "desk",
+   "event": "reused a purchase of the other agent",
+   "item": "market-day-usdc",
+   "from": "research",
+   "amount": "6",
+   "symbol": "USDC"
+  },
+  {
+   "at": 1797978883678,
+   "agent": "research",
+   "layer": "deliverable",
+   "event": "report delivered"
+  },
+  {
+   "at": 1797978883679,
+   "agent": "research",
+   "layer": "model",
+   "event": "finished",
+   "why": "The report was delivered.",
+   "outcome": "delivered"
+  },
+  {
+   "at": 1797978884541,
+   "agent": "operations",
+   "layer": "deliverable",
+   "event": "report delivered"
+  },
+  {
+   "at": 1797978884541,
+   "agent": "operations",
+   "layer": "model",
+   "event": "finished",
+   "why": "The report was delivered.",
+   "outcome": "delivered"
+  }
+ ],
+ "runs": [
+  {
+   "agent": "research",
+   "state": "delivered",
+   "report": "Answer: In the last hour, all four assets rose by about 2.3% to 2.6%. Over the last 20 hours they rose by more, 5.2% to 8.1%. BTC rose most in both windows, and in both windows the largest single move was an upward step.\n\nLast hour (5-minute readings, 21:30 to 22:30 UTC, 2026-12-22), netChange:\n- XLM +2.46% (range 2.48%, largest rise +0.62%, largest fall -0.05%, typical 5-minute step 0.22%)\n- BTC +2.58% (range 3.08%, largest rise +0.87%, largest fall -0.35%, typical step 0.33%)\n- ETH +2.44% (range 2.63%, largest rise +0.49%, largest fall -0.18%, typical step 0.22%)\n- SOL +2.30% (range 2.61%, largest rise +0.51%, largest fall -0.28%, typical step 0.28%)\n\nLast 20 hours (2-hour readings, 02:30 to 22:30 UTC), netChange:\n- XLM +5.18% (range 6.39%, largest rise +4.31%, largest fall -1.67%, typical 2-hour step 0.44%)\n- BTC +8.06% (range 9.01%, largest rise +6.17%, largest fall -1.71%, typical step 0.48%)\n- ETH +5.17% (range 7.74%, largest rise +5.05%, largest fall -2.36%, typical step 0.40%)\n- SOL +7.17% (range 8.64%, largest rise +5.44%, largest fall -1.81%, typical step 0.40%)\n\nComparison: In the last hour, each asset's largest 5-minute rise is well above its typical 5-minute step (for BTC, +0.87% against 0.33%). Over 20 hours, the largest 2-hour rise is far above the typical 2-hour step (for BTC, +6.17% against 0.48%). So both windows show an unusually large move at the end. The last hour's move falls inside the final 2-hour reading (20:30 to 22:30), which is the largest step in the 20-hour series for every asset. The two windows overlap, so the hourly and 20-hour figures are not independent.\n\nData source: Reflector oracle on Stellar testnet. Both purchased datasets are live readings, not saved snapshots (marked synthetic: false).\n\nSpending:\n- market-hour-usdc: 2 USDC, paid from my own budget (own budget left 6.0004912 of 8 USDC).\n- market-day-usdc: 6 USDC, above my 5 USDC per-payment limit, so the owner approved it. The owner paid it, not my budget or the shared budget.\n- Shared budget: unchanged, 10.0004912 USDC left of 12.\n- I did not buy the mirror offer or the network-health offers, since they are not needed for this comparison.",
+   "provider": {
+    "kind": "model",
+    "name": "Claude (claude-haiku-5-5)"
+   },
+   "computed": [
+    {
+     "by": "the treasury software, from the purchased prices",
+     "hoursCovered": 1,
+     "minutesPerStep": 5,
+     "meaning": "netChange: last price against first. range: highest price against lowest. largestRise, largestFall, lastStep (the most recent), typicalStep (median size): between two neighbouring prices.",
+     "assets": {
+      "XLM": {
+       "netChange": "+2.46%",
+       "range": "2.48%",
+       "largestRise": "+0.62%",
+       "largestFall": "-0.05%",
+       "lastStep": "-0.02%",
+       "typicalStep": "0.22%"
+      },
+      "BTC": {
+       "netChange": "+2.58%",
+       "range": "3.08%",
+       "largestRise": "+0.87%",
+       "largestFall": "-0.35%",
+       "lastStep": "-0.35%",
+       "typicalStep": "0.33%"
+      },
+      "ETH": {
+       "netChange": "+2.44%",
+       "range": "2.63%",
+       "largestRise": "+0.49%",
+       "largestFall": "-0.18%",
+       "lastStep": "-0.18%",
+       "typicalStep": "0.22%"
+      },
+      "SOL": {
+       "netChange": "+2.30%",
+       "range": "2.61%",
+       "largestRise": "+0.51%",
+       "largestFall": "-0.28%",
+       "lastStep": "-0.28%",
+       "typicalStep": "0.28%"
+      }
+     }
+    },
+    {
+     "by": "the treasury software, from the purchased prices",
+     "hoursCovered": 20,
+     "minutesPerStep": 120,
+     "meaning": "netChange: last price against first. range: highest price against lowest. largestRise, largestFall, lastStep (the most recent), typicalStep (median size): between two neighbouring prices.",
+     "assets": {
+      "XLM": {
+       "netChange": "+5.18%",
+       "range": "6.39%",
+       "largestRise": "+4.31%",
+       "largestFall": "-1.67%",
+       "lastStep": "+4.31%",
+       "typicalStep": "0.44%"
+      },
+      "BTC": {
+       "netChange": "+8.06%",
+       "range": "9.01%",
+       "largestRise": "+6.17%",
+       "largestFall": "-1.71%",
+       "lastStep": "+6.17%",
+       "typicalStep": "0.48%"
+      },
+      "ETH": {
+       "netChange": "+5.17%",
+       "range": "7.74%",
+       "largestRise": "+5.05%",
+       "largestFall": "-2.36%",
+       "lastStep": "+5.05%",
+       "typicalStep": "0.40%"
+      },
+      "SOL": {
+       "netChange": "+7.17%",
+       "range": "8.64%",
+       "largestRise": "+5.44%",
+       "largestFall": "-1.81%",
+       "lastStep": "+5.44%",
+       "typicalStep": "0.40%"
+      }
+     }
+    }
+   ],
+   "econ": {
+    "purchases": 2,
+    "spentByAgent": {
+     "USDC": "2"
+    },
+    "spentByOwner": {
+     "USDC": "6"
+    },
+    "openPayments": 0,
+    "networkFees": {
+     "text": "0.0586699 XLM, paid by the shop's facilitator",
+     "basis": "measured"
+    },
+    "model": {
+     "basis": "tokens measured by the API, multiplied by the list price",
+     "costUsd": 0.002439,
+     "turns": 5,
+     "inputTokens": 24017,
+     "outputTokens": 2311
+    },
+    "approvals": {
+     "asked": 1,
+     "approved": 1,
+     "declined": 0
+    },
+    "fromOtherAgent": [],
+    "refused": [],
+    "notPaid": [],
+    "sharedLeftUsd": "10.0004912",
+    "ownLeftUsd": "6.0004912",
+    "delivered": true
+   }
+  },
+  {
+   "agent": "operations",
+   "state": "delivered",
+   "report": "Answer: All four assets rose over both windows. Over the last hour (13 readings, 5-minute steps, 21:30 to 22:30 UTC) XLM, BTC, ETH and SOL each rose about 2.3% to 2.6%. Over the last 20 hours (11 readings, 2-hour steps, 02:30 to 22:30 UTC) they rose 5.2% to 8.1%. BTC rose most in both windows.\n\nLast hour (5-minute data, netChange / largestRise / largestFall / typicalStep):\n- XLM: +2.46% / +0.62% / -0.05% / 0.22%\n- BTC: +2.58% / +0.87% / -0.35% / 0.33%\n- ETH: +2.44% / +0.49% / -0.18% / 0.22%\n- SOL: +2.30% / +0.51% / -0.28% / 0.28%\n\nLast 20 hours (2-hour data, netChange / largestRise / largestFall / typicalStep):\n- XLM: +5.18% / +4.31% / -1.67% / 0.44%\n- BTC: +8.06% / +6.17% / -1.71% / 0.48%\n- ETH: +5.17% / +5.05% / -2.36% / 0.40%\n- SOL: +7.17% / +5.44% / -1.81% / 0.40%\n\nReading: in the last hour, each single 5-minute step was small. The largest rise in any asset was +0.87% (BTC), and typical steps were 0.22% to 0.33%. Over 20 hours, the largest 2-hour rises were +4.31% to +6.17%, against typical 2-hour steps of 0.40% to 0.48%. So the hour's moves are small compared with the 20-hour moves, and the hour also shows a steady climb on all four assets. The most recent 2-hour step (20:30 to 22:30) was large for all four, and it is part of the 20-hour figures.\n\nWhat I bought and what it cost: nothing. Both datasets (market-hour-usdc and market-day-usdc) were reused from the Research Agent's earlier purchases, so no payment was made from my budget (8 USDC left of 8) or the shared budget (10.0004912 USDC left of 12). The owner was not asked to pay for anything. Data source: Reflector oracle on Stellar testnet. This is live oracle data, not a saved snapshot.",
+   "provider": {
+    "kind": "model",
+    "name": "Claude (claude-haiku-5-5)"
+   },
+   "computed": [
+    {
+     "by": "the treasury software, from the purchased prices",
+     "hoursCovered": 1,
+     "minutesPerStep": 5,
+     "meaning": "netChange: last price against first. range: highest price against lowest. largestRise, largestFall, lastStep (the most recent), typicalStep (median size): between two neighbouring prices.",
+     "assets": {
+      "XLM": {
+       "netChange": "+2.46%",
+       "range": "2.48%",
+       "largestRise": "+0.62%",
+       "largestFall": "-0.05%",
+       "lastStep": "-0.02%",
+       "typicalStep": "0.22%"
+      },
+      "BTC": {
+       "netChange": "+2.58%",
+       "range": "3.08%",
+       "largestRise": "+0.87%",
+       "largestFall": "-0.35%",
+       "lastStep": "-0.35%",
+       "typicalStep": "0.33%"
+      },
+      "ETH": {
+       "netChange": "+2.44%",
+       "range": "2.63%",
+       "largestRise": "+0.49%",
+       "largestFall": "-0.18%",
+       "lastStep": "-0.18%",
+       "typicalStep": "0.22%"
+      },
+      "SOL": {
+       "netChange": "+2.30%",
+       "range": "2.61%",
+       "largestRise": "+0.51%",
+       "largestFall": "-0.28%",
+       "lastStep": "-0.28%",
+       "typicalStep": "0.28%"
+      }
+     }
+    },
+    {
+     "by": "the treasury software, from the purchased prices",
+     "hoursCovered": 20,
+     "minutesPerStep": 120,
+     "meaning": "netChange: last price against first. range: highest price against lowest. largestRise, largestFall, lastStep (the most recent), typicalStep (median size): between two neighbouring prices.",
+     "assets": {
+      "XLM": {
+       "netChange": "+5.18%",
+       "range": "6.39%",
+       "largestRise": "+4.31%",
+       "largestFall": "-1.67%",
+       "lastStep": "+4.31%",
+       "typicalStep": "0.44%"
+      },
+      "BTC": {
+       "netChange": "+8.06%",
+       "range": "9.01%",
+       "largestRise": "+6.17%",
+       "largestFall": "-1.71%",
+       "lastStep": "+6.17%",
+       "typicalStep": "0.48%"
+      },
+      "ETH": {
+       "netChange": "+5.17%",
+       "range": "7.74%",
+       "largestRise": "+5.05%",
+       "largestFall": "-2.36%",
+       "lastStep": "+5.05%",
+       "typicalStep": "0.40%"
+      },
+      "SOL": {
+       "netChange": "+7.17%",
+       "range": "8.64%",
+       "largestRise": "+5.44%",
+       "largestFall": "-1.81%",
+       "lastStep": "+5.44%",
+       "typicalStep": "0.40%"
+      }
+     }
+    }
+   ],
+   "econ": {
+    "purchases": 0,
+    "spentByAgent": {},
+    "spentByOwner": {},
+    "openPayments": 0,
+    "networkFees": {
+     "text": "None",
+     "basis": "none"
+    },
+    "model": {
+     "basis": "tokens measured by the API, multiplied by the list price",
+     "costUsd": 0.002508,
+     "turns": 5,
+     "inputTokens": 24009,
+     "outputTokens": 2450
+    },
+    "approvals": {
+     "asked": 0,
+     "approved": 0,
+     "declined": 0
+    },
+    "fromOtherAgent": [
+     "market-hour-usdc",
+     "market-day-usdc"
+    ],
+    "refused": [],
+    "notPaid": [],
+    "sharedLeftUsd": "10.0004912",
+    "ownLeftUsd": "8",
+    "delivered": true
+   }
+  }
+ ],
+ "combined": {
+  "text": "Combined operational report: built by the treasury software from verified purchases, not written by a model.\nStatus: complete. The task needed market prices for the last hour and market prices for about 20 hours; all of it is available.\n\nWhat the task needed:\n- market prices for the last hour; market prices for about 20 hours (read from the task text by fixed rules).\n\nMarket observations (past prices; not investment advice):\n- 21:30 UTC to 22:30 UTC, 1 h, a reading every 5 minutes (market-hour-usdc).\n- Largest net change: BTC +2.58%. Widest range: BTC 3.08%.\n- XLM: net +2.46%, range 2.48%, last step -0.02%, typical step 0.22%.\n- BTC: net +2.58%, range 3.08%, last step -0.35%, typical step 0.33%.\n- ETH: net +2.44%, range 2.63%, last step -0.18%, typical step 0.22%.\n- SOL: net +2.30%, range 2.61%, last step -0.28%, typical step 0.28%.\n- 02:30 UTC to 22:30 UTC, 20 h, a reading every 120 minutes (market-day-usdc).\n- Largest net change: BTC +8.06%. Widest range: BTC 9.01%.\n- XLM: net +5.18%, range 6.39%, last step +4.31%, typical step 0.44%.\n- BTC: net +8.06%, range 9.01%, last step +6.17%, typical step 0.48%.\n- ETH: net +5.17%, range 7.74%, last step +5.05%, typical step 0.40%.\n- SOL: net +7.17%, range 8.64%, last step +5.44%, typical step 0.40%.\n\nNetwork health:\n- Network health: not requested by the task.\n\nData sources and timestamps:\n- market-hour-usdc, bought by Research Agent for 2 USDC from Data shop, transaction c2386337fbf39213cef7851872bde8f7855a901d06a02fe7e28d906d12136b75; observed 2026-12-22T22:30:00.000Z (newest reading in the data); reuse licence: same-treasury-task; reused by Operations Agent.\n- market-day-usdc, bought by Research Agent on the owner's approval for 6 USDC from Data shop, transaction df57982680c3bd120ea4c9cd716a81a21d4d29ee9a0770bb705f2f5f1d9bb24a; observed 2026-12-22T22:30:00.000Z (newest reading in the data); reuse licence: same-treasury-task; reused by Operations Agent.\n\nContributions:\n- Research Agent: bought market-hour-usdc, market-day-usdc; reused nothing; its report delivered.\n- Operations Agent: bought nothing; reused market-hour-usdc, market-day-usdc; its report delivered.\n\nCosts:\n- 2 data products purchased, 2 authorized reuses, 0 duplicate payments.\n- Research Agent paid 2 USDC.\n- Operations Agent paid nothing.\n- Paid on the owner's approval: 6 USDC.\n- Owner requests avoided: 2.\n\nLimitations:\n- Each agent's own report is shown separately and was written by the model. This combined view uses only the purchased data and the run's records.\n- Figures are computed by the treasury software from the purchased data. They describe the past and are not investment advice.",
+  "complete": true,
+  "needs": [
+   "market-hour",
+   "market-day"
+  ],
+  "missing": [],
+  "summary": {
+   "productsPurchased": 2,
+   "payments": 2,
+   "duplicatePayments": 0,
+   "reuses": 2,
+   "avoided": {},
+   "ownerRequestsAvoided": 2,
+   "paidBy": {
+    "research": {
+     "USDC": "2"
+    },
+    "operations": {}
+   },
+   "ownerAuthorized": {
+    "USDC": "6"
+   },
+   "networkFees": [
+    {
+     "agent": "research",
+     "text": "0.0586699 XLM, paid by the shop's facilitator"
+    },
+    {
+     "agent": "operations",
+     "text": "None"
+    }
+   ],
+   "modelCalled": true,
+   "modelUsd": 0.004947,
+   "sharedLeftUsd": "10.0004912",
+   "sharing": true
+  }
+ }
+}

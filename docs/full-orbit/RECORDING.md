@@ -2,6 +2,8 @@
 
 Status, 22 December 2026: implemented and tested locally. **One two-agent recording was made** (`docs/full-orbit/agent-run-v4.json`, a person approving; results in `LIVE-EVAL-SHARING.md`). The site serves it to the treasury's replay as `agent-run-2.json`; the playground and the judge tour keep the v0.3 recording (`agent-run.json`, unchanged). That run is **Incomplete**: the hourly prices were not bought, and no reuse happened.
 
+A second recording, `docs/full-orbit/agent-run-v5.json`, shows the complete path: an agent payment, a passkey approval and two reuses. A test script approved in it. The site still plays v4.
+
 ## What a visitor sees
 "Recorded replay" shows a recording in its own part of the page:
 - When it was recorded (UTC), which model decided (`planner.name`, for example `Claude (claude-haiku-5-5)`), whether payments were real testnet transactions or simulated, who clicked Approve, the task and the budgets.

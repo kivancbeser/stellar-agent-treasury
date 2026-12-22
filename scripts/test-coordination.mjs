@@ -173,3 +173,14 @@ test('an agent that says its own budget paid an owner-approved purchase is flagg
   assert.equal(checkClaims('XLM moved +0.68% to $0.4210 over 20 hours.', facts).checked, 0, 'a price in the data is not a money statement');
   assert.equal(checkClaims('The network fee was 0.0039267 XLM, paid by the shop.', facts).flags.length, 0);
 });
+
+test('claims: "6.0004912 of 8 USDC left" is read as two amounts, so a true sentence is not flagged and a false one still is', async () => {
+  const { checkClaims } = await import('../web/agent/claims.js');
+  // The sentence of the live run of 22 December 2026, which the page had flagged although it matched the ledger.
+  const facts = { spentByAgent: { USDC: '2' }, spentByOwner: { USDC: '6' }, ownLeftUsd: '6.0004912', ownBudgetUsd: '8', sharedLeftUsd: '10.0004912', sharedBudgetUsd: '12', perPaymentUsd: '5', prices: ['2', '6'], fees: [] };
+  const flags = (t) => checkClaims(t, facts).flags;
+  assert.deepEqual(flags('- market-hour-usdc: 2 USDC, paid from my own budget (own budget left 6.0004912 of 8 USDC).'), []);
+  assert.deepEqual(flags('My own budget has 6.0004912 out of 8 USDC left.'), []); assert.deepEqual(flags('The shared budget has 10.0004912 of 12 USDC left.'), []);
+  assert.match(flags('My own budget has 3 of 8 USDC left.')[0].problem, /says 3 \/ 8 USDC .* Verified: \$6\.0004912/); assert.match(flags('The shared budget has 9 of 12 USDC left.')[0].problem, /says 9 of the shared budget/);
+  assert.equal(flags('My own budget has 8 USDC left.').length, 1); assert.deepEqual(flags('I paid 1 of 2 USDC purchases.'), []); // a count, not an amount
+});

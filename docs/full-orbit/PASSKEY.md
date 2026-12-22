@@ -1,7 +1,8 @@
 # The owner's passkey: what it does and what the ledger proves
 
-Status: implemented and tested with a **virtual** authenticator (Chrome DevTools WebAuthn) on 22 December 2026. Not yet tested with
-a real Touch ID prompt and not yet used for a testnet payment.
+Status: implemented and tested with a **virtual** authenticator (Chrome DevTools WebAuthn) on 22 December 2026. The same
+evening a payment of 6 USDC on testnet was approved with that virtual authenticator ([results](LIVE-EVAL-SHARING.md)), and one treasury was set up by a person
+with their own passkey. A payment approved by a person with a real device has not been made.
 
 ## How it works
 
@@ -68,8 +69,7 @@ the page, checks the person; that is established by the device, not by the ledge
 
 ## Not done
 
-- A real Touch ID prompt (manual test by the owner).
-- A testnet payment approved with a passkey (needs a new treasury set-up with the passkey: testnet transactions, approval needed).
+- A testnet payment approved by a person with a real device (the 6 USDC payment of 22 December used a virtual authenticator).
 - Contract changes. None are needed for this; binding the origin or RP ID on chain would need a different verifier (a contract
   deployment, not authorized).
 

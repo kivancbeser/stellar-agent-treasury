@@ -143,3 +143,27 @@ Source `157daa6` (task-aware completion, recording), server cap 0.015 USD, model
 **Model error.** The operations agent wrote "Spent: 6 USDC of the 8 USDC own budget (2 USDC left)". The owner paid; its own budget was untouched. The page's figures are right; the agent's prose is shown as written.
 
 **Not shown by this run.** Reuse between the agents, and the first agent payment settling. Why the first payment's fee was above 2 XLM three hours after it was 1.03 XLM is not established; it was not measured.
+
+# Recorded run with reuse and a passkey, 22 December 2026 (treasury CBXMEJ74…)
+
+Source `4fd1291`, server cap 0.015 USD, model `claude-haiku-5-5` (effort low), task 22:33:57 to 22:34:46 UTC, one attempt. Driven by `sdk/test/treasury-model-live.mjs`. **No person approved:** the script clicked Approve and the passkey was a virtual test authenticator; the recording says so. File: `docs/full-orbit/agent-run-v5.json`. The two set-ups before it, which reached no task, are in [NEXT-LIVE-RUN.md](NEXT-LIVE-RUN.md).
+
+1. Research bought the hourly prices with its own key: 2 USDC, settled. Operations, which may not pay that shop, had asked for the same item and received it at no charge.
+2. The daily prices (6 USDC) are above research's $5 limit. It asked the owner; operations asked for the same item and waited for that answer instead of asking twice.
+3. The approval was signed with the passkey and the ML-DSA key: 6 USDC, settled. Operations reused the data.
+4. Both reports delivered. Combined report **complete**: 2 products, 2 reuses, 0 duplicate payments.
+
+| Check, read from the ledger | Result |
+|---|---|
+| USDC out of the treasury | Two transfers, both to the data shop: [c2386337…](https://stellar.expert/explorer/testnet/tx/c2386337fbf39213cef7851872bde8f7855a901d06a02fe7e28d906d12136b75) 2 USDC and [df579826…](https://stellar.expert/explorer/testnet/tx/df57982680c3bd120ea4c9cd716a81a21d4d29ee9a0770bb705f2f5f1d9bb24a) 6 USDC. Both are in the recording |
+| Balance | 40 to 32 USDC; 50 XLM unchanged |
+| Shared budget | $1.9995088 used of $12 (2 USDC at the oracle price); the owner's 6 USDC used none of it |
+| Network fees of the payments | 0.0564152 + 0.0022547 = 0.0586699 XLM, paid by the facilitators; the page shows the same sum |
+| Set-up | 9 transactions, none failed, 1.6872858 XLM |
+| Model | 10 calls, **0.004947 USD** in the server log; the page shows $0.0049 |
+
+**Two faults of the page, found by this run and fixed after it.** (1) The money check marked a true sentence as false: "own budget left 6.0004912 of 8 USDC" was read as 8 only. (2) "Cannot read properties of undefined" appeared when one agent's result was drawn while the other's budget was still being read. The recording is unchanged.
+
+**Model wording.** Research wrote "Shared budget: unchanged, 10.0004912 USDC left of 12". The amount is right; "unchanged" is true only of the owner's payment.
+
+**Not shown by this run.** A person approving with a real device. The prices were not compared with the oracle a second time. One run is not a success rate.

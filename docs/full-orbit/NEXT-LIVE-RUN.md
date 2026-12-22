@@ -59,3 +59,5 @@ Before 25 December, see the price forecast in [V8-ECONOMICS.md](V8-ECONOMICS.md)
 - **Model calls: none. Agent payments: none.**
 - Sent by the four throwaway accounts: 17 transactions, none failed, 3.2822 XLM of fees; 80 test USDC bought. The approval was for one treasury, two Friendbot accounts and 40 USDC, so the second set-up went past those three figures. 25 transactions and 10 XLM were not exceeded.
 - The driver now has a free rehearsal (`--rehearse`), which completed, and keeps the keys of an unfinished run outside the repository so that `--resume` can go on. Restoring the passkey and the tab state was checked locally; a resume on testnet was not.
+
+**Done the same evening** with a third treasury, after a new approval: [results](LIVE-EVAL-SHARING.md#recorded-run-with-reuse-and-a-passkey-22-december-2026-treasury-cbxmej74). Open: the same run with a person approving.

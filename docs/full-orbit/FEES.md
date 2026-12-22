@@ -3,6 +3,9 @@
 Status: investigated read-only on 22 December 2026 (Stellar testnet). No transaction was sent for this document.
 Reproduce: `node scripts/fee-check.mjs <smart account C…>` (read-only: one `getLedgerEntries` and one simulation per rule).
 
+> **Newer figures:** this page explains the causes and the refusal before sending. Its XLM amounts are from the morning of 22 December. The
+> rent price was four times higher that evening. [V8-ECONOMICS.md](V8-ECONOMICS.md) has the comparison of v7 and v8 at that price, with set-up.
+
 ## Short answer
 
 The fee is almost entirely **Soroban rent**, not instructions or the inclusion fee, and it came from two things together:
@@ -42,7 +45,7 @@ early does not remove it.
 
 v8 (deployed, experimental, opt-in) pays for its long-lived entries at install time, tops them up only when under one day is left,
 and keeps spend records in one temporary entry with a 2-day TTL. Its measured medians in `docs/v030/bench-v8-testnet.json` are
-0.07–0.57 XLM, measured before the price rise. Under today's price v8 should be far cheaper than v7; how much is not measured.
+0.07–0.57 XLM, measured before the price rise. How v7 and v8 compare now is in [V8-ECONOMICS.md](V8-ECONOMICS.md).
 Switching the treasury default to v8 is the owner's decision and is not made here.
 
 ## What changed in this repository
@@ -52,11 +55,11 @@ Switching the treasury default to v8 is the owner's decision and is not made her
 | The shop states its fee limit in the 402 offer (`extensions.feeLimit`) | the buyer knows the limit before signing | offline test |
 | The SDK compares the fee estimated from the signed simulation with the limit (`payX402 … maxFeeStroops`) | a payment above the limit is **not sent**: outcome `not-sent`, `FeeAboveShopLimit`, final, nothing left the page | offline test with a stand-in shop |
 | A declined payment is resolved read-only once its signature has expired (`resolveDeclined`) | `lapsed` (no transfer on the ledger, final) or `confirmed`; never resent automatically | offline test |
-| Set-up extends each agent's records to 30 days (`keepAgentRecordsAlive`) | the first payment no longer carries the extension | **not run on testnet** |
+| Set-up extends each agent's records to 30 days (`keepAgentRecordsAlive`) | the first payment no longer carries the extension | offline test, also for rent that needs several transactions (`sdk/test/keepalive.mjs`); **not run on testnet** |
 | `scripts/fee-check.mjs` | prices the extension and shows the rent price before a live run | read-only, run |
 
-The keep-alive step **moves** the extension cost from the first payment to the set-up; it does not reduce it. At today's price it
-would cost about 107 XLM of free test XLM per agent at set-up. It keeps the agents' first payments under the shop's limit; it does
+The keep-alive step **moves** the extension cost from the first payment to the set-up; it does not reduce it. On the evening of 22 December
+it cost 707 test XLM for two v7 agents and 227 for two v8 agents (local measurement at that price). It keeps the agents' first payments under the shop's limit; it does
 not make v7 recurring payments cheap.
 
 The fee ceiling was not raised. `FEE_CEILING_STROOPS` stays at 20,000,000 (2 XLM).
@@ -71,6 +74,7 @@ The fee ceiling was not raised. `FEE_CEILING_STROOPS` stays at 20,000,000 (2 XLM
 ## Before the next live run
 
 1. Run `node scripts/fee-check.mjs <account>`. If the rent price is still above the target, a v7 agent payment will likely exceed
-   the 2 XLM limit and be refused before sending.
+   the 2 XLM limit and be refused before sending. Run `node scripts/contract-lifetimes.mjs` too: from 24 December shared contracts are archived.
 2. Either switch the treasury to v8 (owner decision, a new testnet set-up) or run the keep-alive step at set-up (a testnet
-   transaction; needs approval) and accept that recurring payments may still exceed the limit.
+   transaction; needs approval) and accept that recurring payments
+   exceed the limit: about 43 XLM each on the evening of 22 December.

@@ -146,6 +146,11 @@ fn agent_params(e: &Env, oracle: &Address, xlm: &Address, shop: &Address) -> Age
     if ONE_TOKEN.with(|o| o.get()) {
         tokens = vec![e, token_limit(e, xlm, "XLM", 50 * UNIT, 200 * UNIT)];
     }
+    if TREASURY.with(|o| o.get()) {
+        // The agent treasury's shape (web/agent/testnet-setup.js): two assets, one recipient. Wide limits, so that a long schedule is not refused.
+        tokens = vec![e, token_limit(e, xlm, "XLM", 1000 * UNIT, 1000 * UNIT), token_limit(e, &aux, "AUX", 1000 * UNIT, 1000 * UNIT)];
+        return AgentParams { oracle: oracle.clone(), max_price_age: 900, tokens, recipients: vec![e, shop.clone()], max_per_tx_usd: 5 * USD, daily_limit_usd: 80 * USD, pool_limit_usd: 120 * USD, expires_at: NOW + 29 * 86_400 + 43_200 };
+    }
     AgentParams {
         oracle: oracle.clone(), max_price_age: 900, tokens, recipients: vec![e, shop.clone()],
         max_per_tx_usd: 5 * USD, daily_limit_usd: 9 * USD, pool_limit_usd: 30 * USD, expires_at: NOW + 29 * 86_400,
@@ -155,6 +160,9 @@ std::thread_local! {
     static AUX: core::cell::RefCell<Option<Address>> = const { core::cell::RefCell::new(None) };
     /// The cost test uses one token with wide limits, like the testnet benchmark it is compared with.
     static ONE_TOKEN: Cell<bool> = const { Cell::new(false) };
+    /// The lifecycle test: the treasury's shape, and set-up through the account's own entry points, metered step by step.
+    static TREASURY: Cell<bool> = const { Cell::new(false) };
+    static SETUP: core::cell::RefCell<std::vec::Vec<(&'static str, InvocationResources)>> = const { core::cell::RefCell::new(std::vec::Vec::new()) };
 }
 
 fn setup() -> F {
@@ -200,6 +208,9 @@ fn setup() -> F {
             &Map::new(&e),
         )
         .id;
+        if TREASURY.with(|o| o.get()) {
+            return (admin, 0, 0, 0);
+        }
         let mut pol = Map::new(&e);
         pol.set(policy.address.clone(), p.clone().into_val(&e));
         let a = add_context_rule(&e, &ContextRuleType::Default, &String::from_str(&e, "agent-a"), Some(SEQ + 100_000), &vec![&e, agent_a.signer.clone()], &pol).id;
@@ -209,6 +220,27 @@ fn setup() -> F {
         let em = add_context_rule(&e, &ContextRuleType::CallContract(brake.address.clone()), &String::from_str(&e, "emergency"), None, &vec![&e, passkey.signer.clone()], &Map::new(&e)).id;
         (admin, a, b, em)
     });
+    let (rule_a, rule_b, emergency_rule) = if TREASURY.with(|o| o.get()) {
+        let c = stellar_accounts::smart_account::SmartAccountClient::new(&e, &account);
+        let mut pol: Map<Address, Val> = Map::new(&e);
+        pol.set(policy.address.clone(), p.clone().into_val(&e));
+        SETUP.with(|s| s.borrow_mut().clear());
+        // The shared contracts (not this treasury's) stay live for the whole test: their lifetime is priced separately (scripts/contract-lifetimes.mjs).
+        for shared in [&policy.address, &brake.address, &verifier, &guard, &oracle.address, &xlm] {
+            e.deployer().extend_ttl(shared.clone(), 3_000_000, 3_000_000);
+        }
+        let add = |what: &'static str, scope: ContextRuleType, name: &str, until: Option<u32>, k: &Key, pol: &Map<Address, Val>| {
+            let id = c.add_context_rule(&scope, &String::from_str(&e, name), &until, &vec![&e, k.signer.clone()], pol).id;
+            SETUP.with(|s| s.borrow_mut().push((what, e.cost_estimate().resources())));
+            id
+        };
+        let a = add("register the first agent", ContextRuleType::Default, "agent-a", Some(SEQ + 520_000), &agent_a, &pol);
+        let b = add("register the second agent", ContextRuleType::Default, "agent-b", Some(SEQ + 520_000), &agent_b, &pol);
+        let em = add("add the emergency rule", ContextRuleType::CallContract(brake.address.clone()), "emergency", None, &passkey, &Map::new(&e));
+        (a, b, em)
+    } else {
+        (rule_a, rule_b, emergency_rule)
+    };
     let xlm_c = TokenClient::new(&e, &xlm);
     F { e, account, policy, oracle, guard, xlm, xlm_c, shop, passkey, mldsa, agent_a, agent_b, admin_rule, rule_a, rule_b, emergency_rule, brake, nonce: Cell::new(100) }
 }
@@ -494,6 +526,54 @@ impl Run {
         let (k, r) = if second_agent { (&f.agent_b, f.rule_b) } else { (&f.agent_a, f.rule_a) };
         let ok = pay(f, &[k], r, &f.shop, amount);
         (ok, f.e.cost_estimate().resources())
+    }
+    /// A treasury set up step by step, with what each step used.
+    pub fn treasury(p: u32, t: u32) -> (Self, std::vec::Vec<(&'static str, InvocationResources)>) {
+        TREASURY.with(|o| o.set(true));
+        MIN_TTL.with(|m| m.set((p, t)));
+        let r = Self::new();
+        TREASURY.with(|o| o.set(false));
+        (r, SETUP.with(|s| s.borrow().clone()))
+    }
+    /// Extends what an agent payment reads (sdk/src/ttl.js does this with an ExtendFootprintTtl operation) so that no payment has to.
+    /// Returns the ledger-bytes this pays rent for, account and policy, and the number of entries.
+    pub fn keep_alive(&self, to: u32) -> (i64, u32) {
+        use soroban_sdk::testutils::storage::Persistent as _;
+        use stellar_accounts::smart_account::SmartAccountStorageKey as K;
+        let (f, e, mut bytes, mut n) = (&self.f, &self.f.e, 0i64, 0u32);
+        let size = |c: &Address, k: ScVal, v: ScVal| -> i64 {
+            use soroban_sdk::xdr::{ContractDataDurability, ContractDataEntry, ExtensionPoint, LedgerEntry, LedgerEntryData, LedgerEntryExt};
+            LedgerEntry { last_modified_ledger_seq: 0, data: LedgerEntryData::ContractData(ContractDataEntry { ext: ExtensionPoint::V0, contract: c.into(), key: k, durability: ContractDataDurability::Persistent, val: v }), ext: LedgerEntryExt::V0 }.to_xdr(Limits::none()).unwrap().len() as i64
+        };
+        let mut extend = |c: &Address, k: Val| {
+            let hit = e.as_contract(c, || {
+                let p = e.storage().persistent();
+                if !p.has(&k) { return None; }
+                let left = p.get_ttl(&k);
+                if left >= to { return None; }
+                p.extend_ttl(&k, to, to);
+                Some((p.get::<Val, Val>(&k).unwrap(), p.get_ttl(&k) - left))
+            });
+            if let Some((v, ledgers)) = hit { bytes += size(c, sv(e, k), sv(e, v)) * ledgers as i64; n += 1; }
+        };
+        for id in 0..8u32 {
+            for k in [K::ContextRuleData(id), K::SignerData(id), K::PolicyData(id)] {
+                if id == 0 && !matches!(k, K::PolicyData(_)) || matches!(k, K::ContextRuleData(3)) { continue; } // the owner's and the emergency rule are not read by an agent payment
+                extend(&f.account, k.into_val(e));
+            }
+        }
+        let v7 = !WASM.contains("v8"); // v8 keeps its own entries for 30 days from the install and tops them up only on the last day
+        for r in if v7 { std::vec![f.rule_a, f.rule_b] } else { std::vec![] } {
+            for name in ["Agent", "AgentUsd"] { let k: Vec<Val> = vec![e, Symbol::new(e, name).into_val(e), f.account.into_val(e), r.into_val(e)]; extend(&f.policy.address, k.into_val(e)); }
+            let k: Vec<Val> = vec![e, Symbol::new(e, "AgentUnits").into_val(e), f.account.into_val(e), r.into_val(e), f.xlm.into_val(e)]; extend(&f.policy.address, k.into_val(e));
+        }
+        let k: Vec<Val> = vec![e, symbol_short!("Pool").into_val(e), f.account.into_val(e)]; if v7 { extend(&f.policy.address, k.into_val(e)); }
+        // The token contract tops its balances up every day. The shop is a contract here; a real shop with a G address has no such entry.
+        for who in [&f.account, &f.shop] { let k: Vec<Val> = vec![e, symbol_short!("Balance").into_val(e), who.into_val(e)]; extend(&f.xlm, k.into_val(e)); }
+        use soroban_sdk::testutils::Deployer as _;
+        let left = e.deployer().get_contract_instance_ttl(&f.account); // the account's own instance: nothing in a payment extends it
+        if to > 31 * 17_280 + 6 * 17_280 { e.deployer().extend_ttl(f.account.clone(), to, to); bytes += 96 * (to - left) as i64; n += 1; }
+        (bytes, n)
     }
     pub fn set_min_ttl(p: u32, t: u32) {
         ONE_TOKEN.with(|o| o.set(true));

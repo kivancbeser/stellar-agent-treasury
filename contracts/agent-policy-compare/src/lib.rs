@@ -25,3 +25,4 @@ mod v8 {
 
 mod compare;
 mod cost;
+mod lifecycle;

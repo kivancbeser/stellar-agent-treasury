@@ -1,0 +1,96 @@
+{
+ "what": "SIMULATION, nothing sent",
+ "at": "2026-12-22T18:28:29.673Z",
+ "ledger": 6388090,
+ "rentPerKbStroops": 4352029,
+ "rows": [
+  {
+   "entry": "agent-policy v7, instance",
+   "bytes": 168,
+   "daysLeft": 3.71,
+   "endsAbout": "2026-12-26T11:37Z",
+   "extendToDays": 14,
+   "feeStroops": 125818001
+  },
+  {
+   "entry": "agent-policy v7, code",
+   "bytes": 33536,
+   "daysLeft": 3.71,
+   "endsAbout": "2026-12-26T11:36Z",
+   "extendToDays": 14,
+   "feeStroops": 154844873820
+  },
+  {
+   "entry": "agent-policy v8, instance",
+   "bytes": 168,
+   "daysLeft": 4.01,
+   "endsAbout": "2026-12-26T18:38Z",
+   "extendToDays": 14,
+   "feeStroops": 122238419
+  },
+  {
+   "entry": "agent-policy v8, code",
+   "bytes": 38920,
+   "daysLeft": 4.01,
+   "endsAbout": "2026-12-26T18:38Z",
+   "extendToDays": 14,
+   "feeStroops": 179037513338
+  },
+  {
+   "entry": "agent-brake, instance",
+   "bytes": 96,
+   "daysLeft": 4.35,
+   "endsAbout": "2026-12-27T02:51Z",
+   "extendToDays": 14,
+   "feeStroops": 69759906
+  },
+  {
+   "entry": "agent-brake, code",
+   "bytes": 2832,
+   "daysLeft": 4.35,
+   "endsAbout": "2026-12-27T02:51Z",
+   "extendToDays": 14,
+   "feeStroops": 17349597178
+  },
+  {
+   "entry": "ML-DSA-44 verifier, instance",
+   "bytes": 96,
+   "daysLeft": 1.68,
+   "endsAbout": "2026-12-24T10:42Z",
+   "extendToDays": 14,
+   "feeStroops": 89080780
+  },
+  {
+   "entry": "ML-DSA-44 verifier, code",
+   "bytes": 2912,
+   "daysLeft": 1.68,
+   "endsAbout": "2026-12-24T10:42Z",
+   "extendToDays": 14,
+   "feeStroops": 17072196262
+  },
+  {
+   "entry": "WebAuthn verifier, instance",
+   "bytes": 96,
+   "daysLeft": 164.66,
+   "endsAbout": "2027-06-05T10:25Z",
+   "extendToDays": 14,
+   "feeStroops": 0
+  },
+  {
+   "entry": "WebAuthn verifier, code",
+   "bytes": 12200,
+   "daysLeft": 179.16,
+   "endsAbout": "2027-06-19T22:20Z",
+   "extendToDays": 14,
+   "feeStroops": 0
+  },
+  {
+   "entry": "smart account code (every new treasury)",
+   "bytes": 47636,
+   "daysLeft": 1.68,
+   "endsAbout": "2026-12-24T10:52Z",
+   "extendToDays": 14,
+   "feeStroops": 215840133624
+  }
+ ]
+}

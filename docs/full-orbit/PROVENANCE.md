@@ -18,7 +18,7 @@ This repository continues an existing project. All of its history is kept.
 | Passkey and ML-DSA signatures | `6efae51`, 17 Dec | yes | | [EVIDENCE.md](../EVIDENCE.md) |
 | Limits per agent, shared budget, emergency stop (contracts) | `9f599d6`, 19 Dec; v7 in `1ae1829` | yes | | [v030](../v030/) |
 | x402 shop, agent playground | `1ae1829`, 19 Dec | mostly | One payment at a time `bd5a559`, fee limit told to the buyer `127a247` | [FEES.md](FEES.md) |
-| Two agents with limits in the playground, one recorded model run | `4729dfe`, 19 Dec | the run is still shown as a replay | | [v030](../v030/) |
+| Two agents with limits in the playground, one recorded model run | `4729dfe`, 19 Dec | the run is still shown in the playground and the judge tour | | [v030](../v030/) |
 | Read-only MCP server | `9f599d6`, 19 Dec | yes | A second server that pays inside a budget `409d44d` | [MCP-BUDGET-DESIGN.md](MCP-BUDGET-DESIGN.md) |
 | Visual design, judge tour | `87e4a94`, 19 Dec | yes | | |
 | **Treasury screen: a model for each agent, owner requests, simulation and testnet** | | | `f234750`, `1f0d2e5`, 20 Dec | [ARCHITECTURE.md](ARCHITECTURE.md) |

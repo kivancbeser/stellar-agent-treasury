@@ -40,6 +40,7 @@ The treasury's rules and which test shows each one: [CORRECTNESS.md](CORRECTNESS
 | [races-testnet.json](races-testnet.json) | Four more shared-budget races |
 | [faults-testnet.json](faults-testnet.json) | 14 fault checks: late confirmation, reload, two tabs, lost connection, repeated approval, silent shop, signature never delivered |
 | [measure-v8-day.json](measure-v8-day.json), [measure-stagger.json](measure-stagger.json) | The 24-hour measurement (finished, `mid` and `observe` missed) and the staggered one (finished, passed on v7 and v8) ([schedule](MEASUREMENT-SCHEDULE.md)) |
+| [agent-run-v5.json](agent-run-v5.json) | The recorded replay: two model-driven agents, one agent payment, one owner payment signed with a virtual passkey, two reuses ([checked on the ledger](LIVE-EVAL-SHARING.md)) |
 | [PROGRESS.md](PROGRESS.md) | Starter example run with links |
 
 ### Five shared-budget races
@@ -61,11 +62,11 @@ Each time both final requests were accepted alone by the contracts in a simulati
 
 ## Known limits
 - The browser journal covers one browser profile. Another device, a private window, cleared storage, or the agent key used outside this page are not covered. The contract has no purchase id; budgets still cap the damage.
-- In the live treasury the owner can choose a passkey or a throwaway software key. The recorded runs used software keys; no testnet payment was approved with a passkey yet ([PASSKEY.md](PASSKEY.md)).
+- In the live treasury the owner can choose a passkey or a throwaway software key. One 6 USDC testnet payment was approved with a passkey, by a test script with a virtual authenticator; no person has approved a payment with a real device yet ([PASSKEY.md](PASSKEY.md)).
 - The shared contracts are live until about 21 January 2027 and must be extended again after that ([record](ttl-extensions.json)).
 - The testnet's storage price changes a lot, and with it every fee ([V8-ECONOMICS.md](V8-ECONOMICS.md)).
 - After one race the shared budget is used for 24 hours; a new test treasury is needed. Set-up takes about 40 seconds.
-- No model has been called from this version. The complete task with real payments was run by a fixed script and is labelled so. The recorded replay is the 19 December model run of alpha.6.
+- The recorded replay is one complete run of 22 December with a real model and real testnet payments. A test script approved for the owner, and the page says so. One run is not a success rate; earlier passes, failures included, are in [LIVE-EVAL-SHARING.md](LIVE-EVAL-SHARING.md) and [model-runs.jsonl](model-runs.jsonl).
 - Model cost figures are estimates. Hosted-planner counters are per process; the Console spend limit is the hard cap.
 - One AI implementer, no human security review. Not audited.
 

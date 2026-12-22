@@ -1,8 +1,6 @@
 # Recorded two-agent run: how it works and how to record it
 
-Status, 22 December 2026: implemented and tested locally. **One two-agent recording was made** (`docs/full-orbit/agent-run-v4.json`, a person approving; results in `LIVE-EVAL-SHARING.md`). The site serves it to the treasury's replay as `agent-run-2.json`; the playground and the judge tour keep the v0.3 recording (`agent-run.json`, unchanged). That run is **Incomplete**: the hourly prices were not bought, and no reuse happened.
-
-A second recording, `docs/full-orbit/agent-run-v5.json`, shows the complete path: an agent payment, a passkey approval and two reuses. A test script approved in it. The site still plays v4.
+Status, 22 December 2026: implemented and tested locally. **Two two-agent recordings were made**; results in `LIVE-EVAL-SHARING.md`. The site plays the second, `docs/full-orbit/agent-run-v5.json`: a **complete** run with an agent payment, a passkey approval and two reuses, in which a **test script with a virtual passkey** approved, not a person. The site serves it to the treasury's replay as `agent-run-2.json`; the playground and the judge tour keep the v0.3 recording (`agent-run.json`, unchanged). The first, `docs/full-orbit/agent-run-v4.json`, stays in the repository: a person approved it with a software key, and it is **Incomplete** (the hourly prices were not bought, and no reuse happened).
 
 ## What a visitor sees
 "Recorded replay" shows a recording in its own part of the page:
@@ -13,19 +11,19 @@ A second recording, `docs/full-orbit/agent-run-v5.json`, shows the complete path
 - Costs: products purchased, authorized reuses, payments made, duplicate payments, paid by each agent, paid on the owner's approval, network fees per agent (XLM), model cost per agent and in total (USD), own budget left per agent and shared budget left. USDC, XLM and model costs are not added together. "Payments avoided" appears only where a reuse replaced a payment the agent was itself allowed to make; a reuse by an agent that could not have paid is not counted as a saving.
 
 ## What the replay cannot do
-It reads `agent-run.json` and nothing else. It does not call the model service, a backend, the payment journal or the desk; it has no Approve, Decline, Settle or Offer button; it draws into `#tr-replay`, so a live run and its treasury stay as they were and are shown again when you switch back. Browser tests check this: no request to `/api/agent`, no POST and no other site while watching, playing, pausing, restarting and skipping.
+It reads the site's recording (`agent-run-2.json`, or `agent-run.json` when there is none) and nothing else. It does not call the model service, a backend, the payment journal or the desk; it has no Approve, Decline, Settle or Offer button; it draws into `#tr-replay`, so a live run and its treasury stay as they were and are shown again when you switch back. Browser tests check this: no request to `/api/agent`, no POST and no other site while watching, playing, pausing, restarting and skipping.
 
 ## The file (`agent-run/2`)
 Built field by field from an allowlist (`web/agent/recording.js`) and checked against the same allowlist when it is read: types, lengths, enumerations, at most 600 events within one hour and in time order, at most 1 MB. Unknown fields, unknown event types, Stellar secret seeds, API keys of the `sk-…-…` shape and bearer tokens are refused anywhere in the file. Keys, sessions, wallet state, the payment journal, signed authorizations and server settings are not in the allowlist. Text from the model or a merchant is shown as text.
 
-The owner field says who clicked Approve as far as the page can tell: `test-script` when the browser was automated (`navigator.webdriver` true), `person` otherwise, with a note that the page cannot prove who clicked and that the owner keys are software keys in that tab, not a passkey.
+The owner field says who clicked Approve as far as the page can tell: `test-script` when the browser was automated (`navigator.webdriver` true), `person` otherwise, with a note that the page cannot prove who clicked and that the owner keys are software keys in that tab, not a passkey. `method` says how the approval was signed (`software-key` or `passkey`); for an automated browser the note adds that the passkey was a virtual test authenticator.
 
 ## Recording it: what is needed (needs approval)
 1. Serve the site with a model: `AGENT_PROVIDER=claude AGENT_MODEL=claude-haiku-5-5 AGENT_DAY_USD=0.015 AGENT_RUNS_PER_HOUR=20 AGENT_MAX_TOKENS=3000 node scripts/serve-local.mjs 5192` (the server's own Claude credential, never the page).
 2. Open the treasury, choose real testnet payments, create a new throwaway treasury.
 3. Live AI, both agents, sharing on, task of scenario 5: "Compare the price moves of XLM, BTC, ETH and SOL in the last hour with the last 20 hours."
 4. Approve the one owner request (6 USDC, daily prices). Then "Save this run as a recording".
-5. Check every transaction on Horizon, put the file at `docs/full-orbit/agent-run-v4.json`, change `scripts/build-site.mjs` to copy it, rebuild, run the browser tests, record the model runs in `model-runs.jsonl`.
+5. Check every transaction on Horizon, put the file in `docs/full-orbit/` under a new version number, change `scripts/build-site.mjs` to copy it, rebuild, run the browser tests, record the model runs in `model-runs.jsonl`.
 
 **Expected model cost:** about 0.005 USD (scenario 5 on treasury E cost 0.0049 USD for both agents); server cap 0.015 USD.
 **Testnet transactions:** the treasury set-up (Friendbot funding, then five steps: smart account with two owner keys, stop switch, 40 USDC from the testnet exchange, the two agents and their limits; the page lists each transaction), then the run's payments; on treasury E these were two: 2 USDC by the research agent and 6 USDC on the owner's approval. Test money only.
@@ -39,4 +37,4 @@ If the live run turns out differently (a refusal, an open outcome, a different p
 | Proof | `navigator.webdriver` was true | Only the absence of automation; no passkey |
 | What it shows a judge | The rules and the reuse | The same, plus the product as an owner would use it |
 
-**Recommendation:** a person approving. The run is short, the approval is the step judges look for, and the label is then the true one for the product's intended use. Do it in an ordinary browser window, not one driven by a test tool, so the page records `person`. Use the scripted run only if no one can be at the screen; the replay will then say so plainly. Neither uses a passkey yet: the owner keys are software keys in the tab.
+**Recommendation:** a person approving. The run is short, the approval is the step judges look for, and the label is then the true one for the product's intended use. Do it in an ordinary browser window, not one driven by a test tool, so the page records `person`. Use the scripted run only if no one can be at the screen; the replay will then say so plainly. The owner can choose a passkey or software keys at set-up. **Used now:** the scripted run (v5), because it is the complete one; a run approved by a person with a real passkey would replace it.

@@ -35,7 +35,7 @@ One request is one model turn. The server stores no conversation. It returns the
 |---|---|---|
 | Live AI | A real model, or an explicit "not possible here" | Simulated, or real on testnet: the visitor chooses |
 | Policy challenge | You | Simulated, or real on testnet: the visitor chooses |
-| Recorded replay | Claude, on 19 December 2026 | Real testnet transactions, with links |
+| Recorded replay | Claude, on 22 December 2026; a test script approved for the owner | Real testnet transactions, with links |
 
 ## Simulated or real payments
 The switch on the treasury card is separate from the mode. The page starts with the simulation, because it needs no waiting.

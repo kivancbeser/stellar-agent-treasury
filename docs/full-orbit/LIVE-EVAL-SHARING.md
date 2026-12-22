@@ -120,3 +120,26 @@ Every payment from treasury E's contract (CBCEG2O6…) to the data shop since 08
 Every pass above used the old rule: a combined report was complete only with market data **and** network health, whatever the task asked. So scenario 2 on treasury E (a market-only question, answered with purchased prices) was labelled Incomplete for lacking network health. The results above are left as they were recorded.
 
 Since `e89b9c8` the needs are read from the task text by fixed rules (`web/agent/requirements.js`): a market question needs prices, a network question needs the network report, an operational assessment needs both, a comparison of the last hour with the last 20 hours needs both price windows (told apart by the hours the purchased data covers). A task the rules cannot read still needs both datasets, and a model's report never counts as evidence. Under the new rule scenario 2 on treasury E would be complete, scenario 5 on treasury E (hourly and daily prices bought) would be complete, and scenarios 1, 3 and 4 still need both datasets. This is worked out from the recorded purchases, not re-run.
+
+# Recorded run with a person approving, 22 December 2026 (treasury CBEO3QQQ…)
+
+Source `157daa6` (task-aware completion, recording), server cap 0.015 USD, model `claude-haiku-5-5` (effort low), run 11:10:53 to 11:13:00 UTC. The owner clicked Approve and Decline in the in-app browser pane; the page recorded `navigator.webdriver` false, so the recording says "Clicked by a person". The owner keys are software keys in that tab, not a passkey. Model: 12 calls, **0.003271 USD** (research 0.001308, operations 0.001963); all passes together **0.0346 USD**. File: `docs/full-orbit/agent-run-v4.json`, unchanged from the download.
+
+**What happened, in order.**
+1. The operations agent may not pay the data shop (RecipientNotAllowed), so it asked the owner for both price products: hourly (2 USDC) and daily (6 USDC).
+2. The research agent bought the hourly prices itself. Both facilitators refused the payment for the fee ceiling (`invalid_exact_stellar_payload_fee_exceeds_maximum`), now 2 XLM; the desk recorded the outcome as open, because a signed payment had left the page. Nothing was sent again.
+3. The research agent asked the owner for the daily prices; the desk turned that away because the operations agent's request was open. It then delivered a report that said plainly it had no data, at 11:11:17, before the owner answered.
+4. The owner declined the operations agent's hourly request, on my advice: I expected the research agent's own purchase to cover it, and it had already failed. Then the owner approved the daily request: 6 USDC, settled.
+5. Combined report **Incomplete. Missing: market prices for the last hour.**
+
+| Check | Result |
+|---|---|
+| Payments on Horizon from CBEO3QQQ… to the data shop | One: [ec0f745d…](https://stellar.expert/explorer/testnet/tx/ec0f745d90fbe00ecc0670792990c630adea4bc0bad6bd674b03948279b385a7), 6 USDC, successful, fee 0.0039267 XLM. The research agent's 2 USDC is not on the ledger: no money moved |
+| Duplicate payments | 0. Reuses: 0 (the research agent had finished before the daily prices were bought) |
+| Owner payment and budgets | Both agents $8 left of $8, shared $12 left of $12 after the run: the owner's 6 USDC used neither |
+| Combined report | Its figures equal those the software computed from the purchased daily prices (4 of 4 asset lines; largest net change BTC +1.11 %, widest range ETH 3.99 %); the source line names the right transaction, amount and approval |
+| Recording | Passes the allowlist check unchanged; no field dropped |
+
+**Model error.** The operations agent wrote "Spent: 6 USDC of the 8 USDC own budget (2 USDC left)". The owner paid; its own budget was untouched. The page's figures are right; the agent's prose is shown as written.
+
+**Not shown by this run.** Reuse between the agents, and the first agent payment settling. Why the first payment's fee was above 2 XLM three hours after it was 1.03 XLM is not established; it was not measured.

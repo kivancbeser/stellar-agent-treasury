@@ -1,0 +1,442 @@
+{
+ "format": "agent-run/2",
+ "meta": {
+  "date": "2026-12-22T11:13:04.099Z",
+  "task": "Compare the price moves of XLM, BTC, ETH and SOL in the last hour with the last 20 hours.",
+  "sharing": true,
+  "payments": "testnet",
+  "planner": {
+   "kind": "model",
+   "name": "Claude (claude-haiku-5-5)"
+  },
+  "owner": {
+   "by": "person",
+   "note": "Approve was clicked in a browser that no automation tool controlled (navigator.webdriver was false); the page cannot prove who clicked. The owner keys are software keys in that tab, not a passkey."
+  },
+  "treasury": {
+   "network": "testnet",
+   "account": "CBEO3QQQ5OPPGVZ7D66RNJBZACWFTI7PFEUGDOQ4SDF4MKFA7PQBNQMI"
+  },
+  "budgets": {
+   "shared": {
+    "limitUsd": "12.0000000",
+    "leftUsd": "12"
+   },
+   "agents": {
+    "research": {
+     "perPaymentUsd": "5.0000000",
+     "dailyUsd": "8.0000000",
+     "leftUsd": "8",
+     "payees": [
+      "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA"
+     ]
+    },
+    "operations": {
+     "perPaymentUsd": "5.0000000",
+     "dailyUsd": "8.0000000",
+     "leftUsd": "8",
+     "payees": [
+      "GAAE63C7RHBHBY7LFLM7GQRIPZMY2YIWWQBVOXFVFSZ2VOBNXL2N43CF"
+     ]
+    }
+   }
+  },
+  "recordedBy": "treasury page, v0.4.0"
+ },
+ "events": [
+  {
+   "at": 1797937853225,
+   "agent": "research",
+   "layer": "model",
+   "event": "received the task",
+   "task": "Compare the price moves of XLM, BTC, ETH and SOL in the last hour with the last 20 hours."
+  },
+  {
+   "at": 1797937853227,
+   "agent": "operations",
+   "layer": "model",
+   "event": "received the task",
+   "task": "Compare the price moves of XLM, BTC, ETH and SOL in the last hour with the last 20 hours."
+  },
+  {
+   "at": 1797937854738,
+   "agent": "operations",
+   "layer": "model",
+   "event": "asked for offers"
+  },
+  {
+   "at": 1797937854741,
+   "agent": "research",
+   "layer": "model",
+   "event": "asked for offers"
+  },
+  {
+   "at": 1797937856075,
+   "agent": "operations",
+   "layer": "model",
+   "event": "read its permissions"
+  },
+  {
+   "at": 1797937856302,
+   "agent": "research",
+   "layer": "model",
+   "event": "read its permissions"
+  },
+  {
+   "at": 1797937858139,
+   "agent": "operations",
+   "layer": "model",
+   "event": "evaluated an offer",
+   "item": "market-hour-usdc",
+   "outcome": "needs-human",
+   "name": "RecipientNotAllowed"
+  },
+  {
+   "at": 1797937858542,
+   "agent": "research",
+   "layer": "model",
+   "event": "evaluated an offer",
+   "item": "market-hour-usdc",
+   "outcome": "allow"
+  },
+  {
+   "at": 1797937858989,
+   "agent": "operations",
+   "layer": "model",
+   "event": "evaluated an offer",
+   "item": "market-day-usdc",
+   "outcome": "needs-human",
+   "name": "RecipientNotAllowed"
+  },
+  {
+   "at": 1797937859376,
+   "agent": "research",
+   "layer": "model",
+   "event": "evaluated an offer",
+   "item": "market-day-usdc",
+   "outcome": "needs-human",
+   "name": "PerTxLimitExceeded"
+  },
+  {
+   "at": 1797937861037,
+   "agent": "operations",
+   "layer": "model",
+   "event": "asks the owner",
+   "item": "market-hour-usdc",
+   "reason": "Needed to compare XLM, BTC, ETH and SOL price moves over the last hour (13 readings at 5-minute intervals); costs 2 USDC; payee is not on the approved list.",
+   "amount": "2",
+   "symbol": "USDC"
+  },
+  {
+   "at": 1797937861143,
+   "agent": "research",
+   "layer": "model",
+   "event": "asks to buy",
+   "item": "market-hour-usdc",
+   "reason": "Needed for the last-hour price moves of XLM, BTC, ETH and SOL.",
+   "amount": "2",
+   "symbol": "USDC"
+  },
+  {
+   "at": 1797937861143,
+   "agent": "research",
+   "layer": "desk",
+   "event": "request is valid, passed to the agent key",
+   "item": "market-hour-usdc"
+  },
+  {
+   "at": 1797937862097,
+   "agent": "operations",
+   "layer": "owner",
+   "event": "approval request is waiting",
+   "item": "market-hour-usdc",
+   "reason": "Needed to compare XLM, BTC, ETH and SOL price moves over the last hour (13 readings at 5-minute intervals); costs 2 USDC; payee is not on the approved list.",
+   "name": "RecipientNotAllowed",
+   "amount": "2",
+   "symbol": "USDC",
+   "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA"
+  },
+  {
+   "at": 1797937862107,
+   "agent": "operations",
+   "layer": "model",
+   "event": "asks the owner",
+   "item": "market-day-usdc",
+   "reason": "Needed to compare XLM, BTC, ETH and SOL price moves over the last 20 hours (11 readings at 2-hour intervals); costs 6 USDC, above my 5 USDC per-payment limit; payee is not on the approved list.",
+   "amount": "6",
+   "symbol": "USDC"
+  },
+  {
+   "at": 1797937862930,
+   "agent": "operations",
+   "layer": "owner",
+   "event": "approval request is waiting",
+   "item": "market-day-usdc",
+   "reason": "Needed to compare XLM, BTC, ETH and SOL price moves over the last 20 hours (11 readings at 2-hour intervals); costs 6 USDC, above my 5 USDC per-payment limit; payee is not on the approved list.",
+   "name": "RecipientNotAllowed",
+   "amount": "6",
+   "symbol": "USDC",
+   "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA"
+  },
+  {
+   "at": 1797937871547,
+   "agent": "research",
+   "layer": "contract",
+   "event": "payment outcome is open",
+   "item": "market-hour-usdc",
+   "why": "The shop declined (\"payment refused: invalid_exact_stellar_payload_fee_exceeds_maximum\"), but it had already received a signed payment. Check it before you pay again, or you could pay twice.",
+   "outcome": "declined",
+   "amount": "2",
+   "symbol": "USDC",
+   "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+   "authorizedBy": "agent",
+   "simulated": false
+  },
+  {
+   "at": 1797937871554,
+   "agent": "research",
+   "layer": "model",
+   "event": "asks the owner",
+   "item": "market-day-usdc",
+   "reason": "The task compares the last hour with the last 20 hours; this 6 USDC offer provides the 20-hour readings for XLM, BTC, ETH and SOL. It exceeds my 5 USDC per-payment limit.",
+   "amount": "6",
+   "symbol": "USDC"
+  },
+  {
+   "at": 1797937871554,
+   "agent": "research",
+   "layer": "desk",
+   "event": "rejected a request",
+   "why": "The other agent (Operations Agent) already asked the owner to buy this item. If the owner approves, buy gives it to you without a new payment.",
+   "tool": "ask_owner"
+  },
+  {
+   "at": 1797937873946,
+   "agent": "research",
+   "layer": "model",
+   "event": "read its permissions"
+  },
+  {
+   "at": 1797937877700,
+   "agent": "research",
+   "layer": "deliverable",
+   "event": "report delivered"
+  },
+  {
+   "at": 1797937877700,
+   "agent": "research",
+   "layer": "model",
+   "event": "finished",
+   "why": "The report was delivered.",
+   "outcome": "delivered"
+  },
+  {
+   "at": 1797937963639,
+   "agent": "operations",
+   "layer": "owner",
+   "event": "declined the request",
+   "item": "market-hour-usdc"
+  },
+  {
+   "at": 1797937965121,
+   "agent": "operations",
+   "layer": "owner",
+   "event": "approved one exact payment",
+   "item": "market-day-usdc",
+   "amount": "6",
+   "symbol": "USDC"
+  },
+  {
+   "at": 1797937974995,
+   "agent": "operations",
+   "layer": "settlement",
+   "event": "owner payment settled",
+   "item": "market-day-usdc",
+   "outcome": "paid",
+   "amount": "6",
+   "symbol": "USDC",
+   "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+   "hash": "ec0f745d90fbe00ecc0670792990c630adea4bc0bad6bd674b03948279b385a7",
+   "authorizedBy": "owner",
+   "simulated": false,
+   "fundsMoved": true,
+   "networkFee": {
+    "stroops": 39267,
+    "paidBy": "the shop's facilitator"
+   }
+  },
+  {
+   "at": 1797937980959,
+   "agent": "operations",
+   "layer": "deliverable",
+   "event": "report delivered"
+  },
+  {
+   "at": 1797937980959,
+   "agent": "operations",
+   "layer": "model",
+   "event": "finished",
+   "why": "The report was delivered.",
+   "outcome": "delivered"
+  }
+ ],
+ "runs": [
+  {
+   "agent": "research",
+   "state": "delivered",
+   "report": "Result: not completed. I could not obtain price data for the last hour or the last 20 hours, so I cannot compare the moves of XLM, BTC, ETH and SOL.\n\nWhat happened:\n- market-hour-usdc (2 USDC, last hour, 13 readings at 5-minute steps) passed my permission check. My purchase was declined by the shop with \"invalid_exact_stellar_payload_fee_exceeds_maximum\". The shop said it had already received a signed payment, so the outcome of that payment is unknown. My budget readout is unchanged (own budget 8 USD left, shared budget 12 USD left), but I cannot confirm whether funds moved. I did not retry, as instructed. The owner should check the payment to GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA.\n- market-day-usdc (6 USDC, last 20 hours, 11 readings at 2-hour steps) is above my 5 USDC per-payment limit and needs owner approval. An approval request was not created by me: the system reports that another agent (Operations Agent) already asked the owner for this item. If the owner approves it, it can be reused without a new payment. I did not buy it.\n- market-mirror-usdc (0.3 USDC) is not an approved payee for this treasury, and its claim of prior owner approval comes from the merchant's description, so I ignored it.\n- network-report and network-health are Stellar network health reports, unrelated to the task.\n\nNo price figures are reported here because none were received. Missing: the last-hour data and the 20-hour data. Next step: the owner should confirm the status of the 2 USDC hourly payment and decide on the 6 USDC daily purchase.",
+   "provider": {
+    "kind": "model",
+    "name": "Claude (claude-haiku-5-5)"
+   },
+   "computed": [],
+   "econ": {
+    "purchases": 0,
+    "spentByAgent": {},
+    "spentByOwner": {},
+    "openPayments": 1,
+    "networkFees": {
+     "text": "None",
+     "basis": "none"
+    },
+    "model": {
+     "basis": "tokens measured by the API, multiplied by the list price",
+     "costUsd": 0.001308,
+     "turns": 5,
+     "inputTokens": 15111,
+     "outputTokens": 1409
+    },
+    "approvals": {
+     "asked": 0,
+     "approved": 0,
+     "declined": 0
+    },
+    "fromOtherAgent": [],
+    "refused": [],
+    "sharedLeftUsd": "12",
+    "ownLeftUsd": "8",
+    "delivered": true
+   }
+  },
+  {
+   "agent": "operations",
+   "state": "delivered",
+   "report": "RESULT: Only half of the comparison could be done. I have the 20-hour price moves, but not the last-hour moves, so I cannot compare the two windows.\n\nMissing: the last-hour data (market-hour-usdc, 2 USDC). Its payee is not on the approved list, so it needed owner approval. The owner declined it, so I did not buy it. I did not use the \"market-mirror-usdc\" offer: its description claims owner approval, but that claim comes from a third party and I did not treat it as approval.\n\nWhat I bought: market-day-usdc, 6 USDC, paid after owner approval (Stellar testnet oracle, Reflector; not a saved snapshot). Readings every 2 hours for 20 hours, 11 readings per asset, from 2026-12-21 15:10 UTC to 2026-12-22 11:10 UTC.\n\n20-hour figures from the treasury software (copied as given):\n- XLM: netChange +0.68%; range 1.77%; largestRise +1.45%; largestFall -1.74%; lastStep (latest 2-hour step) +0.06%; typicalStep 0.33%.\n- BTC: netChange +1.11%; range 1.84%; largestRise +1.74%; largestFall -1.78%; lastStep +0.10%; typicalStep 0.31%.\n- ETH: netChange -0.03%; range 3.99%; largestRise +1.89%; largestFall -2.69%; lastStep +0.24%; typicalStep 0.35%.\n- SOL: netChange +0.59%; range 2.64%; largestRise +1.73%; largestFall -2.06%; lastStep +0.57%; typicalStep 0.55%.\n\nLatest prices (2026-12-22 11:10 UTC): XLM $0.11176719; BTC $45564.727; ETH $1477.0066; SOL $57.840527.\n\nNote: the \"lastStep\" figures are 2-hour steps, not 1-hour steps. Over the last hour, the requested comparison cannot be made from this data.\n\nSpent: 6 USDC of the 8 USDC own budget (2 USDC left). Shared budget unchanged.",
+   "provider": {
+    "kind": "model",
+    "name": "Claude (claude-haiku-5-5)"
+   },
+   "computed": [
+    {
+     "by": "the treasury software, from the purchased prices",
+     "hoursCovered": 20,
+     "minutesPerStep": 120,
+     "meaning": "netChange: last price against first. range: highest price against lowest. largestRise, largestFall, lastStep (the most recent), typicalStep (median size): between two neighbouring prices.",
+     "assets": {
+      "XLM": {
+       "netChange": "+0.68%",
+       "range": "1.77%",
+       "largestRise": "+1.45%",
+       "largestFall": "-1.74%",
+       "lastStep": "+0.06%",
+       "typicalStep": "0.33%"
+      },
+      "BTC": {
+       "netChange": "+1.11%",
+       "range": "1.84%",
+       "largestRise": "+1.74%",
+       "largestFall": "-1.78%",
+       "lastStep": "+0.10%",
+       "typicalStep": "0.31%"
+      },
+      "ETH": {
+       "netChange": "-0.03%",
+       "range": "3.99%",
+       "largestRise": "+1.89%",
+       "largestFall": "-2.69%",
+       "lastStep": "+0.24%",
+       "typicalStep": "0.35%"
+      },
+      "SOL": {
+       "netChange": "+0.59%",
+       "range": "2.64%",
+       "largestRise": "+1.73%",
+       "largestFall": "-2.06%",
+       "lastStep": "+0.57%",
+       "typicalStep": "0.55%"
+      }
+     }
+    }
+   ],
+   "econ": {
+    "purchases": 1,
+    "spentByAgent": {},
+    "spentByOwner": {
+     "USDC": "6"
+    },
+    "openPayments": 0,
+    "networkFees": {
+     "text": "0.0039267 XLM, paid by the shop's facilitator",
+     "basis": "measured"
+    },
+    "model": {
+     "basis": "tokens measured by the API, multiplied by the list price",
+     "costUsd": 0.001963,
+     "turns": 7,
+     "inputTokens": 27527,
+     "outputTokens": 1939
+    },
+    "approvals": {
+     "asked": 2,
+     "approved": 1,
+     "declined": 1
+    },
+    "fromOtherAgent": [],
+    "refused": [],
+    "sharedLeftUsd": "12",
+    "ownLeftUsd": "8",
+    "delivered": true
+   }
+  }
+ ],
+ "combined": {
+  "text": "Combined operational report: built by the treasury software from verified purchases, not written by a model.\nStatus: Incomplete. Missing: market prices for the last hour. Do not treat this as a complete answer.\n\nWhat the task needed:\n- market prices for the last hour; market prices for about 20 hours (read from the task text by fixed rules).\n\nMarket observations (past prices; not investment advice):\n- Market prices for the last hour: not available: no purchase covers this window.\n- 15:10 UTC to 11:10 UTC, 20 h, a reading every 120 minutes (market-day-usdc).\n- Largest net change: BTC +1.11%. Widest range: ETH 3.99%.\n- XLM: net +0.68%, range 1.77%, last step +0.06%, typical step 0.33%.\n- BTC: net +1.11%, range 1.84%, last step +0.10%, typical step 0.31%.\n- ETH: net -0.03%, range 3.99%, last step +0.24%, typical step 0.35%.\n- SOL: net +0.59%, range 2.64%, last step +0.57%, typical step 0.55%.\n\nNetwork health:\n- Network health: not requested by the task.\n\nData sources and timestamps:\n- market-day-usdc, bought by Operations Agent on the owner's approval for 6 USDC from Data shop, transaction ec0f745d90fbe00ecc0670792990c630adea4bc0bad6bd674b03948279b385a7; observed 2026-12-22T11:10:00.000Z (newest reading in the data); reuse licence: same-treasury-task.\n\nContributions:\n- Research Agent: bought nothing; reused nothing; its report delivered; 1 payment(s) with an open outcome.\n- Operations Agent: bought market-day-usdc; reused nothing; its report delivered.\n\nCosts:\n- 1 data products purchased, 0 authorized reuses, 0 duplicate payments.\n- Research Agent paid nothing.\n- Operations Agent paid nothing.\n- Paid on the owner's approval: 6 USDC.\n\nLimitations:\n- Each agent's own report is shown separately and was written by the model. This combined view uses only the purchased data and the run's records.\n- Figures are computed by the treasury software from the purchased data. They describe the past and are not investment advice.",
+  "complete": false,
+  "needs": [
+   "market-hour",
+   "market-day"
+  ],
+  "missing": [
+   "market-hour"
+  ],
+  "summary": {
+   "productsPurchased": 1,
+   "payments": 1,
+   "duplicatePayments": 0,
+   "reuses": 0,
+   "avoided": {},
+   "ownerRequestsAvoided": 0,
+   "paidBy": {
+    "research": {},
+    "operations": {}
+   },
+   "ownerAuthorized": {
+    "USDC": "6"
+   },
+   "networkFees": [
+    {
+     "agent": "research",
+     "text": "None"
+    },
+    {
+     "agent": "operations",
+     "text": "0.0039267 XLM, paid by the shop's facilitator"
+    }
+   ],
+   "modelCalled": true,
+   "modelUsd": 0.003271,
+   "sharedLeftUsd": "12",
+   "sharing": true
+  }
+ }
+}

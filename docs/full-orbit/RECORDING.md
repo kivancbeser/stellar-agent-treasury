@@ -1,6 +1,6 @@
 # Recorded two-agent run: how it works and how to record it
 
-Status, 22 December 2026: implemented and tested locally (`6051138`). **The new recording has not been made yet.** The site still serves the v0.3 single-agent recording (`docs/v030/agent-desk-model-run.json`, unchanged), and the new replay plays it.
+Status, 22 December 2026: implemented and tested locally. **One two-agent recording was made** (`docs/full-orbit/agent-run-v4.json`, a person approving; results in `LIVE-EVAL-SHARING.md`). The site serves it to the treasury's replay as `agent-run-2.json`; the playground and the judge tour keep the v0.3 recording (`agent-run.json`, unchanged). That run is **Incomplete**: the hourly prices were not bought, and no reuse happened.
 
 ## What a visitor sees
 "Recorded replay" shows a recording in its own part of the page:

@@ -2,7 +2,7 @@
 // dist/            ← web/ (index.html, app.js, lib.js, style.css, stellar-shim.js, vendor/)
 // dist/sdk/src/    ← sdk/src/ (imported by the app as ../sdk/src/index.js, which resolves to /sdk/src/ from the site root)
 // No dependencies, no network.
-import { cpSync, rmSync, mkdirSync, copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, rmSync, mkdirSync, copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { buildInfo } from './version.mjs';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -14,6 +14,8 @@ cpSync(root + 'sdk/src', out + 'sdk/src', { recursive: true });
 copyFileSync(root + 'integrations/fystack-cloud/evidence.json', out + 'fystack-evidence.json');
 copyFileSync(root + 'docs/v030/research-agent-script.json', out + 'recorded-run.json');
 copyFileSync(root + 'docs/v030/agent-desk-model-run.json', out + 'agent-run.json');
+// The treasury's replay plays the two-agent recording (agent-run/2) when there is one; the playground and the judge tour keep the v0.3 one.
+if (existsSync(root + 'docs/full-orbit/agent-run-v4.json')) copyFileSync(root + 'docs/full-orbit/agent-run-v4.json', out + 'agent-run-2.json');
 copyFileSync(root + 'docs/v030/bench-v8-testnet.json', out + 'bench-v8.json');
 copyFileSync(root + 'LICENSE', out + 'LICENSE.txt');
 // The page states exactly which source it was built from (version.json + git commit).

@@ -28,8 +28,17 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
     await p.click('#tr-off [data-tr=script]'); await p.waitForSelector('#tr-inbox [data-ok]', { timeout: 20_000 }); await shot('4-approval'); await p.click('#tr-inbox [data-ok]'); await p.waitForSelector('#tr-cost:not([hidden])', { timeout: 20_000 });
     const all = await p.innerText('#tr-work'); ok(`${label}: the walkthrough says it is a script`, /fixed script, no AI/.test(all) && /Script, no AI/.test(all) && /No model was called/.test(all) && !/live model/.test(all)); ok(`${label}: it delivers and adds up`, /moved most/.test(all) && /2 USDC/.test(all) && /6 USDC/.test(all), all); await shot('5-delivered');
   }
-  await p.click('[data-mode=replay]'); await p.waitForFunction(() => /At most per payment/.test(document.getElementById('tr-rp-head').innerText)); await p.click('#tr-rp-skip'); await p.waitForSelector('#tr-rp-body:not([hidden])');
-  ok(`${label}: the recording links its transactions and hides the simulated treasury`, (await p.$$('#tr-rp-receipts a[href*="stellar.expert"]')).length === 2 && !(await p.isVisible('#tr-treasury')) && /script stood in for the owner/i.test(await p.innerText('#tr-rp-head'))); await shot('6-replay');
+  // The site's recording: the two-agent one (agent-run-2.json) when the build has it, else the v0.3 one.
+  const two = await p.evaluate(async () => { const r = await fetch('agent-run-2.json'); return r.ok ? r.json() : null; });
+  await p.click('[data-mode=replay]'); await p.waitForFunction(() => /At most per payment|Who decided/.test(document.getElementById('tr-rp-head').innerText)); await p.click('#tr-rp-skip'); await p.waitForSelector('#tr-rp-body:not([hidden])');
+  const head = await p.innerText('#tr-rp-head'), links = (await p.$$('#tr-rp-receipts a[href*="stellar.expert"]')).length;
+  if (two) {
+    const hashes = new Set(two.events.filter((e) => e.hash).map((e) => e.hash)).size, owner = two.meta.owner.by === 'person' ? /Clicked by a person/ : /Clicked by a test script, not a person/;
+    ok(`${label}: the two-agent recording says which model, how it was paid, who approved, and that the owner key is not a passkey`, head.includes(two.meta.planner.name) && /Real transactions on Stellar testnet/.test(head) && owner.test(head) && /not a passkey/.test(head) && /Recorded\s+20\d\d-/.test(head), head.slice(0, 400));
+    ok(`${label}: the recording links each of its transactions and hides the treasury`, links === hashes && hashes > 0 && !(await p.isVisible('#tr-treasury')), `${links} of ${hashes}`);
+    ok(`${label}: its combined report and completion status are the recorded ones`, (await p.innerText('#tr-rp-report .tr-combined')).includes(two.combined.complete ? 'complete' : 'incomplete') && (await p.$$eval('#tr-rp-line li', (l) => l.length)) === two.events.length + (two.combined ? 1 : 0));
+  } else ok(`${label}: the recording links its transactions and hides the simulated treasury`, links === 2 && !(await p.isVisible('#tr-treasury')) && /script stood in for the owner/i.test(head));
+  await shot('6-replay');
   ok(`${label}: nothing was sent to a network`, !outside.length && !posts.length, [...outside, ...posts].join()); ok(`${label}: no script errors`, !errors.length, errors.join(' | ')); ok(`${label}: no sideways scrolling`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await shot('0-home');
 }
@@ -51,7 +60,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
   ok('recording: the saved file passes the check and says who decided, how it was paid and who approved', !!file && file.meta.planner.name === 'stand-in' && file.meta.payments === 'simulated' && file.meta.owner.by === 'test-script' && file.runs.length === 2 && file.events.length > 10, JSON.stringify(file?.meta ?? {}).slice(0, 300));
   ok('recording: the file holds no secret, session or journal', !/\bS[A-Z2-7]{55}\b|session|journal|secret|authorization/i.test(saved));
   const liveLines = await p.$$eval('#tr-line li', (l) => l.length), liveSum = await p.innerText('#tr-work .tr-sum'), liveFigs = await p.$$eval('#tr-report .fig-ok', (l) => l.length), liveReceipts = await p.$$eval('#tr-receipts tbody tr', (l) => l.length);
-  await p.route('**/agent-run.json', (r) => r.fulfill({ contentType: 'application/json', body: saved }));
+  await p.route('**/agent-run-2.json', (r) => r.fulfill({ contentType: 'application/json', body: saved }));
   const seen = []; const watch = (r) => seen.push(`${r.method()} ${r.url()}`); p.on('request', watch); posts = 0;
   await p.click('[data-mode=replay]'); await p.waitForSelector('#tr-rp-body:not([hidden])');
   const r0 = await p.innerText('#tr-replay');
@@ -71,7 +80,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
   // A broken file and a hostile one: the replay refuses the first and shows the second as text.
   for (const [name, body, want] of [['broken', JSON.stringify({ format: 'agent-run/2', meta: {} }), 'refused'], ['unknown field', JSON.stringify({ ...JSON.parse(saved), session: { key: 'x' } }), 'refused'], ['hostile text', JSON.stringify({ ...JSON.parse(saved), runs: JSON.parse(saved).runs.map((x, i) => (i ? x : { ...x, report: `<img src=x onerror="window.__pwned=1">${x.report}` })) }), 'shown']]) {
     const q = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage(), errs = []; q.on('pageerror', (e) => errs.push(e.message));
-    await q.route('**/api/agent', (r) => r.fulfill({ json: { available: false, provider: null } })); await q.route('**/agent-run.json', (r) => r.fulfill({ contentType: 'application/json', body }));
+    await q.route('**/api/agent', (r) => r.fulfill({ json: { available: false, provider: null } })); await q.route('**/agent-run-2.json', (r) => r.fulfill({ contentType: 'application/json', body }));
     await q.goto(`${BASE}/#treasury`, { waitUntil: 'networkidle' }); await q.click('[data-mode=replay]'); await q.waitForTimeout(800); const txt = await q.innerText('#tr-replay');
     if (want === 'refused') ok(`replay: a ${name} recording is refused with a reason`, /could not be loaded/.test(txt) && /not a recording/.test(txt) && !(await q.isVisible('#tr-rp-body')) && !errs.length, txt.slice(0, 300));
     else { await q.click('#tr-rp-skip'); ok('replay: merchant or model text that looks like HTML is shown as text', (await q.evaluate(() => window.__pwned)) === undefined && /<img src=x/.test(await q.innerText('#tr-rp-report')) && !errs.length, errs.join()); if (OUT) await q.screenshot({ path: `${OUT}/mobile-7-replay.png`, fullPage: true }); }

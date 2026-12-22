@@ -60,3 +60,18 @@ Every payment from treasury C to both payees was listed on Horizon: the seven ab
 - The facilitator fee ceiling (1 XLM) can be exceeded on testnet; the public facilitator returned a 504 once.
 
 **Live observations across both passes.** Reuse in both directions (scenarios 1 and 4); reuse of an owner-approved purchase (5); no duplicate payment while sharing was on; one duplicate payment with sharing off (3); combined reports complete when both products were bought and marked Incomplete otherwise. Not observed: two agents both allowed to buy the same product at once.
+
+# Results, 22 December 2026, third pass (treasury D)
+
+Source `9a9d25c` (with the owner-request fix), a fourth throwaway testnet treasury, server cap 0.01 USD for this pass. Model: 20 calls, **0.0047 USD**; all passes together **0.0236 USD**.
+
+| # | Scenario | Result | Ledger |
+|---|---|---|---|
+| 2 | Same product for both | **The same failure as on treasury C.** The research agent's first payment (hourly prices, 2 USDC) was refused by both facilitators for the fee ceiling (`invalid_exact_stellar_payload_fee_exceeds_maximum`); outcome recorded as not known, nothing sent again; the operations agent's owner request was stopped by it. No payment on Horizon. On treasuries A and B (about 00:00 UTC) the same first payment settled with fees of 0.79 to 0.85 XLM; on C and D (about 06:20 to 06:35 UTC) it was refused twice. The cause is not established: a higher testnet fee is likely but was not measured | none |
+| 5 | Owner approval | The research agent asked the owner for the daily prices; the owner paid once (6 USDC). Its own purchase of the hourly prices was not sent (scenario 2's open outcome). The operations agent's run **ended after 2 model calls**: the server's day cap for this pass refused its next call (HTTP 429, "Today's budget for live runs is used up"); the server holds back a margin per call, so it refused before the cap was spent. Combined report **Incomplete** (hourly prices missing) | [5eb3990d…](https://stellar.expert/explorer/testnet/tx/5eb3990de88c45d695c2e9ccd0ea85e03efc99becab2e0c5859df24eba1e5031) |
+
+Every payment from treasury D to the data shop was listed on Horizon: only 5eb3990d (6 USDC, successful).
+
+**What this pass did not show.** The owner-request fix was not exercised live: the operations agent stopped before it asked the owner, so only one request existed. Two agents both allowed to buy the same product at once is still not observed. Both remain covered by offline tests only.
+
+**What it adds.** The fee-ceiling refusal of the first agent payment repeats, so scenario 2 cannot be run live until the fee is measured and the ceiling or the payment is changed.

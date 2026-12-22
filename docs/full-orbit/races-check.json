@@ -1,0 +1,146 @@
+{
+ "what": "A later, read-only look at the recorded transactions",
+ "at": "2026-12-22T18:22:53.156Z",
+ "contests": [
+  {
+   "ledger": 6353541,
+   "account": "CDQHQV2RQJPAWWHECQTBBGVAV4BJND2CGPIBKTSJD4CAASTUJOFTZN2X",
+   "problems": [],
+   "transactions": [
+    {
+     "agent": "research",
+     "hash": "6eba9fd65303cc51fec129ca84132fb4b966a44ea745a4efbc5e842d2a313bf8",
+     "successful": true,
+     "ledger": 6353541,
+     "at": "2026-12-20T18:29:21Z",
+     "errorCodes": [],
+     "ok": true
+    },
+    {
+     "agent": "operations",
+     "hash": "4715e839452685d720dacf0daeff26118d5500a90bcc163d145e4fb6677e16a6",
+     "successful": false,
+     "ledger": 6353541,
+     "at": "2026-12-20T18:29:21Z",
+     "errorCodes": [
+      5216
+     ],
+     "ok": true
+    }
+   ],
+   "ok": true
+  },
+  {
+   "ledger": 6353557,
+   "account": "CDAY4T6AUOZKCCQCRWOOBEIHSDFFMY7X32DSLH55RFT4HJTFJ4SVEA3C",
+   "problems": [],
+   "transactions": [
+    {
+     "agent": "research",
+     "hash": "9afd0c9ea9e430d3c4c0ee5d1949bf35d19cea643ef8844a2a324a05e7f2bda6",
+     "successful": false,
+     "ledger": 6353557,
+     "at": "2026-12-20T18:30:41Z",
+     "errorCodes": [
+      5216
+     ],
+     "ok": true
+    },
+    {
+     "agent": "operations",
+     "hash": "bcd884de00bd696a8f01edca7b67b454936714f08e513d31ac4cdaa6e0c2d32c",
+     "successful": true,
+     "ledger": 6353557,
+     "at": "2026-12-20T18:30:41Z",
+     "errorCodes": [],
+     "ok": true
+    }
+   ],
+   "ok": true
+  },
+  {
+   "ledger": 6353572,
+   "account": "CCSWGUIHTHK6V2V6KDII46VXN4KXD3RRPFOINLQZEIJJXIXRQ5LLPUMM",
+   "problems": [],
+   "transactions": [
+    {
+     "agent": "research",
+     "hash": "86c1805e0e66bb30b03be38c250d19d733ed5324f1a3556a14603aa53009cfef",
+     "successful": false,
+     "ledger": 6353572,
+     "at": "2026-12-20T18:31:56Z",
+     "errorCodes": [
+      5216
+     ],
+     "ok": true
+    },
+    {
+     "agent": "operations",
+     "hash": "c5d78ca56e474623afa7c655754a4d01cf0c39051c2a3d889e6783847755642b",
+     "successful": true,
+     "ledger": 6353572,
+     "at": "2026-12-20T18:31:56Z",
+     "errorCodes": [],
+     "ok": true
+    }
+   ],
+   "ok": true
+  },
+  {
+   "ledger": 6353586,
+   "account": "CA6LI7IAULIOLEWDGY5MP4G5GEEZFZUDZ5CZ53JATP6RATHGCXLRCXPH",
+   "problems": [],
+   "transactions": [
+    {
+     "agent": "research",
+     "hash": "62be657bfab7d55be2bb8375d3350f7c880b6a663ee6318b1113412352c7f458",
+     "successful": true,
+     "ledger": 6353586,
+     "at": "2026-12-20T18:33:06Z",
+     "errorCodes": [],
+     "ok": true
+    },
+    {
+     "agent": "operations",
+     "hash": "05f8feaec681a33ab5cb6ff593f94eca1c98f7b9618fcca9c58fbe297f28f27c",
+     "successful": false,
+     "ledger": 6353586,
+     "at": "2026-12-20T18:33:06Z",
+     "errorCodes": [
+      5216
+     ],
+     "ok": true
+    }
+   ],
+   "ok": true
+  },
+  {
+   "ledger": 6353601,
+   "account": "CBEY7KQWISOCVWBAKGDZLOZPSF3CSLS6FRXBFLXFOZTIPZKZHODQKDTA",
+   "problems": [],
+   "transactions": [
+    {
+     "agent": "research",
+     "hash": "42faebac24ebd20378d4580bed7dde3e2751af2ff7f9ceca9347ce593559c79b",
+     "successful": false,
+     "ledger": 6353601,
+     "at": "2026-12-20T18:34:21Z",
+     "errorCodes": [
+      5216
+     ],
+     "ok": true
+    },
+    {
+     "agent": "operations",
+     "hash": "41ac9e1b1e2359bac5d1f92335259b9872ab3c26579eb0375f26a0aeb92c132d",
+     "successful": true,
+     "ledger": 6353601,
+     "at": "2026-12-20T18:34:21Z",
+     "errorCodes": [],
+     "ok": true
+    }
+   ],
+   "ok": true
+  }
+ ]
+}

@@ -61,6 +61,30 @@ ok('the set-up offers a passkey here (localhost) and says the default key is not
 await p.click('[data-env=simulation]');
 ok('nothing was sent to a network', !outside.length, outside.join()); ok('no script errors', !errors.length, errors.join(' | '));
 
+// The set-up of an account that exists but has no rules yet: the settings are shown first, and only Approve lets the passkey sign.
+// The RPC is a stand-in: it knows the last ledger and refuses everything else, so nothing can be sent.
+const { AgentSession } = await import('../src/index.js'), { Keypair, xdr } = await import('@stellar/stellar-sdk');
+const LEDGER = {"id": "037951c756c9afa990ceeaa784719e1a07edfc42e71884df1f8cba2cde658da5", "protocolVersion": 30, "sequence": 6388003, "closeTime": "1797963672", "headerXdr": "AAAAHhpNNuZr8VOJ2m1AGi0R8Ynj89AUiWLA+7dCXQ610vROQkFgTpCkpgDCwcwx70utCr4DxsQkvsT09VupdzL+93QAAAAAayq/mAAAAAAAAAADAAABop78bLsAAAAAtV0Qsrt9KE7VwDpHpeG1kMkPV4NVRxzEUHu+ggTSPIsAAABACXqpYpmR1ebYnDS8Dn2m2mxz4MjOiCHnCs0hOAYGblluOAd6d7m2Vt7j2FxWR4B11z2zmbJhhK8GBwSmsuLtCCGsOOAwxROvJP1oKNcNdDpSHY8LWHsfHRjFSKT+tlbNN1g3NypsB5/mOP0cFFPbkss2N/sH+bSISyL1GQQDRt8AYXkjDeC2s6dkAAAAAHCjR6dWBAAAAAAAAAAAABWLoQAAAGQATEtAAAAAyFMSi7tJ3sP3iH2CeTskp3it7DhMRr/YuHynvbeNWsgqooFgU58qvtwce3ybVWP4ncd8y9lIoZuPKpi5JEGH/TnV16RWfairioApXfG8cq5E1GM1joGxnWYPq6rOxdy65NagLr30gwHyZqrZeJzjR4hxJnYj1fqpC48clitFun9VAAAAAA==", "metadataXdr": ""}; // a real answer of 22 December 2026
+{ // the SDK also reads the ledger's metadata (380 KB in the real answer): the same header, with no transactions
+  const header = xdr.LedgerHeader.fromXDR(LEDGER.headerXdr, 'base64'), none = Buffer.alloc(32);
+  LEDGER.metadataXdr = xdr.LedgerCloseMeta.fromXDR(new xdr.LedgerCloseMeta(0, new xdr.LedgerCloseMetaV0({ ledgerHeader: new xdr.LedgerHeaderHistoryEntry({ hash: none, header, ext: new xdr.LedgerHeaderHistoryEntryExt(0) }), txSet: new xdr.TransactionSet({ previousLedgerHash: none, txes: [] }), txProcessing: [], upgradesProcessing: [], scpInfo: [] })).toXDR()).toXDR('base64');
+}
+const sc = await b.newContext({ viewport: process.env.SHOT_WIDTH ? { width: Number(process.env.SHOT_WIDTH), height: 900 } : undefined }), sp = await sc.newPage(), asked = []; sp.on('pageerror', (e) => errors.push(e.message));
+const scdp = await sc.newCDPSession(sp); await scdp.send('WebAuthn.enable'); await scdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+await sp.route((u) => !u.href.startsWith(BASE), (r) => { const m = r.request().postDataJSON?.()?.method ?? 'GET'; asked.push(m); return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, ...(m === 'getLatestLedger' ? { result: LEDGER } : { error: { code: -1, message: 'stand-in RPC' } }) }) }); });
+await sp.addInitScript(() => { const g = navigator.credentials.get.bind(navigator.credentials); window.__prompts = 0; navigator.credentials.get = (o) => { window.__prompts++; return g(o); }; });
+await sp.goto(`${BASE}/#treasury`, { waitUntil: 'networkidle' });
+const session = new AgentSession({ state: { account: ownerPayment(1).call.account, ownerKind: 'passkey', passkey: await sp.evaluate(async () => (await import('./agent/owner-passkey.js')).createOwnerPasskey()), mldsaSeed: '11'.repeat(32), feePayer: Keypair.random().secret(), adminRuleId: 0 } }).toJSON();
+await sp.evaluate((v) => sessionStorage.setItem('hpq-treasury-v1', v), JSON.stringify({ env: 'testnet', state: { session, funded: true, payer: Keypair.random().secret() } }));
+await sp.reload({ waitUntil: 'networkidle' }); await sp.click('#tr-create'); await sp.waitForSelector('#tr-confirm:not([hidden])', { timeout: 8_000 }).catch(async (e) => { throw new Error(`no settings shown: ${await sp.innerText('#tr-setup')} | ${await sp.innerText('#tr-doing')} | ${asked}`, { cause: e }); });
+const terms = (await sp.innerText('#tr-confirm')).replace(/\s+/g, ' '); if (process.env.SHOT) await sp.locator('#tr-confirm').screenshot({ path: process.env.SHOT });
+ok('the set-up shows account, policy version, agent keys, limits, shared budget, recipients, end and stop switch before anything is signed', [/Treasury account C/, /v7, default/, /\$12 for both agents/, /Agent key/, /\$5 per payment, \$8 in any 24 hours/, /Data shop/, /USDC/, /XLM/, /UTC, or at ledger/, /Stop contract/, /names this site, not these settings/].every((x) => x.test(terms)), terms);
+ok('no address in the terms is unknown to the page', !/Unknown address/.test(terms), terms); ok('nothing is signed while the settings are shown', await sp.evaluate(() => window.__prompts) === 0 && asked.every((m) => m === 'getLatestLedger'), asked.join());
+const wide = await sp.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok('the settings fit the page width', wide <= 0, String(wide));
+await sp.click('#tr-confirm-no'); await sp.waitForFunction(() => /did not approve/.test(document.getElementById('tr-doing').textContent));
+ok('"Do not sign" stops the set-up: no prompt, no request to a network', await sp.evaluate(() => window.__prompts) === 0 && asked.every((m) => m === 'getLatestLedger') && await sp.isHidden('#tr-confirm'));
+await sc.close();
+
 const ip = await (await b.newContext()).newPage(); await ip.goto(`${BASE.replace('localhost', '127.0.0.1')}/#treasury`, { waitUntil: 'networkidle' }); await ip.click('[data-env=testnet]'); await ip.waitForSelector('#tr-setup:not([hidden])');
 ok('at an IP address the passkey choice is off, with the reason', await ip.$eval('#tr-setup [value=passkey]', (x) => x.disabled) && await ip.isVisible('#tr-owner-why'));
 await ip.click('[data-env=simulation]');

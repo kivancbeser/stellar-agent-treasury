@@ -442,3 +442,9 @@ input:not([type=range]):focus-visible { outline: var(--focus); outline-offset: 1
 .claims-no { border-left: 3px solid var(--red); background: var(--redd); padding: .55rem .85rem; margin: .5rem 0 1.1rem; border-radius: var(--r-s); font-size: .92em; }
 .claims-no ul { margin: .35rem 0 0 1.1rem; padding: 0; } .claims-no li { margin: .3rem 0; } .claims-no q { color: var(--fg); } .claims-no small { color: var(--muted); }
 .tr-line .wait { color: var(--s-wait); }
+
+/* Recorded contests for the last dollar (web/agent/races.js) and the set-up check */
+.tr-race { display: grid; grid-template-columns: auto 1fr auto; gap: 1rem var(--s5); align-items: center; margin: 1rem 0; } .tr-race-left { display: grid; gap: .1rem; } .tr-race-left b { font-size: 1.7rem; }
+.tr-race-two { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; } .tr-race-req { display: grid; gap: .15rem; padding: .8rem 1rem; border: var(--hair); border-left: 3px solid var(--line2); border-radius: var(--r); } .tr-race-req.yes { border-left-color: var(--em2); } .tr-race-req.no { border-left-color: var(--amber); } .tr-race-req strong { font-size: 1.15rem; margin-top: .3rem; }
+#tr-races h3 { margin: 1.2rem 0 .4rem; font-size: .95rem; } #tr-races table { min-width: 46rem; } #tr-races tr.on td { background: var(--bg2); } #tr-confirm h4 { margin: 1rem 0 .3rem; font-size: .95rem; } #tr-confirm .kv > b { overflow-wrap: anywhere; font-weight: 500; }
+@media (max-width: 760px) { .tr-race, .tr-race-two { grid-template-columns: 1fr; } }

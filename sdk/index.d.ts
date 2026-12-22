@@ -37,7 +37,11 @@ export function signerScVal(s: Signer): xdr.ScVal;
 /** What the client tells a signer about the digest: enough to decode the call and to recompute the digest from it. */
 export interface SigningContext { signaturePayload: Uint8Array; ruleIds: number[]; account: string; authorization: Uint8Array }
 /** The one contract call a digest authorizes. Throws when the digest is not exactly the described authorization. */
-export function callOf(digest: Uint8Array, context: Pick<SigningContext, 'account' | 'authorization' | 'ruleIds'>): { account: string; contractId: string; fn: string; args: unknown[]; ruleIds: number[] };
+export function callOf(digest: Uint8Array, context: Pick<SigningContext, 'account' | 'authorization' | 'ruleIds'>): { account: string; contractId: string; fn: string; args: unknown[]; argsXdr: string[]; ruleIds: number[] };
+/** One contract argument, from base64 XDR to a plain value. */
+export function readArg(base64: string): unknown;
+/** A new disposable agent key (secret, S…). */
+export function newAgentSecret(): string;
 export function authDigest(account: string, signaturePayload: Uint8Array, ruleIds: number[]): Uint8Array;
 export function authPayload(ruleIds: number[], signed: { signer: Signer; sigData: Uint8Array }[]): xdr.ScVal;
 export function assertInvocation(entry: xdr.SorobanAuthorizationEntry, contractId: string, fn: string, args: xdr.ScVal[]): void;
@@ -235,6 +239,8 @@ export interface AgentLimits { symbols: string[]; maxPerTxUnits: number | string
 export interface ExternalAgentKey { publicKey: Uint8Array; sign(digest: Uint8Array): Promise<Uint8Array>; label?: string }
 export interface AgentDecision { outcome: 'confirmed' | 'refused' | 'failed-on-chain'; hash: string | null; ruleId: number; code?: number | null; name?: string | null; message?: string }
 export interface ApprovalRequest { readonly id: string; readonly ruleId: number; readonly agent: string; readonly account: string; readonly symbol: string; readonly token: string; readonly to: string; readonly amount: string; readonly units: string; readonly reason?: string; readonly x402: string | null; readonly createdAt: number }
+/** Everything of a new agent that would otherwise be decided while signing. */
+export interface FixedAgent { secret: string; ruleId: number; expiresAt: number; validUntilLedger: number }
 export class AgentSession {
   constructor(o?: { client?: Client; state?: Record<string, unknown>; contracts?: Record<string, unknown>; passkeySigner?: unknown; fetchImpl?: typeof fetch; onStep?: (text: string) => void });
   readonly account: string;
@@ -243,9 +249,14 @@ export class AgentSession {
   toJSON(): Record<string, unknown>;
   create(o?: { ownerKind?: 'software' | 'passkey'; passkey?: unknown; startXlm?: number }): Promise<{ account: string; deployHash: string; fundHash: string }>;
   enableEmergency(): Promise<{ hash: string; ruleId: number }>;
-  addAgent(name: string, limits: AgentLimits, external?: ExternalAgentKey | null): Promise<{ name: string; ruleId: number; publicKey: string; hash: string }>;
+  /** The exact calls behind enableEmergency() and addAgent(), for showing them before anything is signed. */
+  planEmergency(): { contractId: string; fn: string; args: unknown[] };
+  planAgent(name: string, limits: AgentLimits, fixed: FixedAgent): { contractId: string; fn: string; args: unknown[] };
+  addAgent(name: string, limits: AgentLimits, external?: ExternalAgentKey | null, fixed?: FixedAgent | null): Promise<{ name: string; ruleId: number; publicKey: string; hash: string }>;
   /** Removes the agent's whole rule, then adds a new one with a new key. The shared budget keeps its history. */
   replaceAgent(ruleId: number, name: string, limits: AgentLimits, external?: ExternalAgentKey | null): Promise<{ name: string; ruleId: number; publicKey: string; hash: string; removedRuleId: number; removedHash: string }>;
+  /** The records one agent payment needs, extended before it so that the payment does not carry their rent. Sends only with `send: true`. */
+  keepAgentRecordsAlive(ruleId: number, o?: { symbols?: string[]; lifeDays?: number; send?: boolean }): Promise<Record<string, unknown>>;
   removeAgent(ruleId: number): Promise<{ outcome: 'confirmed'; hash: string; ruleId: number }>;
   /** Moves tokens held by the fee payer itself into a smart account. */
   fundToken(p: { symbol?: string; to?: string; amount: string }): Promise<{ outcome: 'confirmed'; hash: string }>;

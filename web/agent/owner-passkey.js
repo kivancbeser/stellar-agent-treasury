@@ -35,13 +35,13 @@ export async function createOwnerPasskey({ label = 'Agent treasury owner (testne
 }
 
 const same = (a, b) => JSON.stringify(a, (k, v) => (typeof v === 'bigint' ? String(v) : v)) === JSON.stringify(b, (k, v) => (typeof v === 'bigint' ? String(v) : v));
-/** Does `call` match what was armed? Every field that is given must match. `contractId: 'account'` = the account itself. */
-const fits = (want, call) => (!want.account || want.account === call.account) && (want.contractId === 'account' ? call.account : want.contractId) === call.contractId
-  && want.fn === call.fn && (want.args === undefined || same(want.args, call.args)) && same(want.ruleIds, call.ruleIds);
+/** Does `call` match what was armed? Account, contract, function, arguments and rule must all be given and all match. argsXdr = byte for byte. */
+const fits = (want, call) => want.account === call.account && want.contractId === call.contractId
+  && want.fn === call.fn && (want.args !== undefined || want.argsXdr !== undefined) && (want.args === undefined || same(want.args, call.args)) && (want.argsXdr === undefined || same(want.argsXdr, call.argsXdr)) && same(want.ruleIds, call.ruleIds);
 
 /**
- * What the owner confirmed: arm({ purpose, calls: [{ account, contractId, fn, args, ruleIds, times }] }). Approve arms one exact transfer,
- * once; the set-up arms its three rule changes. take(call) uses up one matching call, or returns null: then nothing may be signed.
+ * What the owner confirmed: arm({ purpose, calls: [{ account, contractId, fn, args | argsXdr, ruleIds, times }] }). Approve arms one exact
+ * transfer, once; the set-up arms the three exact calls the owner was shown (setup-terms.js). take(call) uses up one matching call, or returns null: then nothing may be signed.
  */
 export function createGate({ now = () => Date.now() } = {}) {
   let armed = null;
@@ -58,7 +58,6 @@ export function createGate({ now = () => Date.now() } = {}) {
 
 /** The exact call behind an owner action of this page. `s` = the saved session; x = the payment { symbol, to, amount } or the agent's name. */
 export function ownerCall(s, what, x) {
-  if (what === 'setup') return { contractId: 'account', fn: 'add_context_rule', ruleIds: [0], times: 3 }; // the stop switch and two agents, on the account being made
   const from = { account: s.account }, admin = [s.adminRuleId], stop = [s.emergencyRuleId];
   if (what === 'pay') return { ...from, contractId: SESSION_TESTNET.tokens[x.symbol].token, fn: 'transfer', args: [s.account, x.to, parseAmount(x.amount)], ruleIds: admin };
   if (what === 'suspend') return { ...from, contractId: AGENT_TESTNET.agentBrake, fn: 'suspend', args: [s.account], ruleIds: stop };

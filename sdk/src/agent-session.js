@@ -71,6 +71,9 @@ const FINAL = {
 /** Plain-language reason for a refusal, and whether asking a human to approve that exact payment makes sense. */
 export const agentRefusalAdvice = (name) => ({ human: Object.hasOwn(HUMAN, name ?? ''), text: HUMAN[name] ?? FINAL[name] ?? 'The contract refused this call.' });
 
+/** A new disposable agent key, for a plan that is shown before it is signed (planAgent, addAgent). */
+export const newAgentSecret = () => Keypair.random().secret();
+
 export class AgentSession {
   #external = new Map();
   /** @param {object} o state from `toJSON()`, or {} for a new one. `passkey`: optional real WebAuthn signer factory. */
@@ -125,11 +128,22 @@ export class AgentSession {
 
   #call(o) { return this.client.invokeAsAccount({ feePayer: this.feePayer, account: this.account, onStep: () => {}, ...o }); }
 
+  /** The exact call enableEmergency() makes: { contractId, fn, args }. Nothing is signed. */
+  planEmergency() {
+    const [step] = planEmergencyRule({ agentBrake: this.contracts.agentBrake, passkeySigner: this.firstFactor }).steps;
+    return { contractId: this.account, fn: step.fn, args: step.args };
+  }
+  /** The exact call addAgent() makes when everything is fixed in advance: fixed = { secret, ruleId, expiresAt, validUntilLedger }. */
+  planAgent(name, limits, fixed) {
+    const { plan } = this.#delegation(name, limits, new Uint8Array(Keypair.fromSecret(fixed.secret).rawPublicKey()), fixed.ruleId, 0, fixed);
+    return { contractId: this.account, fn: plan.steps[0].fn, args: plan.steps[0].args };
+  }
+
   /** Passkey-only "stop" rule: it reaches agent-brake only, so it can suspend and revoke but never pay or resume. */
   async enableEmergency() {
     const id = await nextContextRuleId(this.client, this.account, this.feePayer.publicKey());
-    const [step] = planEmergencyRule({ agentBrake: this.contracts.agentBrake, passkeySigner: this.firstFactor }).steps;
-    const r = await this.#call({ contractId: this.account, fn: step.fn, args: step.args, signers: this.owner, ruleIds: [this.state.adminRuleId] });
+    const step = this.planEmergency();
+    const r = await this.#call({ ...step, signers: this.owner, ruleIds: [this.state.adminRuleId] });
     this.state.emergencyRuleId = id;
     return { hash: r.hash, ruleId: id };
   }
@@ -138,14 +152,16 @@ export class AgentSession {
    * Creates a restricted agent credential: a new ed25519 key bound to one (account, rule) pair.
    * limits = { symbols:['XLM'], maxPerTxUnits, maxPerTxUsd, dailyLimitUsd, poolLimitUsd, recipients:[], lifetimeSeconds }
    */
-  async addAgent(name, limits, external = null) {
+  async addAgent(name, limits, external = null, fixed = null) {
+    // `fixed`: see planAgent. The call is then byte for byte the one that was planned, or it is not made.
     // `external` = { publicKey, sign(digest), label }: the key lives elsewhere (HSM, MPC cluster) and never enters this session.
-    const key = external ? null : Keypair.random();
+    const key = external ? null : fixed ? Keypair.fromSecret(fixed.secret) : Keypair.random();
     const publicKey = external ? Uint8Array.from(external.publicKey) : new Uint8Array(key.rawPublicKey());
     await assertOneBudget(this.client, this.account, this.policy);
     const ruleId = await nextContextRuleId(this.client, this.account, this.feePayer.publicKey());
+    if (fixed && fixed.ruleId !== ruleId) throw Object.assign(new Error(`The next rule of this account is ${ruleId}, not ${fixed.ruleId} as planned. Nothing was signed.`), { code: 'PLAN_CHANGED' });
     const { sequence } = await this.client.server.getLatestLedger();
-    const { plan, config } = this.#delegation(name, limits, publicKey, ruleId, sequence);
+    const { plan, config } = this.#delegation(name, limits, publicKey, ruleId, sequence, fixed);
     const r = await this.#call({ contractId: this.account, fn: plan.steps[0].fn, args: plan.steps[0].args, signers: this.owner, ruleIds: [this.state.adminRuleId] });
     if (external) this.#external.set(ruleId, external);
     const agent = { name, ruleId, secret: key?.secret(), publicKey: hex(publicKey), custody: external?.label ?? 'this session', purpose: limits.purpose, expiresAt: config.expiresAt, symbols: limits.symbols, recipients: limits.recipients, createdHash: r.hash };
@@ -153,17 +169,17 @@ export class AgentSession {
     return { ...agent, secret: undefined, hash: r.hash };
   }
   /** Builds and validates the delegation call. Throws on a bad name or bad limits before anything is signed. */
-  #delegation(name, limits, publicKey, ruleId, sequence) {
+  #delegation(name, limits, publicKey, ruleId, sequence, fixed = null) {
     const ledgerTime = Math.floor(Date.now() / 1000);
     const config = {
       oracle: this.contracts.reflector, maxPriceAge: 900,
       tokens: limits.symbols.map((s) => { const t = this.contracts.tokens[s]; return { token: t.token, asset: s, symbol: s, decimals: t.decimals, maxPerTxUnits: String(limits.maxPerTxUnits), dailyUnits: String(limits.dailyUnits ?? Number(limits.maxPerTxUnits) * 16), priceBandUsd: t.band }; }),
       recipients: limits.recipients, maxPerTxUsd: String(limits.maxPerTxUsd), dailyLimitUsd: String(limits.dailyLimitUsd), poolLimitUsd: String(limits.poolLimitUsd),
-      expiresAt: ledgerTime + limits.lifetimeSeconds,
+      expiresAt: fixed?.expiresAt ?? ledgerTime + limits.lifetimeSeconds,
     };
     const keyData = boundAgentKeyData({ publicKey, ruleId, account: this.account });
     const plan = planAgentDelegation({ agentPolicy: this.policy, agentSigner: { verifier: this.policy, keyData }, config, account: this.account, ruleId, name,
-      validUntilLedger: sequence + Math.ceil(limits.lifetimeSeconds / 4) + 720 });
+      validUntilLedger: fixed?.validUntilLedger ?? sequence + Math.ceil(limits.lifetimeSeconds / 4) + 720 });
     return { plan, config };
   }
 
@@ -202,9 +218,9 @@ export class AgentSession {
    * The agent's records that its first payment would otherwise extend (and pay rent for) inside that payment. Read-only.
    * `send: true` extends them to 30 days now, paid by this session's fee account. See ttl.js.
    */
-  async keepAgentRecordsAlive(ruleId, { symbols = ['USDC', 'XLM'], send = false } = {}) {
+  async keepAgentRecordsAlive(ruleId, { symbols = ['USDC', 'XLM'], lifeDays = 0, send = false } = {}) {
     const ids = await readRuleIds(this.client.server, this.account, ruleId);
-    const plan = await planKeepAlive(this.client.server, agentRecordKeys({ account: this.account, policy: this.policy, ruleId, tokens: symbols.map((x) => this.#token(x).token), ...ids }));
+    const plan = await planKeepAlive(this.client.server, agentRecordKeys({ account: this.account, policy: this.policy, version: policyVersion(this.policy) ?? 7, ruleId, tokens: symbols.map((x) => this.#token(x).token), ...ids }), { lifeDays });
     const estimate = await estimateKeepAlive(this.client.server, plan, { source: this.feePayer.publicKey(), passphrase: this.client.passphrase });
     return { plan, estimate, ...(send ? { sent: await sendKeepAlive(this.client, this.feePayer, plan) } : {}) };
   }

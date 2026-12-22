@@ -6,7 +6,7 @@
 //   simulation  agent/simulation.js, in this page only. No key, no network.
 //   testnet     agent/testnet-backend.js: a throwaway treasury of this visitor, real transactions, contract answers.
 // Every result carries `evidence`, and the page shows it next to the result.
-import { agentRefusalAdvice, parseAmount, formatAmount } from '../sdk/src/index.js';
+import { agentRefusalAdvice, parseAmount, formatAmount, policyVersion } from '../sdk/src/index.js';
 import { AGENTS } from './agent/tools.js';
 import { createSimulation, PAYEE_NAMES } from './agent/simulation.js';
 import { createDesk, isPaid } from './agent/desk.js';
@@ -16,6 +16,8 @@ import { createGate, createOwnerPasskey, ownerCall, passkeyOwner, passkeyPossibl
 import { combineTask } from './agent/combined.js';
 import { challenge } from './agent/challenge.js';
 import { createTestnetBackend, TESTNET_PAYEES } from './agent/testnet-backend.js';
+import { setupRows } from './agent/setup-view.js';
+import { racesHtml } from './agent/races.js';
 import { isReady, LIVE, setUpTreasury, STEPS } from './agent/testnet-setup.js';
 import { createJournal } from './agent/journal.js';
 import { TOKENS } from './agent/simulation.js';
@@ -67,15 +69,24 @@ function connect() {
 /** The owner-key choice of the set-up: a passkey needs a browser with WebAuthn on https or localhost (not an IP address). */
 function drawOwnerChoice() { const ok = passkeyPossible(), pk = $('tr-setup').querySelector('[value=passkey]'); if (!pk) return; pk.disabled = !ok; $('tr-owner-why').hidden = ok; }
 async function setEnv(env) { if (busy) return; saved.env = env; store(); connect(); await setMode(mode); }
+/** Shows the settings decoded from the exact calls and waits for the owner. Nothing is signed or armed before Approve. */
+let answerSetup = null;
+function confirmSetup({ terms, calls }, passkey) {
+  $('tr-confirm-rows').innerHTML = setupRows(terms, { who: (a) => NAMES[a] ?? null });
+  $('tr-confirm-how').textContent = passkey ? `Your passkey then asks ${calls.length} times, once per rule. The system prompt names this site, not these settings: check them here. Your passkey signs only these exact calls.` : `The two disposable owner keys in this tab then sign ${calls.length} rules, and only these.`;
+  $('tr-confirm').hidden = false; $('tr-confirm').scrollIntoView({ block: 'nearest' }); $('tr-confirm-yes').focus({ preventScroll: true });
+  return new Promise((r) => { answerSetup = (yes) => { answerSetup = null; $('tr-confirm').hidden = true; r(yes); }; });
+}
 async function create(btn) {
   if (busy) return; busy = true; btn.disabled = true; saved.state ??= {}; const state = STEPS.map(() => ''), draw = () => { $('tr-steps').innerHTML = STEPS.map((t, i) => `<li class="${state[i]}">${esc(t)}${state[i] === 'now' ? ' <span class="fine">working…</span>' : ''}</li>`).join(''); }; draw();
   try {
     // The owner key is chosen once, before the account exists: a passkey (one prompt now, then one per owner signature) or a disposable software key.
     if (!saved.state.session?.account && !saved.state.ownerPasskey && $('tr-setup').querySelector('[name=owner]:checked')?.value === 'passkey') { doing('Create the owner passkey: your device asks you to confirm.'); saved.state.ownerPasskey = await createOwnerPasskey(); store(); doing(); }
-    const owner = ownerOpts(); if (owner) gate.arm({ purpose: 'set up this test treasury: the stop switch and two agents, one confirmation each', calls: [ownerCall(null, 'setup')] }, { forMs: 15 * 60_000 });
-    try { await setUpTreasury({ state: saved.state, save: store, owner, onStep: (i, s) => { state[i] = s; draw(); } }); } finally { gate.disarm(); }
+    const owner = ownerOpts();
+    const approve = async (x) => { if (!await confirmSetup(x, !!owner)) return false; if (owner) gate.arm({ purpose: 'one of the three rules you approved for this test treasury', calls: x.calls }, { forMs: 15 * 60_000 }); return true; };
+    try { await setUpTreasury({ state: saved.state, save: store, owner, approve, onStep: (i, s) => { state[i] = s; draw(); } }); } finally { gate.disarm(); }
     $('tr-steps').innerHTML = ''; busy = false; connect(); await drawTreasury();
-  } catch (e) { doing(e.code === 'passkey-cancelled' ? `The set-up stopped: ${esc(e.message)} Press the button again to continue where it stopped; nothing else signs for you.` : `The set-up stopped: ${esc(String(e.message).slice(0, 200))} Press the button again to continue where it stopped.`); }
+  } catch (e) { doing(e.code === 'setup-declined' ? 'You did not approve the settings. No rule was signed, and the agents have no access. Press the button again to see them again.' : e.code === 'passkey-cancelled' ? `The set-up stopped: ${esc(e.message)} Press the button again to continue where it stopped; nothing else signs for you.` : `The set-up stopped: ${esc(String(e.message).slice(0, 200))} Press the button again to continue where it stopped.`); }
   busy = false; btn.disabled = false;
 }
 /** Payments whose outcome is not known: kept in this browser, also after a reload and in other tabs. */
@@ -93,10 +104,11 @@ async function settle(key, b) {
   drawOpen(); drawTreasury();
 }
 const isOpen = (x) => !['confirmed', 'paid', 'refused', 'rejected', 'failed-on-chain', 'lapsed', 'not-sent'].includes(x?.state);
+const ownerNote = () => { const v = saved.state?.verified; return `${usesPasskey() ? 'The first owner key is your passkey.' : 'The owner here is a software key, not a passkey.'}${v?.ok ? ` Rules read back at ledger ${esc(v.ledger)}: all ${v.checks.length} checks match what you approved.` : ''}`; };
 async function drawTreasury() {
   const t = real(), ready = !t || isReady(saved.state); $('tr-setup').hidden = ready; drawOwnerChoice(); $('tr-body').hidden = !ready; for (const b of root.querySelectorAll('[data-env]')) b.setAttribute('aria-pressed', String((b.dataset.env === 'testnet') === t));
   $('tr-kind').textContent = t ? 'real, on Stellar testnet' : 'simulated in this page'; $('tr-kind').className = `pill ${t ? 'on' : ''}`; $('tr-reset').textContent = t ? 'New test treasury' : 'Start over'; $('tr-flag-kind').textContent = t ? 'real testnet payments' : 'simulation';
-  $('tr-acct').innerHTML = t && saved.state?.session?.account ? `Account <a href="https://stellar.expert/explorer/testnet/contract/${esc(saved.state.session.account)}" target="_blank" rel="noopener">${esc(short(saved.state.session.account))} ↗</a>, agent-policy v7. Throwaway keys, kept in this tab only. The owner here is a software key, not a passkey.` : ''; $('tr-create').textContent = saved.state?.session?.account ? 'Continue the set-up' : 'Create a test treasury';
+  $('tr-acct').innerHTML = t && saved.state?.session?.account ? `Account <a href="https://stellar.expert/explorer/testnet/contract/${esc(saved.state.session.account)}" target="_blank" rel="noopener">${esc(short(saved.state.session.account))} ↗</a>, agent-policy v${esc(policyVersion(saved.state.session.agentPolicy) ?? '?')}. Throwaway keys, kept in this tab only. ${ownerNote()}` : ''; $('tr-create').textContent = saved.state?.session?.account ? 'Continue the set-up' : 'Create a test treasury';
   if (!bank) { $('tr-balance').innerHTML = $('tr-agents').innerHTML = $('tr-shared').innerHTML = ''; if (t && ready) $('tr-shared').innerHTML = '<p class="fine">Reading the ledger…</p>'; return; }
   let s; const from = bank; try { s = await bank.snapshot(); } catch { return doing('The ledger could not be read. Try again in a minute.'); } if (from !== bank) return;
   $('tr-balance').innerHTML = `<p class="fine">Balance</p><b>${esc(s.balances.USDC)} <small>USDC</small></b> <small>and ${esc(s.balances.XLM)} XLM</small>`;
@@ -367,15 +379,20 @@ async function setMode(m) {
   $('tr-run-kind').textContent = real() ? 'real testnet payments' : 'simulation'; $('tr-run-kind').className = 'pill'; doing(); receipts = real() ? saved.receipts ?? [] : []; clearWork(); await sim.reset(); drawReceipts(); drawOpen(); note(); await drawTreasury();
   if (m === 'live') await checkModel();
 }
+/** The recorded contests: read from the record that the build made (races.json), so the page itself knows no outcome. */
+let contests = null;
+async function drawRaces(chosen = 0) {
+  try { contests ??= await (await fetch('races.json')).json(); $('tr-races').innerHTML = racesHtml(contests.races, contests.check, chosen); } catch { $('tr-races').innerHTML = '<p class="fine">The record could not be loaded, so no contest is shown.</p>'; }
+}
 let ready = null;
-const open = () => (ready ??= (async () => { const snapshot = await (await fetch('agent/snapshot.json')).json(); sim = createSimulation({ snapshot, latencyMs: 350 }); connect(); await setMode(mode); })().catch(() => { ready = null; $('tr-note').innerHTML = '<b>This page could not be loaded completely.</b> Check your connection and open it again.'; }));
+const open = () => (ready ??= (async () => { const snapshot = await (await fetch('agent/snapshot.json')).json(); sim = createSimulation({ snapshot, latencyMs: 350 }); connect(); drawRaces(); await setMode(mode); })().catch(() => { ready = null; $('tr-note').innerHTML = '<b>This page could not be loaded completely.</b> Check your connection and open it again.'; }));
 addEventListener('view', (e) => { if (e.detail === 'treasury') open(); });
 root.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled || !sim) return; const d = b.dataset;
-  if (d.mode) return setMode(d.mode); if (d.env) return setEnv(d.env); if (d.settle) return settle(d.settle, b); if (b.id === 'tr-create') return create(b); if (d.tr === 'replay') return setMode('replay'); if (d.tr === 'script') return start(localTurn(scriptProvider), true);
+  if (d.mode) return setMode(d.mode); if (d.env) return setEnv(d.env); if (d.settle) return settle(d.settle, b); if (b.id === 'tr-create') return create(b); if (b.id === 'tr-confirm-yes' || b.id === 'tr-confirm-no') return answerSetup?.(b.id === 'tr-confirm-yes'); if (d.tr === 'replay') return setMode('replay'); if (d.tr === 'script') return start(localTurn(scriptProvider), true);
   if (d.ok) return decide(d.ok, 'approve'); if (d.no) return decide(d.no, 'decline'); if (d.offer) { b.disabled = true; offer(receipts[Number(d.offer)]); return $('tr-inbox-card').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   if (d.revoke) return guard(b, () => control('revoke', d.revoke)); if (d.try) return guard(b, async () => show(await TRY[d.try][1]()));
-  if (b.id === 'tr-last') return guard(b, lastDollar); if (b.id === 'tr-stop') return stopper?.abort(); if (b.id === 'tr-rp-play') return player && (player.playing ? player.pause() : player.play()); if (b.id === 'tr-rp-skip') return player?.skip(); if (b.id === 'tr-rp-restart') return restart(); if (b.id === 'tr-save') return save(); if (b.id === 'tr-reset') { if (!real()) return setMode(mode); if (busy || bank?.open().length || !confirm('Forget this test treasury and make a new one? Its keys are deleted from this tab.')) return drawOpen(); saved = { env: 'testnet' }; store(); connect(); return setMode(mode); }
+  if (d.race) return drawRaces(Number(d.race)); if (b.id === 'tr-last') return guard(b, lastDollar); if (b.id === 'tr-stop') return stopper?.abort(); if (b.id === 'tr-rp-play') return player && (player.playing ? player.pause() : player.play()); if (b.id === 'tr-rp-skip') return player?.skip(); if (b.id === 'tr-rp-restart') return restart(); if (b.id === 'tr-save') return save(); if (b.id === 'tr-reset') { if (!real()) return setMode(mode); if (busy || bank?.open().length || !confirm('Forget this test treasury and make a new one? Its keys are deleted from this tab.')) return drawOpen(); saved = { env: 'testnet' }; store(); connect(); return setMode(mode); }
   if (b.id === 'tr-suspend') return guard(b, async () => control((await need().snapshot()).suspended ? 'resume' : 'suspend'));
 });
 $('tr-form').addEventListener('submit', (ev) => { ev.preventDefault(); if (status?.available && status.provider?.kind === 'model') start(remoteTurn(), false); });

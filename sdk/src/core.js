@@ -73,14 +73,17 @@ export function authDigest(account, signaturePayload, ruleIds) {
   }).toXDR()));
 }
 
-/** The call behind a digest: { account, contractId, fn, args, ruleIds }. Throws when the digest is not exactly this authorization. */
+/** One contract argument, from base64 XDR to a plain value. For showing what will be signed; compare the XDR, not this. */
+export const readArg = (b64) => scValToNative(xdr.ScVal.fromXDR(b64, 'base64'));
+
+/** The call behind a digest: { account, contractId, fn, args, argsXdr, ruleIds }. Throws when the digest is not exactly this authorization. */
 export function callOf(digest, { account, authorization, ruleIds } = {}) {
   if (!authorization || !account || !ruleIds) throw new Error('The signature request does not say what it signs.');
   if (hex(authDigest(account, sha256(authorization), ruleIds)) !== hex(digest)) throw new Error('The signature request does not match its description.');
   const inv = xdr.HashIdPreimage.fromXDR(buf(authorization)).sorobanAuthorization().invocation(), f = inv.function();
   if (f.switch().name !== 'sorobanAuthorizedFunctionTypeContractFn' || inv.subInvocations().length) throw new Error('Only a single contract call can be signed.');
   const c = f.contractFn();
-  return { account, contractId: Address.fromScAddress(c.contractAddress()).toString(), fn: c.functionName().toString(), args: c.args().map(scValToNative), ruleIds: [...ruleIds] };
+  return { account, contractId: Address.fromScAddress(c.contractAddress()).toString(), fn: c.functionName().toString(), args: c.args().map(scValToNative), argsXdr: c.args().map((a) => a.toXDR('base64')), ruleIds: [...ruleIds] };
 }
 /** AuthPayload{context_rule_ids, signers: Map<Signer, Bytes>} with map keys in Soroban order. */
 export function authPayload(ruleIds, signed) {

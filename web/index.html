@@ -229,13 +229,20 @@
   <article class="card" id="tr-treasury"><header><h2>Shared treasury</h2><span id="tr-kind" class="pill"></span></header>
     <div class="tr-env" role="group" aria-label="Where payments happen"><button data-env="simulation" aria-pressed="true">Simulated payments</button><button data-env="testnet" aria-pressed="false">Real payments on testnet</button></div>
     <div id="tr-setup" hidden>
-      <p>You get your own throwaway treasury on Stellar testnet: one smart account, 40 test USDC and two agents. No wallet, no install. It takes about a minute and sends about eleven transactions, paid with free test money. Two of them keep the agents' records for 30 days, so their first payments do not carry that rent (at today's testnet rent price, about 100 test XLM each).</p>
+      <p>You get your own throwaway treasury on Stellar testnet: one smart account, 40 test USDC and two agents. No wallet, no install. It takes about a minute and sends about eleven transactions, paid with free test money. Two of them keep the agents' records for 30 days, so their first payments do not carry that rent (hundreds of free test XLM while testnet storage is expensive).</p>
       <fieldset class="tr-who tr-owner"><legend>Owner key (the second owner key is always an ML-DSA-44 key in this tab)</legend>
         <label class="chk"><input type="radio" name="owner" value="software" checked> A disposable key in this tab: no prompt, not a passkey</label>
         <label class="chk"><input type="radio" name="owner" value="passkey"> Your passkey: Touch ID or your device lock, asked for every owner signature</label>
         <p class="fine" id="tr-owner-why" hidden>Passkeys need https or localhost: open this page at localhost, not at an IP address.</p>
       </fieldset>
-      <ol id="tr-steps" class="tr-steps"></ol><div class="row"><button class="primary" id="tr-create">Create a test treasury</button></div>
+      <ol id="tr-steps" class="tr-steps"></ol>
+      <section id="tr-confirm" class="approval" aria-labelledby="tr-confirm-h" hidden>
+        <h3 id="tr-confirm-h">Check the settings before you sign</h3>
+        <p class="fine">Read from the exact calls that will be signed. The contracts enforce the limits. That you saw them is checked by this page only.</p>
+        <div id="tr-confirm-rows"></div><p class="fine" id="tr-confirm-how"></p>
+        <div class="row"><button class="primary" id="tr-confirm-yes" type="button">Approve these settings</button><button class="secondary" id="tr-confirm-no" type="button">Do not sign</button></div>
+      </section>
+      <div class="row"><button class="primary" id="tr-create">Create a test treasury</button></div>
       <p class="fine">The keys are made in this tab and deleted when you close it. Never send real funds here.</p>
     </div>
     <div id="tr-body">
@@ -264,6 +271,10 @@
       <p>Each agent has a budget of its own, but both draw on one shared budget. The agents first spend until about $1 of it is left. Then both ask for 1 USDC at the same moment.</p>
       <div class="row"><button class="primary" id="tr-last">Run it</button></div>
       <div id="tr-last-out" aria-live="polite"></div>
+    </article>
+    <article class="card" id="tr-races-card"><header><h2>The same contest, on the ledger</h2><span class="pill">recorded · Stellar testnet</span></header>
+      <p>Two agents, one shared budget, about one dollar left, two requests at the same moment. These are real transactions from earlier runs, not the simulation above.</p>
+      <div id="tr-races" aria-live="polite"><p class="fine">Loading the record…</p></div>
     </article>
     <article class="card"><header><h2>Make an agent do something it may not</h2></header>
       <p>Assume the model was fooled and asks for exactly this. The rules get the same request either way.</p>

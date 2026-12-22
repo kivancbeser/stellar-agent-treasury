@@ -17,6 +17,9 @@ copyFileSync(root + 'docs/v030/agent-desk-model-run.json', out + 'agent-run.json
 // The treasury's replay plays the two-agent recording (agent-run/2) when there is one; the playground and the judge tour keep the v0.3 one.
 if (existsSync(root + 'docs/full-orbit/agent-run-v4.json')) copyFileSync(root + 'docs/full-orbit/agent-run-v4.json', out + 'agent-run-2.json');
 copyFileSync(root + 'docs/v030/bench-v8-testnet.json', out + 'bench-v8.json');
+// The recorded contests for the last dollar: taken from the records, never written by hand (web/agent/races.js).
+const { racesOf } = await import('../web/agent/races.js'), record = (f) => JSON.parse(readFileSync(`${root}docs/full-orbit/${f}`, 'utf8'));
+writeFileSync(out + 'races.json', JSON.stringify({ races: racesOf([record('treasury-testnet.json'), record('races-testnet.json')]), check: record('races-check.json') }));
 copyFileSync(root + 'LICENSE', out + 'LICENSE.txt');
 // The page states exactly which source it was built from (version.json + git commit).
 const info = buildInfo(), esc = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

@@ -15,8 +15,8 @@ a real Touch ID prompt and not yet used for a testnet payment.
   amount and rule. Before a prompt opens, the signer decodes the authorization it is asked to sign, recomputes the digest from it, and
   compares the call with what was armed. Another amount, recipient, function or a digest that does not belong to its description is
   refused (`not-armed`, or an error), and the authenticator is not asked. One approval gives one signature, within two minutes.
-- Suspend, revoke and resume are armed the same way, each as its own exact call. The set-up arms its three `add_context_rule` calls on
-  the new account; their arguments (the limits) are not compared, because the owner is shown no terms for them.
+- Suspend, revoke and resume are armed the same way, each as its own exact call.
+- **The set-up is confirmed first**, see below. Its three calls are armed with every argument.
 - Owner actions run one at a time: a second click waits for the first prompt.
 - The system prompt itself shows the site, not the amount. The amount, asset and recipient are on the page, next to Approve, so a
   compromised page could show one thing and arm another. WebAuthn has no trusted display; this is a limit of passkeys, not only of this page.
@@ -24,6 +24,24 @@ a real Touch ID prompt and not yet used for a testnet payment.
   "waiting", the timeline says "Approval cancelled: nothing was signed". There is no fallback to a software key.
 - A recording states the method: `owner.method` is `passkey` or `software-key`; approval events carry the method.
 - WebAuthn needs a domain: `localhost` works, `127.0.0.1` does not, and the page disables the passkey choice there with the reason.
+
+## The set-up: approved terms, signed terms, terms on the ledger
+
+| Step | What happens |
+|---|---|
+| 1. Show | The page builds the three calls that will be signed: the emergency rule and one rule per agent. The confirmation shows the values **read back from those calls**, not from the form: treasury account, policy contract and version, each agent's name, key, limits, assets, recipients and expiry, the shared limit, the emergency contract and which keys may stop, start and change agents. A call the page cannot read stops the set-up |
+| 2. Approve | Only then are these calls armed, byte by byte. Decline: nothing is signed |
+| 3. Sign | The signer compares account, contract, function, rule and every argument. A changed limit, recipient or policy gets no prompt |
+| 4. Check | After the last transaction the page reads the rules from the ledger and compares them with the approved terms. A difference is `SETUP_MISMATCH`: the treasury is not offered for use |
+
+| Guarantee | Given by |
+|---|---|
+| The owner key signs only the approved calls | This page's code. A changed page could show one thing and arm another |
+| Both owner keys signed exactly these arguments | The contracts, through the signature |
+| Agents stay inside the limits on the ledger | The contracts, whatever the page does |
+| The rules on the ledger are the approved ones | The page's read-back. Anyone can repeat it: `node scripts/setup-readback.mjs` |
+
+This does not make the passkey prompt a trusted display. It shows the site, not the limits, and it does not prove who the person is.
 
 ## What the cryptographic evidence proves
 
@@ -42,9 +60,10 @@ the page, checks the person; that is established by the device, not by the ledge
 
 | Test | What it shows | Network |
 |---|---|---|
-| `sdk/test/passkey-owner.mjs` (10 checks) | creation; an assertion that passes the verifier's checks (type, challenge, UP, UV, signature); origin and RP ID bound in the browser; the gate (no prompt unarmed, one use); failed user verification and a timeout both end as `passkey-cancelled`; the set-up choice and its labels; the choice disabled at an IP address | local site only |
+| `sdk/test/passkey-owner.mjs` (15 checks) | creation; an assertion that passes the verifier's checks (type, challenge, UP, UV, signature); origin and RP ID bound in the browser; the gate (no prompt unarmed, one use); failed user verification and a timeout both end as `passkey-cancelled`; the set-up choice and its labels; the choice disabled at an IP address; the set-up confirmation, decline and approve | local site only |
 | `sdk/test/passkey-verifier-sim.mjs` (4 checks) | the deployed verifier accepts the passkey assertion, refuses it for another digest (#3114), accepts a software key that sets UV, refuses one without UV (#3117) | testnet RPC simulation, nothing sent |
-| `sdk/test/passkey-binding.mjs` (8 tests) | the real payment code with a stand-in RPC, shop and authenticator: an approved payment carries both owner signatures; another amount, recipient or function gets no prompt; one approval, one signature; a wrong digest or an RPC that swaps the call gets nothing; a closed prompt sends nothing; suspend, revoke, resume and the set-up work | offline |
+| `sdk/test/passkey-binding.mjs` (13 tests) | the real payment code with a stand-in RPC, shop and authenticator: an approved payment carries both owner signatures; another amount, recipient or function gets no prompt; one approval, one signature; a wrong digest or an RPC that swaps the call gets nothing; a closed prompt sends nothing; suspend, revoke, resume and the set-up work; a set-up call with another limit, recipient, policy or key gets no prompt; a ledger that differs from the approved terms is reported | offline |
+| `scripts/setup-readback.mjs` | the read-back finds the approved rules on four real accounts (v7 and v8) and notices a changed limit on each | testnet, read-only |
 | `scripts/test-coordination.mjs` | a cancelled passkey approval returns the request to waiting and pays nothing | offline |
 
 ## Not done

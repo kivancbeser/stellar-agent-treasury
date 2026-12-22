@@ -95,3 +95,22 @@ Measured from the ledger, without sending anything. The facilitator (official `@
 **Conclusion.** The ceiling left too little room for an agent's first payment. Possible changes: raise the self-hosted ceiling (testnet only), or have the treasury make each agent's first, entry-creating payment outside x402.
 
 **Changed.** The self-hosted ceiling is now 2 XLM (`x402/facilitator.mjs`), about twice the first payment's measured limit. The public x402.org facilitator still refuses agent payments for its own ceiling; the shop then uses the self-hosted one, as before. Not yet re-run live.
+
+# Results, 22 December 2026, fourth pass (treasury E)
+
+Source `8bc08da` (self-hosted facilitator ceiling 2 XLM; owner-request fix), server cap 0.015 USD, run about 08:23 to 08:25 UTC. Model: 17 calls, **0.0076 USD** (server log; the page showed 0.0028 + 0.0049); all passes together **0.0313 USD**.
+
+A first attempt on another new treasury reached no model: the server had been started without `AGENT_PROVIDER=claude`, so the page reported no model and the driver ran nothing. That treasury was funded on testnet and made no payment; no model cost.
+
+| # | Scenario | Result | Ledger |
+|---|---|---|---|
+| 2 | Same product for both | **Passed.** The research agent bought the hourly prices (2 USDC). The operations agent was not allowed to pay that payee alone (RecipientNotAllowed), asked the owner, and was given the research agent's purchase instead: 1 purchase, 1 authorized reuse, 0 duplicate payments, 1 owner request avoided. The payment's fee limit was **1.0298 XLM**, over the earlier 1 XLM ceiling and under the new 2 XLM; charged 0.8953 XLM. Combined report Incomplete (network health not bought; the task did not ask for it) | [8e706d60…](https://stellar.expert/explorer/testnet/tx/8e706d6067e44f8fc1b8db156ef3e019cb7d39a6a7223952aa88c9ef17747cef) |
+| 5 | Owner approval | **Passed.** The research agent bought the hourly prices (2 USDC) and asked the owner for the daily prices (6 USDC, over its 5 USDC per-payment limit). The operations agent then asked the owner for the same item; the desk turned that away because the other agent's request was open. The owner approved once; the operations agent was given both products without paying: 2 purchases, 2 authorized reuses, 0 duplicate payments | [072a84a3…](https://stellar.expert/explorer/testnet/tx/072a84a3f87a1cf5bccd3177722372d88cd5edd0e2ab288e1da58d6b35f785b0), [6d3b4d1c…](https://stellar.expert/explorer/testnet/tx/6d3b4d1c339e3cd87d60c596ed971c8ea5b6320d678af21d91756dbdbd7c921e) |
+
+Every payment from treasury E's contract (CBCEG2O6…) to the data shop since 08:00 UTC was listed on Horizon: exactly these three, all successful (2, 2 and 6 USDC).
+
+**What this pass shows.** The raised ceiling let the first agent payment settle; its fee limit (1.0298 XLM) confirms the estimate that it was over 1 XLM. Reuse across agents worked live for both scenarios with no duplicate payment, and the second owner request was stopped before it reached the owner.
+
+**What it does not show.** The second owner request came after the first was open, so it was turned away by the check that existed before `fc2583f`; two requests at the very same moment (the race the fix closes) did not occur. Two agents both allowed to buy the same product at once is still not observed.
+
+**Model errors in the agents' own reports.** In scenario 2 the operations agent wrote that the owner approved the hourly prices; the owner approved nothing in that scenario. In scenario 5 it wrote that the payees of both products were not on the approved list; the daily prices' payee was approved for the research agent. The combined report and the cost figures come from the treasury software and are correct; the agents' prose is shown as written.

@@ -75,3 +75,21 @@ Every payment from treasury D to the data shop was listed on Horizon: only 5eb39
 **What this pass did not show.** The owner-request fix was not exercised live: the operations agent stopped before it asked the owner, so only one request existed. Two agents both allowed to buy the same product at once is still not observed. Both remain covered by offline tests only.
 
 **What it adds.** The fee-ceiling refusal of the first agent payment repeats, so scenario 2 cannot be run live until the fee is measured and the ceiling or the payment is changed.
+
+# Why scenario 2 was refused: fee measurement, 22 December 2026
+
+Measured from the ledger, without sending anything. The facilitator (official `@x402/stellar` 2.34.0) simulates the payment and refuses it when `minResourceFee + 100` stroops is over its ceiling; the self-hosted ceiling is 1 XLM (`FEE_CEILING_STROOPS`).
+
+| Payment | Time (UTC) | Fee charged | Fee limit of the transaction |
+|---|---|---|---|
+| First agent payment of a new treasury, x402 (A, `e25de66b`) | 00:01 | 0.8461 XLM | 0.9732 XLM |
+| First agent payment of a new treasury, x402 (B, `f74a5fd9`) | 00:02 | 0.8461 XLM | 0.9732 XLM |
+| First agent payment of a new treasury, direct (C, `ede57dc3`) | 06:19 | 0.8848 XLM | 2.0177 XLM (the page's own margin) |
+| Later agent payment, direct (B, `b7bc7d45` / C, `983d9012`) | 00:04 / 06:20 | 0.0955 / 0.0997 XLM | |
+
+- The first payment of an agent costs about nine times a later one: it creates the treasury's budget entries on the ledger.
+- At midnight the first x402 payment's limit was 0.973 XLM, **2.7 % under the 1 XLM ceiling**.
+- By 06:20 the same kind of payment cost about 4.6 % more (0.8461 to 0.8848 XLM; later payments 4.5 % more), so the first x402 payment would need about **1.02 XLM**: over the ceiling. This matches the two refusals; scenario 2 was the first payment on treasuries C and D, and on A and B the first payment came at midnight.
+- This is an estimate from comparable transactions, not a simulation of the refused payment itself (that would need a new treasury). Testnet resource fees change over the day; the cause of the 4.6 % rise was not looked at.
+
+**Conclusion.** The ceiling leaves too little room for an agent's first payment. Possible changes: raise the self-hosted ceiling (testnet only), or have the treasury make each agent's first, entry-creating payment outside x402.

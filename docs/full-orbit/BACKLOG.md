@@ -7,7 +7,7 @@ Order is the working order. "Approval" means the project owner has to say yes fi
 |---|---|---|
 | 1 | 24-hour v7/v8 measurement: `mid`, `observe`, `finish` on 21 December | `finish` passed on four accounts; `mid` and `observe` missed |
 | 2 | First paid evaluation, then one live run with testnet payments, all recorded | Approval: credential, spending |
-| 3 | Replace the replay with a run from this version, if there is a complete one | 2 |
+| 3 | Replace the replay with a run from this version: replay and recording done locally (`docs/full-orbit/RECORDING.md`); the recording itself still to be made | Approval: model and testnet spending |
 | 4 | Public repository, own Vercel project, spend limit, first deployment. Never the Build Your Bridge project or address | Approval: each |
 | 5 | Judge guide, README and video for v0.4.0, checked from a clean checkout | 2 |
 

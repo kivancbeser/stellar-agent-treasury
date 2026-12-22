@@ -114,3 +114,9 @@ Every payment from treasury E's contract (CBCEG2O6…) to the data shop since 08
 **What it does not show.** The second owner request came after the first was open, so it was turned away by the check that existed before `fc2583f`; two requests at the very same moment (the race the fix closes) did not occur. Two agents both allowed to buy the same product at once is still not observed.
 
 **Model error in an agent's own report.** In scenario 2 the operations agent wrote that the owner approved the hourly prices; the owner approved nothing in that scenario. The combined report and the cost figures come from the treasury software and are correct; the agents' prose is shown as written.
+
+# Completion rule changed after these passes (22 December 2026)
+
+Every pass above used the old rule: a combined report was complete only with market data **and** network health, whatever the task asked. So scenario 2 on treasury E (a market-only question, answered with purchased prices) was labelled Incomplete for lacking network health. The results above are left as they were recorded.
+
+Since `e89b9c8` the needs are read from the task text by fixed rules (`web/agent/requirements.js`): a market question needs prices, a network question needs the network report, an operational assessment needs both, a comparison of the last hour with the last 20 hours needs both price windows (told apart by the hours the purchased data covers). A task the rules cannot read still needs both datasets, and a model's report never counts as evidence. Under the new rule scenario 2 on treasury E would be complete, scenario 5 on treasury E (hourly and daily prices bought) would be complete, and scenarios 1, 3 and 4 still need both datasets. This is worked out from the recorded purchases, not re-run.

@@ -92,4 +92,6 @@ Measured from the ledger, without sending anything. The facilitator (official `@
 - By 06:20 the same kind of payment cost about 4.6 % more (0.8461 to 0.8848 XLM; later payments 4.5 % more), so the first x402 payment would need about **1.02 XLM**: over the ceiling. This matches the two refusals; scenario 2 was the first payment on treasuries C and D, and on A and B the first payment came at midnight.
 - This is an estimate from comparable transactions, not a simulation of the refused payment itself (that would need a new treasury). Testnet resource fees change over the day; the cause of the 4.6 % rise was not looked at.
 
-**Conclusion.** The ceiling leaves too little room for an agent's first payment. Possible changes: raise the self-hosted ceiling (testnet only), or have the treasury make each agent's first, entry-creating payment outside x402.
+**Conclusion.** The ceiling left too little room for an agent's first payment. Possible changes: raise the self-hosted ceiling (testnet only), or have the treasury make each agent's first, entry-creating payment outside x402.
+
+**Changed.** The self-hosted ceiling is now 2 XLM (`x402/facilitator.mjs`), about twice the first payment's measured limit. The public x402.org facilitator still refuses agent payments for its own ceiling; the shop then uses the self-hosted one, as before. Not yet re-run live.

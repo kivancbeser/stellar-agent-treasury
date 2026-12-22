@@ -45,3 +45,8 @@ test('own facilitator: settlements run one after another, and a failure does not
   const r = await Promise.allSettled([oneAtATime(settle('a', 30)), oneAtATime(settle('b', 5, true)), oneAtATime(settle('c', 5))]);
   assert.deepEqual(order, ['a', 'b', 'c']); assert.deepEqual(r.map((x) => x.status), ['fulfilled', 'rejected', 'fulfilled']);
 });
+
+test('own facilitator: the fee ceiling leaves room for an agent\'s first payment (0.973 XLM limit seen on testnet)', async () => {
+  const { FEE_CEILING_STROOPS } = await import('./facilitator.mjs');
+  assert.equal(FEE_CEILING_STROOPS, 20_000_000); assert.ok(FEE_CEILING_STROOPS > 1.5 * 9_732_109, 'at least 50 % above the first payment measured');
+});

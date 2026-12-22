@@ -1,17 +1,17 @@
 {
  "what": "LOCAL measurement of the deployed policy Wasm, priced with current testnet settings. No transaction.",
- "at": "2026-12-22T18:28:27.829Z",
+ "at": "2026-12-22T19:18:52.683Z",
  "prices": {
-  "ledger": 6388089,
-  "at": "2026-12-22T18:28:27.829Z",
-  "liveBytes": 7225097154,
+  "ledger": 6388694,
+  "at": "2026-12-22T19:18:52.683Z",
+  "liveBytes": 7247953416.566667,
   "curve": {
-   "target": 7000000000,
+   "target": 9000000000,
    "low": -17000,
    "high": 10000,
    "growth": 5000
   },
-  "rent1kb": 4352029,
+  "rent1kb": 4744,
   "rent1kbAtTarget": 10000,
   "fees": {
    "instruction": 3,
@@ -32,7 +32,7 @@
   }
  },
  "rentPrices": {
-  "now": 4352029,
+  "now": 4744,
   "atTarget": 10000
  },
  "unit": "test XLM",
@@ -55,18 +55,18 @@
    "version": "v7",
    "payments": 1,
    "now": {
-    "registerAgents": 312.9593,
-    "emergencyRule": 32.9648,
+    "registerAgents": 0.3492,
+    "emergencyRule": 0.0372,
     "keepAlive": 0,
     "firstPayments": [
-     392.2129
+     0.43
     ],
     "laterMedian": null,
     "laterHighest": null,
-    "largestSetupStep": 177.9378,
-    "allPayments": 392.2129,
-    "total": 738.137,
-    "paymentsAboveShopLimit": 1
+    "largestSetupStep": 0.1983,
+    "allPayments": 0.43,
+    "total": 0.8165,
+    "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
     "registerAgents": 0.7272,
@@ -88,18 +88,18 @@
    "version": "v8",
    "payments": 1,
    "now": {
-    "registerAgents": 569.1964,
-    "emergencyRule": 32.9648,
+    "registerAgents": 0.6265,
+    "emergencyRule": 0.0372,
     "keepAlive": 0,
     "firstPayments": [
-     110.0966
+     0.1218
     ],
     "laterMedian": null,
     "laterHighest": null,
-    "largestSetupStep": 303.155,
-    "allPayments": 110.0966,
-    "total": 712.2579,
-    "paymentsAboveShopLimit": 1
+    "largestSetupStep": 0.3338,
+    "allPayments": 0.1218,
+    "total": 0.7856,
+    "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
     "registerAgents": 1.3139,
@@ -121,19 +121,19 @@
    "version": "v7",
    "payments": 10,
    "now": {
-    "registerAgents": 312.9593,
-    "emergencyRule": 32.9648,
+    "registerAgents": 0.3492,
+    "emergencyRule": 0.0372,
     "keepAlive": 0,
     "firstPayments": [
-     392.2129,
-     366.1696
+     0.43,
+     0.4015
     ],
-    "laterMedian": 43.4873,
-    "laterHighest": 43.5108,
-    "largestSetupStep": 177.9378,
-    "allPayments": 1106.214,
-    "total": 1452.1381,
-    "paymentsAboveShopLimit": 10
+    "laterMedian": 0.0494,
+    "laterHighest": 0.0494,
+    "largestSetupStep": 0.1983,
+    "allPayments": 1.2264,
+    "total": 1.6129,
+    "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
     "registerAgents": 0.7272,
@@ -156,19 +156,19 @@
    "version": "v8",
    "payments": 10,
    "now": {
-    "registerAgents": 569.1964,
-    "emergencyRule": 32.9648,
+    "registerAgents": 0.6265,
+    "emergencyRule": 0.0372,
     "keepAlive": 0,
     "firstPayments": [
-     110.0966,
-     83.1613
+     0.1218,
+     0.0924
     ],
-    "laterMedian": 0.2737,
-    "laterHighest": 0.2966,
-    "largestSetupStep": 303.155,
-    "allPayments": 195.4764,
-    "total": 797.6377,
-    "paymentsAboveShopLimit": 2
+    "laterMedian": 0.0018,
+    "laterHighest": 0.0018,
+    "largestSetupStep": 0.3338,
+    "allPayments": 0.2283,
+    "total": 0.892,
+    "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
     "registerAgents": 1.3139,
@@ -191,19 +191,19 @@
    "version": "v7",
    "payments": 10,
    "now": {
-    "registerAgents": 312.9593,
-    "emergencyRule": 32.9648,
+    "registerAgents": 0.3492,
+    "emergencyRule": 0.0372,
     "keepAlive": 0,
     "firstPayments": [
-     392.2129,
-     371.4713
+     0.43,
+     0.4076
     ],
-    "laterMedian": 35.8676,
-    "laterHighest": 46.8689,
-    "largestSetupStep": 177.9378,
-    "allPayments": 1061.6266,
-    "total": 1407.5507,
-    "paymentsAboveShopLimit": 10
+    "laterMedian": 0.0418,
+    "laterHighest": 0.0542,
+    "largestSetupStep": 0.1983,
+    "allPayments": 1.1844,
+    "total": 1.5709,
+    "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
     "registerAgents": 0.7272,
@@ -226,19 +226,19 @@
    "version": "v8",
    "payments": 10,
    "now": {
-    "registerAgents": 569.1964,
-    "emergencyRule": 32.9648,
+    "registerAgents": 0.6265,
+    "emergencyRule": 0.0372,
     "keepAlive": 0,
     "firstPayments": [
-     110.0966,
-     90.8643
+     0.1218,
+     0.1011
     ],
-    "laterMedian": 11.6045,
-    "laterHighest": 22.6058,
-    "largestSetupStep": 303.155,
-    "allPayments": 304.798,
-    "total": 906.9592,
-    "paymentsAboveShopLimit": 10
+    "laterMedian": 0.0147,
+    "laterHighest": 0.0272,
+    "largestSetupStep": 0.3338,
+    "allPayments": 0.3533,
+    "total": 1.017,
+    "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
     "registerAgents": 1.3139,
@@ -261,19 +261,19 @@
    "version": "v7",
    "payments": 100,
    "now": {
-    "registerAgents": 312.9593,
-    "emergencyRule": 32.9648,
+    "registerAgents": 0.3492,
+    "emergencyRule": 0.0372,
     "keepAlive": 0,
     "firstPayments": [
-     392.2129,
-     367.4295
+     0.43,
+     0.4028
     ],
-    "laterMedian": 0.0107,
-    "laterHighest": 43.2408,
-    "largestSetupStep": 177.9378,
-    "allPayments": 1545.3823,
-    "total": 1891.3065,
-    "paymentsAboveShopLimit": 28
+    "laterMedian": 0.0016,
+    "laterHighest": 0.0491,
+    "largestSetupStep": 0.1983,
+    "allPayments": 1.8673,
+    "total": 2.2538,
+    "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
     "registerAgents": 0.7272,
@@ -296,19 +296,19 @@
    "version": "v8",
    "payments": 100,
    "now": {
-    "registerAgents": 569.1964,
-    "emergencyRule": 32.9648,
+    "registerAgents": 0.6265,
+    "emergencyRule": 0.0372,
     "keepAlive": 0,
     "firstPayments": [
-     110.0966,
-     83.4842
+     0.1218,
+     0.0927
     ],
-    "laterMedian": 0.0104,
-    "laterHighest": 19.3418,
-    "largestSetupStep": 303.155,
-    "allPayments": 323.402,
-    "total": 925.5632,
-    "paymentsAboveShopLimit": 20
+    "laterMedian": 0.0014,
+    "laterHighest": 0.0236,
+    "largestSetupStep": 0.3338,
+    "allPayments": 0.4994,
+    "total": 1.1631,
+    "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
     "registerAgents": 1.3139,
@@ -331,19 +331,19 @@
    "version": "v7",
    "payments": 100,
    "now": {
-    "registerAgents": 312.9593,
-    "emergencyRule": 32.9648,
+    "registerAgents": 0.3492,
+    "emergencyRule": 0.0372,
     "keepAlive": 0,
     "firstPayments": [
-     392.2129,
-     369.8836
+     0.43,
+     0.4055
     ],
-    "laterMedian": 17.9634,
-    "laterHighest": 42.715,
-    "largestSetupStep": 177.9378,
-    "allPayments": 1940.9633,
-    "total": 2286.8874,
-    "paymentsAboveShopLimit": 54
+    "laterMedian": 0.0218,
+    "laterHighest": 0.0485,
+    "largestSetupStep": 0.1983,
+    "allPayments": 2.3195,
+    "total": 2.706,
+    "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
     "registerAgents": 0.7272,
@@ -366,19 +366,19 @@
    "version": "v8",
    "payments": 100,
    "now": {
-    "registerAgents": 569.1964,
-    "emergencyRule": 32.9648,
+    "registerAgents": 0.6265,
+    "emergencyRule": 0.0372,
     "keepAlive": 0,
     "firstPayments": [
-     110.0966,
-     84.113
+     0.1218,
+     0.0934
     ],
-    "laterMedian": 4.0635,
-    "laterHighest": 15.0648,
-    "largestSetupStep": 303.155,
-    "allPayments": 552.9273,
-    "total": 1155.0886,
-    "paymentsAboveShopLimit": 52
+    "laterMedian": 0.006,
+    "laterHighest": 0.0184,
+    "largestSetupStep": 0.3338,
+    "allPayments": 0.7657,
+    "total": 1.4294,
+    "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
     "registerAgents": 1.3139,
@@ -401,18 +401,18 @@
    "version": "v7",
    "payments": 1,
    "now": {
-    "registerAgents": 312.9593,
-    "emergencyRule": 32.9648,
-    "keepAlive": 706.7955,
+    "registerAgents": 0.3492,
+    "emergencyRule": 0.0372,
+    "keepAlive": 0.7705,
     "firstPayments": [
-     43.5303
+     0.0494
     ],
     "laterMedian": null,
     "laterHighest": null,
-    "largestSetupStep": 177.9378,
-    "allPayments": 43.5303,
-    "total": 1096.2499,
-    "paymentsAboveShopLimit": 1
+    "largestSetupStep": 0.1983,
+    "allPayments": 0.0494,
+    "total": 1.2063,
+    "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
     "registerAgents": 0.7272,
@@ -434,17 +434,17 @@
    "version": "v8",
    "payments": 1,
    "now": {
-    "registerAgents": 569.1964,
-    "emergencyRule": 32.9648,
-    "keepAlive": 227.4424,
+    "registerAgents": 0.6265,
+    "emergencyRule": 0.0372,
+    "keepAlive": 0.2479,
     "firstPayments": [
-     1.0985
+     0.0026
     ],
     "laterMedian": null,
     "laterHighest": null,
-    "largestSetupStep": 303.155,
-    "allPayments": 1.0985,
-    "total": 830.7022,
+    "largestSetupStep": 0.3338,
+    "allPayments": 0.0026,
+    "total": 0.9143,
     "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
@@ -467,19 +467,19 @@
    "version": "v7",
    "payments": 10,
    "now": {
-    "registerAgents": 312.9593,
-    "emergencyRule": 32.9648,
-    "keepAlive": 706.7955,
+    "registerAgents": 0.3492,
+    "emergencyRule": 0.0372,
+    "keepAlive": 0.7705,
     "firstPayments": [
-     43.5303,
-     43.5202
+     0.0494,
+     0.0494
     ],
-    "laterMedian": 43.4799,
-    "laterHighest": 43.5101,
-    "largestSetupStep": 177.9378,
-    "allPayments": 434.8497,
-    "total": 1487.5693,
-    "paymentsAboveShopLimit": 10
+    "laterMedian": 0.0494,
+    "laterHighest": 0.0494,
+    "largestSetupStep": 0.1983,
+    "allPayments": 0.4937,
+    "total": 1.6506,
+    "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
     "registerAgents": 0.7272,
@@ -502,18 +502,18 @@
    "version": "v8",
    "payments": 10,
    "now": {
-    "registerAgents": 569.1964,
-    "emergencyRule": 32.9648,
-    "keepAlive": 227.4424,
+    "registerAgents": 0.6265,
+    "emergencyRule": 0.0372,
+    "keepAlive": 0.2479,
     "firstPayments": [
-     1.0985,
-     0.2755
+     0.0026,
+     0.0018
     ],
-    "laterMedian": 0.2737,
-    "laterHighest": 0.2966,
-    "largestSetupStep": 303.155,
-    "allPayments": 3.5926,
-    "total": 833.1963,
+    "laterMedian": 0.0018,
+    "laterHighest": 0.0018,
+    "largestSetupStep": 0.3338,
+    "allPayments": 0.0185,
+    "total": 0.9302,
     "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
@@ -537,19 +537,19 @@
    "version": "v7",
    "payments": 10,
    "now": {
-    "registerAgents": 312.9593,
-    "emergencyRule": 32.9648,
-    "keepAlive": 1075.7992,
+    "registerAgents": 0.3492,
+    "emergencyRule": 0.0372,
+    "keepAlive": 1.1727,
     "firstPayments": [
-     58.037,
-     37.7278
+     0.0652,
+     0.0429
     ],
-    "laterMedian": 0.0106,
-    "laterHighest": 0.0106,
-    "largestSetupStep": 177.9378,
-    "allPayments": 95.8497,
-    "total": 1517.573,
-    "paymentsAboveShopLimit": 2
+    "laterMedian": 0.0016,
+    "laterHighest": 0.0016,
+    "largestSetupStep": 0.1983,
+    "allPayments": 0.1206,
+    "total": 1.6798,
+    "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
     "registerAgents": 0.7272,
@@ -572,18 +572,18 @@
    "version": "v8",
    "payments": 10,
    "now": {
-    "registerAgents": 569.1964,
-    "emergencyRule": 32.9648,
-    "keepAlive": 372.5585,
+    "registerAgents": 0.6265,
+    "emergencyRule": 0.0372,
+    "keepAlive": 0.4061,
     "firstPayments": [
-     1.0985,
-     0.5545
+     0.0026,
+     0.0021
     ],
-    "laterMedian": 0.5545,
-    "laterHighest": 0.5545,
-    "largestSetupStep": 303.155,
-    "allPayments": 6.0891,
-    "total": 980.8088,
+    "laterMedian": 0.0021,
+    "laterHighest": 0.0021,
+    "largestSetupStep": 0.3338,
+    "allPayments": 0.0211,
+    "total": 1.091,
     "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
@@ -607,19 +607,19 @@
    "version": "v7",
    "payments": 100,
    "now": {
-    "registerAgents": 312.9593,
-    "emergencyRule": 32.9648,
-    "keepAlive": 1075.7992,
+    "registerAgents": 0.3492,
+    "emergencyRule": 0.0372,
+    "keepAlive": 1.1727,
     "firstPayments": [
-     58.037,
-     57.892
+     0.0652,
+     0.065
     ],
-    "laterMedian": 0.0107,
-    "laterHighest": 57.7469,
-    "largestSetupStep": 177.9378,
-    "allPayments": 574.8035,
-    "total": 1996.5268,
-    "paymentsAboveShopLimit": 10
+    "laterMedian": 0.0016,
+    "laterHighest": 0.0649,
+    "largestSetupStep": 0.1983,
+    "allPayments": 0.7921,
+    "total": 2.3512,
+    "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
     "registerAgents": 0.7272,
@@ -642,18 +642,18 @@
    "version": "v8",
    "payments": 100,
    "now": {
-    "registerAgents": 569.1964,
-    "emergencyRule": 32.9648,
-    "keepAlive": 372.5585,
+    "registerAgents": 0.6265,
+    "emergencyRule": 0.0372,
+    "keepAlive": 0.4061,
     "firstPayments": [
-     1.0985,
-     0.2632
+     0.0026,
+     0.0017
     ],
-    "laterMedian": 0.0104,
-    "laterHighest": 0.893,
-    "largestSetupStep": 303.155,
-    "allPayments": 20.7279,
-    "total": 995.4476,
+    "laterMedian": 0.0014,
+    "laterHighest": 0.0024,
+    "largestSetupStep": 0.3338,
+    "allPayments": 0.1604,
+    "total": 1.2303,
     "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
@@ -677,19 +677,19 @@
    "version": "v7",
    "payments": 100,
    "now": {
-    "registerAgents": 312.9593,
-    "emergencyRule": 32.9648,
-    "keepAlive": 1715.9827,
+    "registerAgents": 0.3492,
+    "emergencyRule": 0.0372,
+    "keepAlive": 1.8705,
     "firstPayments": [
-     84.1492,
-     83.7412
+     0.0937,
+     0.0932
     ],
-    "laterMedian": 0.0106,
-    "laterHighest": 83.3332,
-    "largestSetupStep": 177.9378,
-    "allPayments": 335.1693,
-    "total": 2397.0761,
-    "paymentsAboveShopLimit": 4
+    "laterMedian": 0.0016,
+    "laterHighest": 0.0928,
+    "largestSetupStep": 0.1983,
+    "allPayments": 0.5242,
+    "total": 2.7812,
+    "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {
     "registerAgents": 0.7272,
@@ -712,18 +712,18 @@
    "version": "v8",
    "payments": 100,
    "now": {
-    "registerAgents": 569.1964,
-    "emergencyRule": 32.9648,
-    "keepAlive": 609.744,
+    "registerAgents": 0.6265,
+    "emergencyRule": 0.0372,
+    "keepAlive": 0.6647,
     "firstPayments": [
-     1.0985,
-     0.2391
+     0.0026,
+     0.0017
     ],
-    "laterMedian": 0.5409,
-    "laterHighest": 0.6573,
-    "largestSetupStep": 303.155,
-    "allPayments": 28.6965,
-    "total": 1240.6019,
+    "laterMedian": 0.002,
+    "laterHighest": 0.0022,
+    "largestSetupStep": 0.3338,
+    "allPayments": 0.171,
+    "total": 1.4994,
     "paymentsAboveShopLimit": 0
    },
    "atTargetPrice": {

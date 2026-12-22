@@ -1,18 +1,18 @@
 {
  "what": "SIMULATION on current testnet state, nothing sent",
- "at": "2026-12-22T18:28:27.827Z",
+ "at": "2026-12-22T19:18:52.689Z",
  "unit": "stroops (1 XLM = 10,000,000)",
  "prices": {
-  "ledger": 6388089,
-  "at": "2026-12-22T18:28:27.827Z",
-  "liveBytes": 7225097154,
+  "ledger": 6388694,
+  "at": "2026-12-22T19:18:52.689Z",
+  "liveBytes": 7247953416.566667,
   "curve": {
-   "target": 7000000000,
+   "target": 9000000000,
    "low": -17000,
    "high": 10000,
    "growth": 5000
   },
-  "rent1kb": 4352029,
+  "rent1kb": 4744,
   "rent1kbAtTarget": 10000,
   "fees": {
    "instruction": 3,
@@ -38,64 +38,64 @@
    "account": "CCY6RK4DFWKJ2RQDBRCA7E3RQTZAOMLFPV5Y6ZJ7GIZLQ32I47AXWOTZ",
    "operations": {
     "create the smart account": {
-     "feeStroops": 648025574,
-     "rentEventsAndMarginStroops": 648014986,
+     "feeStroops": 735571,
+     "rentEventsAndMarginStroops": 724983,
      "instructions": 2806130,
      "writeBytes": 1332,
      "entriesWritten": 6
     },
     "add the emergency rule": {
-     "feeStroops": 180667428,
-     "rentEventsAndMarginStroops": 180645542,
+     "feeStroops": 231245,
+     "rentEventsAndMarginStroops": 209359,
      "instructions": 9170973,
      "writeBytes": 956,
      "entriesWritten": 4
     },
     "register one more agent": {
-     "feeStroops": 1043182573,
-     "rentEventsAndMarginStroops": 1043144943,
+     "feeStroops": 1194230,
+     "rentEventsAndMarginStroops": 1156600,
      "instructions": 12939126,
      "writeBytes": 3080,
      "entriesWritten": 10
     },
     "agent payment, next day": {
-     "feeStroops": 484701377,
-     "rentEventsAndMarginStroops": 484684667,
+     "feeStroops": 552255,
+     "rentEventsAndMarginStroops": 535545,
      "instructions": 6677960,
      "writeBytes": 1788,
      "entriesWritten": 6
     },
     "owner-approved payment": {
-     "feeStroops": 131822,
-     "rentEventsAndMarginStroops": 112527,
+     "feeStroops": 27688,
+     "rentEventsAndMarginStroops": 8393,
      "instructions": 7803271,
      "writeBytes": 440,
      "entriesWritten": 3
     },
     "suspend": {
-     "feeStroops": 641446695,
-     "rentEventsAndMarginStroops": 641438497,
+     "feeStroops": 718204,
+     "rentEventsAndMarginStroops": 710006,
      "instructions": 5554800,
      "writeBytes": 204,
      "entriesWritten": 2
     },
     "revoke": {
-     "feeStroops": 645339980,
-     "rentEventsAndMarginStroops": 645331727,
+     "feeStroops": 722525,
+     "rentEventsAndMarginStroops": 714272,
      "instructions": 5552807,
      "writeBytes": 212,
      "entriesWritten": 2
     },
     "resume": {
-     "feeStroops": 267004621,
-     "rentEventsAndMarginStroops": 266984816,
+     "feeStroops": 319791,
+     "rentEventsAndMarginStroops": 299986,
      "instructions": 8668664,
      "writeBytes": 200,
      "entriesWritten": 3
     },
     "change the shared limit": {
-     "feeStroops": 129690,
-     "rentEventsAndMarginStroops": 111672,
+     "feeStroops": 25556,
+     "rentEventsAndMarginStroops": 7538,
      "instructions": 8328238,
      "writeBytes": 488,
      "entriesWritten": 2
@@ -107,64 +107,64 @@
    "account": "CDDHJYLGU5J7HFNL3ZSWWM22M3PLDVMX6EW6KG2LLIIZ226F4JLW3GFI",
    "operations": {
     "create the smart account": {
-     "feeStroops": 648025574,
-     "rentEventsAndMarginStroops": 648014986,
-     "instructions": 2805027,
+     "feeStroops": 735572,
+     "rentEventsAndMarginStroops": 724983,
+     "instructions": 2808550,
      "writeBytes": 1332,
      "entriesWritten": 6
     },
     "add the emergency rule": {
-     "feeStroops": 180662505,
-     "rentEventsAndMarginStroops": 180640619,
+     "feeStroops": 231240,
+     "rentEventsAndMarginStroops": 209354,
      "instructions": 9170973,
      "writeBytes": 956,
      "entriesWritten": 4
     },
     "register one more agent": {
-     "feeStroops": 2199364294,
-     "rentEventsAndMarginStroops": 2199330148,
+     "feeStroops": 2450388,
+     "rentEventsAndMarginStroops": 2416242,
      "instructions": 12748211,
      "writeBytes": 2356,
      "entriesWritten": 8
     },
     "agent payment, next day": {
-     "feeStroops": 10564019,
-     "rentEventsAndMarginStroops": 10549327,
+     "feeStroops": 35685,
+     "rentEventsAndMarginStroops": 20993,
      "instructions": 6585672,
      "writeBytes": 932,
      "entriesWritten": 5
     },
     "owner-approved payment": {
-     "feeStroops": 131822,
-     "rentEventsAndMarginStroops": 112527,
+     "feeStroops": 27688,
+     "rentEventsAndMarginStroops": 8393,
      "instructions": 7803271,
      "writeBytes": 440,
      "entriesWritten": 3
     },
     "suspend": {
-     "feeStroops": 641436015,
-     "rentEventsAndMarginStroops": 641427816,
+     "feeStroops": 718193,
+     "rentEventsAndMarginStroops": 709994,
      "instructions": 5558109,
      "writeBytes": 204,
      "entriesWritten": 2
     },
     "revoke": {
-     "feeStroops": 645327965,
-     "rentEventsAndMarginStroops": 645319711,
+     "feeStroops": 722515,
+     "rentEventsAndMarginStroops": 714261,
      "instructions": 5555596,
      "writeBytes": 212,
      "entriesWritten": 2
     },
     "resume": {
-     "feeStroops": 267004624,
-     "rentEventsAndMarginStroops": 266984816,
+     "feeStroops": 319794,
+     "rentEventsAndMarginStroops": 299986,
      "instructions": 8676915,
      "writeBytes": 200,
      "entriesWritten": 3
     },
     "change the shared limit": {
-     "feeStroops": 129603,
-     "rentEventsAndMarginStroops": 111672,
+     "feeStroops": 25469,
+     "rentEventsAndMarginStroops": 7538,
      "instructions": 8312170,
      "writeBytes": 296,
      "entriesWritten": 2
@@ -176,64 +176,64 @@
    "account": "CDD5I5O2P3HX3U4X24TY55UKCG2FUV73YNMWGC7OEJYAZGAOS7SW3GBJ",
    "operations": {
     "create the smart account": {
-     "feeStroops": 648025575,
-     "rentEventsAndMarginStroops": 648014986,
+     "feeStroops": 735572,
+     "rentEventsAndMarginStroops": 724983,
      "instructions": 2808550,
      "writeBytes": 1332,
      "entriesWritten": 6
     },
     "add the emergency rule": {
-     "feeStroops": 180657583,
-     "rentEventsAndMarginStroops": 180635697,
+     "feeStroops": 231235,
+     "rentEventsAndMarginStroops": 209349,
      "instructions": 9170973,
      "writeBytes": 956,
      "entriesWritten": 4
     },
     "register one more agent": {
-     "feeStroops": 1043182573,
-     "rentEventsAndMarginStroops": 1043144943,
+     "feeStroops": 1194230,
+     "rentEventsAndMarginStroops": 1156600,
      "instructions": 12936955,
      "writeBytes": 3080,
      "entriesWritten": 10
     },
     "agent payment, next day": {
-     "feeStroops": 484683036,
-     "rentEventsAndMarginStroops": 484666326,
+     "feeStroops": 552235,
+     "rentEventsAndMarginStroops": 535525,
      "instructions": 6677935,
      "writeBytes": 1788,
      "entriesWritten": 6
     },
     "owner-approved payment": {
-     "feeStroops": 131822,
-     "rentEventsAndMarginStroops": 112527,
+     "feeStroops": 27688,
+     "rentEventsAndMarginStroops": 8393,
      "instructions": 7803271,
      "writeBytes": 440,
      "entriesWritten": 3
     },
     "suspend": {
-     "feeStroops": 641423998,
-     "rentEventsAndMarginStroops": 641415799,
+     "feeStroops": 718180,
+     "rentEventsAndMarginStroops": 709981,
      "instructions": 5558109,
      "writeBytes": 204,
      "entriesWritten": 2
     },
     "revoke": {
-     "feeStroops": 645315947,
-     "rentEventsAndMarginStroops": 645307693,
+     "feeStroops": 722502,
+     "rentEventsAndMarginStroops": 714248,
      "instructions": 5555596,
      "writeBytes": 212,
      "entriesWritten": 2
     },
     "resume": {
-     "feeStroops": 267004621,
-     "rentEventsAndMarginStroops": 266984816,
+     "feeStroops": 319791,
+     "rentEventsAndMarginStroops": 299986,
      "instructions": 8668077,
      "writeBytes": 200,
      "entriesWritten": 3
     },
     "change the shared limit": {
-     "feeStroops": 129690,
-     "rentEventsAndMarginStroops": 111672,
+     "feeStroops": 25556,
+     "rentEventsAndMarginStroops": 7538,
      "instructions": 8328238,
      "writeBytes": 488,
      "entriesWritten": 2
@@ -245,64 +245,64 @@
    "account": "CD3ADXK3STTAGUI5YDYS4IF2H4K4PBT4TSPPZVE7S4AMTZLS3PH7IMFZ",
    "operations": {
     "create the smart account": {
-     "feeStroops": 648025574,
-     "rentEventsAndMarginStroops": 648014986,
+     "feeStroops": 735571,
+     "rentEventsAndMarginStroops": 724983,
      "instructions": 2806130,
      "writeBytes": 1332,
      "entriesWritten": 6
     },
     "add the emergency rule": {
-     "feeStroops": 180653207,
-     "rentEventsAndMarginStroops": 180631321,
+     "feeStroops": 231230,
+     "rentEventsAndMarginStroops": 209344,
      "instructions": 9170973,
      "writeBytes": 956,
      "entriesWritten": 4
     },
     "register one more agent": {
-     "feeStroops": 2199380506,
-     "rentEventsAndMarginStroops": 2199346364,
+     "feeStroops": 2450403,
+     "rentEventsAndMarginStroops": 2416261,
      "instructions": 12734602,
      "writeBytes": 2356,
      "entriesWritten": 8
     },
     "agent payment, next day": {
-     "feeStroops": 10571676,
-     "rentEventsAndMarginStroops": 10556983,
+     "feeStroops": 35695,
+     "rentEventsAndMarginStroops": 21002,
      "instructions": 6587706,
      "writeBytes": 932,
      "entriesWritten": 5
     },
     "owner-approved payment": {
-     "feeStroops": 131821,
-     "rentEventsAndMarginStroops": 112527,
+     "feeStroops": 27687,
+     "rentEventsAndMarginStroops": 8393,
      "instructions": 7798451,
      "writeBytes": 440,
      "entriesWritten": 3
     },
     "suspend": {
-     "feeStroops": 641413315,
-     "rentEventsAndMarginStroops": 641405116,
+     "feeStroops": 718168,
+     "rentEventsAndMarginStroops": 709969,
      "instructions": 5558109,
      "writeBytes": 204,
      "entriesWritten": 2
     },
     "revoke": {
-     "feeStroops": 645305265,
-     "rentEventsAndMarginStroops": 645297011,
+     "feeStroops": 722490,
+     "rentEventsAndMarginStroops": 714236,
      "instructions": 5555596,
      "writeBytes": 212,
      "entriesWritten": 2
     },
     "resume": {
-     "feeStroops": 267004622,
-     "rentEventsAndMarginStroops": 266984816,
+     "feeStroops": 319792,
+     "rentEventsAndMarginStroops": 299986,
      "instructions": 8672459,
      "writeBytes": 200,
      "entriesWritten": 3
     },
     "change the shared limit": {
-     "feeStroops": 129603,
-     "rentEventsAndMarginStroops": 111672,
+     "feeStroops": 25469,
+     "rentEventsAndMarginStroops": 7538,
      "instructions": 8311906,
      "writeBytes": 296,
      "entriesWritten": 2

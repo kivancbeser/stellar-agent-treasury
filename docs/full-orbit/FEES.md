@@ -4,7 +4,8 @@ Status: investigated read-only on 22 December 2026 (Stellar testnet). No transac
 Reproduce: `node scripts/fee-check.mjs <smart account C…>` (read-only: one `getLedgerEntries` and one simulation per rule).
 
 > **Newer figures:** this page explains the causes and the refusal before sending. Its XLM amounts are from the morning of 22 December. The
-> rent price was four times higher that evening. [V8-ECONOMICS.md](V8-ECONOMICS.md) has the comparison of v7 and v8 at that price, with set-up.
+> price rose four times until 18:30 UTC and then fell to 4,744 stroops per KB, because the network raised its target size. Current figures and
+> the comparison of v7 and v8: [V8-ECONOMICS.md](V8-ECONOMICS.md).
 
 ## Short answer
 
@@ -74,7 +75,7 @@ The fee ceiling was not raised. `FEE_CEILING_STROOPS` stays at 20,000,000 (2 XLM
 ## Before the next live run
 
 1. Run `node scripts/fee-check.mjs <account>`. If the rent price is still above the target, a v7 agent payment will likely exceed
-   the 2 XLM limit and be refused before sending. Run `node scripts/contract-lifetimes.mjs` too: from 24 December shared contracts are archived.
+   the 2 XLM limit and be refused before sending. Run `node scripts/contract-lifetimes.mjs` too.
 2. Either switch the treasury to v8 (owner decision, a new testnet set-up) or run the keep-alive step at set-up (a testnet
    transaction; needs approval) and accept that recurring payments
-   exceed the limit: about 43 XLM each on the evening of 22 December.
+   exceed the limit while the price is high.

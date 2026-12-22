@@ -50,7 +50,7 @@ Copy `config.example.json` to `config.json` and change it. Amounts are text in U
 ```bash
 E2E_TESTNET_WRITE=1 node testnet.mjs
 ```
-Makes a throwaway account with test XLM, adds two agents and sends requests to the real contracts. Keys live in memory only. It ran on 20 December 2026 ([links](../../docs/full-orbit/PROGRESS.md)). **On 22 December the testnet's storage price was about 400 times its target**, so a run now costs hundreds of test XLM, and from 24 December it fails unless the shared contracts are extended ([details](../../docs/full-orbit/V8-ECONOMICS.md)).
+Makes a throwaway account with test XLM, adds two agents and sends requests to the real contracts. Keys live in memory only. It ran on 20 December 2026 ([links](../../docs/full-orbit/PROGRESS.md)). The testnet's storage price changes a lot: at a high price the same run can cost hundreds of test XLM instead of about one. `node scripts/contract-lifetimes.mjs` shows the current price ([details](../../docs/full-orbit/V8-ECONOMICS.md)).
 
 ## Who can do what
 | Part | Can | Cannot |

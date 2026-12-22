@@ -13,17 +13,16 @@
 | An account never changes policy by itself | **Pass, new** | The address is fixed when the account is created |
 | No silent second budget | **Pass, new, in the SDK only** | `addAgent` refuses while another known policy has agents or spending of the last 24 hours. A caller who does not use the SDK is not stopped |
 | Window and records over a real day | **Partly** | `finish` ran on 21 December 2026, 19:42 to 19:43 UTC and passed on all four accounts ([record](measure-v8-day.json)): spending older than 24 hours left both budgets, a new payment counted, and replacing an agent did not reset the shared budget. `mid` and `observe` were **missed**, so nothing was measured between the start and 24 hours |
-| Public x402.org facilitator | **Open, not possible at today's price** | Its limit is 50,000 stroops. The cheapest v8 payment is about 104,000 now. At the target price most later payments would fit |
-| Affordable now | **Partly** | With records paid in advance every v8 payment stays under this shop's own 2 XLM limit; v7 does not. Set-up costs about 830 test XLM ([V8-ECONOMICS.md](V8-ECONOMICS.md)) |
-| Contracts still live | **At risk** | v8 leaves the live state on 26 December, the account code and the ML-DSA verifier on 24 December |
+| Public x402.org facilitator | **Open** | The x402 package's default limit is 50,000 stroops. At the price of 22 December, 19:18 UTC, every v8 payment fits when records are paid in advance. Not tried |
+| Affordable now | Pass, local and simulated | At most 0.12 XLM per payment, about 0.7 for the set-up. v7 is affordable too. Both can change with the price ([V8-ECONOMICS.md](V8-ECONOMICS.md)) |
+| Contracts still live | **Pass**, testnet | Extended on 22 December, until about 21 January 2027 ([record](ttl-extensions.json)) |
 | Independent review | **Open** | One AI review, no second person |
 
 ## What is still open, in order
-1. Keep the shared contracts live, or nothing below can be tried. Needs approval and test XLM.
-2. Two v8 agents for the last dollar in one ledger on testnet. Needs a new treasury.
-3. A real window observation (`mid`, `observe`). Needs new payments and a day.
-4. A second person reads the contract. An AI review does not count.
-5. The public facilitator. Waits for a lower rent price.
+1. Two v8 agents for the last dollar in one ledger on testnet. Needs a new treasury.
+2. A real window observation (`mid`, `observe`). Needs new payments and a day.
+3. A second person reads the contract. An AI review does not count.
+4. One payment at the public facilitator.
 
 An account with agents on v7 and v8 would have two budgets. The SDK refuses that; the contracts cannot see each other. This stays a limit of the design, not a gate that a test can close.
 

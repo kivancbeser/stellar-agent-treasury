@@ -1,9 +1,10 @@
 # Progress log
 
 ## 22 December 2026: costs of v7 and v8, set-up check, correctness report
-Local work and read-only simulations. No transaction, no model call.
+Local work, read-only simulations and nine lifetime extensions. No payment, no model call.
 - v7 and v8 compared over 1, 10 and 100 payments at the current storage price: [V8-ECONOMICS.md](V8-ECONOMICS.md). v7 stays the default.
-- Found: the shared contracts leave the live state from 24 December.
+- Found: the shared contracts would leave the live state from 24 December. **Extended** the same evening to about 21 January 2027: nine testnet transactions, 137.08 test XLM ([record](ttl-extensions.json)).
+- The storage price fell from 4,352,029 to 4,744 stroops per KB when the network raised its target size. v7 and v8 were measured again. Next: [NEXT-LIVE-RUN.md](NEXT-LIVE-RUN.md).
 - The owner sees and approves the exact set-up; the page compares the ledger with it afterwards: [PASSKEY.md](PASSKEY.md).
 - Eight money rules, each with its tests and recorded transactions: [CORRECTNESS.md](CORRECTNESS.md).
 - The five recorded contests for the last dollar are in the app, under Policy challenge.

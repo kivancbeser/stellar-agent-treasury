@@ -62,7 +62,8 @@ Each time both final requests were accepted alone by the contracts in a simulati
 ## Known limits
 - The browser journal covers one browser profile. Another device, a private window, cleared storage, or the agent key used outside this page are not covered. The contract has no purchase id; budgets still cap the damage.
 - In the live treasury the owner can choose a passkey or a throwaway software key. The recorded runs used software keys; no testnet payment was approved with a passkey yet ([PASSKEY.md](PASSKEY.md)).
-- Shared contracts leave the live state from 24 December 2026 unless somebody extends them ([V8-ECONOMICS.md](V8-ECONOMICS.md)).
+- The shared contracts are live until about 21 January 2027 and must be extended again after that ([record](ttl-extensions.json)).
+- The testnet's storage price changes a lot, and with it every fee ([V8-ECONOMICS.md](V8-ECONOMICS.md)).
 - After one race the shared budget is used for 24 hours; a new test treasury is needed. Set-up takes about 40 seconds.
 - No model has been called from this version. The complete task with real payments was run by a fixed script and is labelled so. The recorded replay is the 19 December model run of alpha.6.
 - Model cost figures are estimates. Hosted-planner counters are per process; the Console spend limit is the hard cap.

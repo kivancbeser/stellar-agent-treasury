@@ -402,10 +402,11 @@ async function drawRaces(chosen = 0) {
   try { contests ??= await (await fetch('races.json')).json(); $('tr-races').innerHTML = racesHtml(contests.races, contests.check, chosen); } catch { $('tr-races').innerHTML = '<p class="fine">The record could not be loaded, so no contest is shown.</p>'; }
 }
 let ready = null;
-const open = () => (ready ??= (async () => { const snapshot = await (await fetch('agent/snapshot.json')).json(); sim = createSimulation({ snapshot, latencyMs: 350 }); connect(); drawRaces(); await setMode(wanted() ?? mode); })().catch(() => { ready = null; $('tr-note').innerHTML = '<b>This page could not be loaded completely.</b> Check your connection and open it again.'; }));
-/** #treasury/replay opens the recording and #treasury/limits the challenge: the addresses other pages link to. */
-const wanted = () => ({ '#treasury/replay': 'replay', '#treasury/limits': 'challenge' })[location.hash] ?? null;
-addEventListener('view', (e) => { if (e.detail === 'treasury') { const again = !!ready; open().then(() => { if (again && wanted() && mode !== wanted()) setMode(wanted()); }); } });
+const open = () => (ready ??= (async () => { const snapshot = await (await fetch('agent/snapshot.json')).json(); sim = createSimulation({ snapshot, latencyMs: 350 }); connect(); await drawRaces(); await setMode(wanted() ?? mode); jump(); })().catch(() => { ready = null; $('tr-note').innerHTML = '<b>This page could not be loaded completely.</b> Check your connection and open it again.'; }));
+/** #treasury/replay opens the recording, #treasury/limits the challenge and #treasury/races the recorded contests in it: the addresses other pages link to. */
+const wanted = () => ({ '#treasury/replay': 'replay', '#treasury/limits': 'challenge', '#treasury/races': 'challenge' })[location.hash] ?? null;
+const jump = () => { if (location.hash === '#treasury/races') $('tr-races-card').scrollIntoView({ block: 'start' }); };
+addEventListener('view', (e) => { if (e.detail === 'treasury') { const again = !!ready; open().then(async () => { if (again && wanted() && mode !== wanted()) await setMode(wanted()); if (again) jump(); }); } });
 root.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled || !sim) return; const d = b.dataset;
   if (d.mode) return setMode(d.mode); if (d.env) return setEnv(d.env); if (d.settle) return settle(d.settle, b); if (b.id === 'tr-create') return create(b); if (b.id === 'tr-confirm-yes' || b.id === 'tr-confirm-no') return answerSetup?.(b.id === 'tr-confirm-yes'); if (d.tr === 'replay') return setMode('replay'); if (d.tr === 'script') return start(localTurn(scriptProvider), true);

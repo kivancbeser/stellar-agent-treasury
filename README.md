@@ -40,7 +40,7 @@ The app, not the contract, stops a second payment for the same item ([who guaran
 | **[Judge tour](http://localhost:5191/#judge)**, 90 seconds | Seven steps from recorded testnet payments. Nothing is sent |
 | **[Agent treasury](http://localhost:5191/#treasury)** | Give two agents a task. Starts as a simulation |
 | **[The recorded run](http://localhost:5191/#treasury/replay)** | Two agents driven by a real AI model, event by event |
-| **[The race for the last dollar](http://localhost:5191/#treasury/limits)** | Five recorded contests |
+| **[The race for the last dollar](http://localhost:5191/#treasury/races)** | Five recorded contests |
 | **[Evidence map](docs/full-orbit/EVIDENCE-MAP.md)** | Every claim and its source, with the transactions |
 
 To run it on your computer (Node 22, no wallet, no key), then open http://localhost:5191:

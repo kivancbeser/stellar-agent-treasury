@@ -37,6 +37,10 @@ async function visit([label, width, height]) {
   ok(`${label}: only files of this site were read, no model, no transaction`, !bad.length, bad.join());
   await p.click('.pitch a[href="#treasury/replay"]'); await p.waitForSelector('#tr-rp-ctl:not([hidden])'); await p.click('#tr-rp-skip'); const now = await p.innerText('#tr-rp-now');
   ok(`${label}: the recorded run opens from the overview; its summary: 2 payments, 2 reuses, both agents finished`, /Confirmed payments\s+2\s/.test(now) && /no second payment\s+2/.test(now) && (now.match(/finished/g) ?? []).length === 2, now);
+  // the link to the contests shows the contests, not the top of the page: from the overview and as a direct address
+  const seen = () => p.waitForFunction(() => { const h = document.querySelector('#tr-races-card h2')?.getBoundingClientRect(), bar = document.querySelector('header.top').getBoundingClientRect().bottom; return h && h.top >= bar && h.bottom < innerHeight * 0.6 && document.querySelectorAll('#tr-races tbody tr').length === 5; }, null, { timeout: 6000 }).then(() => true, () => false);
+  await p.goto(`${BASE}/`); await p.click('.pitch a[href^="#treasury/r"]:not([href$=replay])', { timeout: 4000 }).catch(() => {}); ok(`${label}: the link to the last dollar shows the five recorded contests`, await seen());
+  await p.goto('about:blank'); await p.goto(`${BASE}/#treasury/races`); ok(`${label}: so does its direct address`, await seen());
   await p.goto(`${BASE}/#treasury/limits`); await p.waitForSelector('#tr-challenge:not([hidden])'); await p.waitForSelector('#tr-now dl'); await p.click('[data-try=large]');
   await p.waitForFunction(() => /Stopped by a limit\s+1/.test(document.getElementById('tr-now').innerText)); const after = await p.innerText('#tr-now');
   ok(`${label}: a refused payment is counted as stopped, not as paid`, /Confirmed payments\s+0/.test(after) && /simulated/.test(after), after);

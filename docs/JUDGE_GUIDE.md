@@ -17,7 +17,7 @@ Nothing in the tour is live. Every step says what it is: recorded, decided by a 
 | Open | What it shows | Kind |
 |---|---|---|
 | [The recorded run](http://localhost:5191/#treasury/replay) | Two agents, a real AI model, 2 USDC paid by an agent, 6 USDC with the owner's keys, two reuses, one report | Recorded. **A test script approved, with a virtual passkey. No person did** |
-| [The race for the last dollar](http://localhost:5191/#treasury/limits) | Five contests, ten transactions | Recorded. A script made the requests |
+| [The race for the last dollar](http://localhost:5191/#treasury/races) | Five contests, ten transactions | Recorded. A script made the requests |
 | [Agent treasury](http://localhost:5191/#treasury) | Give both agents a task; approve or decline | Simulation without AI. Switch to testnet for real test payments |
 | [Testnet playground](http://localhost:5191/#playground) | A throwaway treasury, attacks and their refusals | Live testnet transactions, from v0.3 |
 

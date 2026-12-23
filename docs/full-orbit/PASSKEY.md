@@ -7,7 +7,7 @@ with their own passkey. On 23 December 2026 a person approved two testnet paymen
 ## How it works
 
 - At set-up the owner chooses the first owner key: a disposable software P-256 key in the tab (the earlier behaviour, labelled
-  "not a passkey"), or a passkey. The second owner key is always the ML-DSA-44 key in the tab (hybrid authorization, rule 0).
+  "not a passkey"), or a passkey. The second owner key is always an ML-DSA key in the tab: ML-DSA-65 for new treasuries, ML-DSA-44 in the runs recorded below (hybrid authorization, rule 0).
 - A passkey is created with `userVerification: 'required'`, ES256, no attestation. Only its credential id and public key are kept.
 - Every owner signature is one `navigator.credentials.get` with `userVerification: 'required'`, this credential only, and the
   account's auth digest as the challenge. The digest binds the exact authorization: the transfer (token, amount, recipient), the

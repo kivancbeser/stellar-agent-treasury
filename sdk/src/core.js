@@ -1,7 +1,7 @@
 // Encoding, signers and OZ stellar-accounts 0.8 authorization (environment-neutral: Node 20+ and browsers).
 import { sha256 } from '@noble/hashes/sha2.js';
 import { p256 } from '@noble/curves/nist.js';
-import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js';
+import { ml_dsa44, ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
 import { xdr, Address, scValToNative } from '@stellar/stellar-sdk';
 
 const B = globalThis.Buffer;
@@ -25,14 +25,17 @@ export const struct = (obj) => xdr.ScVal.scvMap(Object.keys(obj).sort().map((k) 
 /** Manatee-compatible ML-DSA context string; key_data = sha256(pk), sig_data = pk || sig. */
 export const MLDSA_CONTEXT = new TextEncoder().encode('manatee-wallet/v1');
 
-/** ML-DSA-44 signer from a 32-byte seed (hex). The caller is responsible for custody of the seed. */
-export function mldsa44Signer(seedHex, verifier) {
-  const { publicKey, secretKey } = ml_dsa44.keygen(unhex(seedHex));
+const mldsaSigner = (alg, kind) => (seedHex, verifier) => {
+  const { publicKey, secretKey } = alg.keygen(unhex(seedHex));
   return {
-    kind: 'ml-dsa-44', verifier, publicKey, keyData: sha256(publicKey),
-    async sign(digest) { return concat(publicKey, ml_dsa44.sign(digest, secretKey, { context: MLDSA_CONTEXT })); },
+    kind, verifier, publicKey, keyData: sha256(publicKey),
+    async sign(digest) { return concat(publicKey, alg.sign(digest, secretKey, { context: MLDSA_CONTEXT })); },
   };
-}
+};
+/** ML-DSA-44 signer from a 32-byte seed (hex). The caller is responsible for custody of the seed. */
+export const mldsa44Signer = mldsaSigner(ml_dsa44, 'ml-dsa-44');
+/** ML-DSA-65 signer, for the same verifier contract. One seed gives unrelated keys at 44 and 65. */
+export const mldsa65Signer = mldsaSigner(ml_dsa65, 'ml-dsa-65');
 
 /** DER ECDSA signature -> 64-byte r||s with low S (Soroban's secp256r1 check requires low S). */
 export function derToCompactLowS(der) {

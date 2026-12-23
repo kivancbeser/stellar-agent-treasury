@@ -1,5 +1,5 @@
 // The owner's passkey for a test treasury: a real WebAuthn credential (Touch ID, Windows Hello, a security key) as the owner's first
-// factor, next to the ML-DSA-44 key. It replaces the disposable software P-256 key; there is no fallback to it.
+// factor, next to the ML-DSA key. It replaces the disposable software P-256 key; there is no fallback to it.
 //
 // What it does and does not establish (see docs/full-orbit/PASSKEY.md):
 //   - every owner signature is one navigator.credentials.get with userVerification 'required'; the authenticator, not this page,

@@ -26,6 +26,8 @@ export interface WebAuthnAssertion { authenticatorData: Uint8Array; clientDataJS
 export const MLDSA_CONTEXT: Uint8Array;
 /** ML-DSA-44, Manatee-compatible (key_data = sha256(pk), sig_data = pk || sig). Caller owns seed custody. */
 export function mldsa44Signer(seedHex: string, verifier: string): Signer & { publicKey: Uint8Array };
+/** ML-DSA-65, same verifier contract and format. */
+export function mldsa65Signer(seedHex: string, verifier: string): Signer & { publicKey: Uint8Array };
 /** Passkey signer; getAssertion must use challenge = digest and userVerification 'required'. */
 export function webauthnSigner(o: { publicKey: Uint8Array; verifier: string; getAssertion(challenge: Uint8Array, context?: SigningContext): Promise<WebAuthnAssertion>; kind?: string }): Signer;
 /** Test helper: flips one signature byte; must be refused on-chain. */
@@ -247,7 +249,7 @@ export class AgentSession {
   /** The agent-policy contract of this account, fixed when the account was created. */
   readonly policy: string;
   toJSON(): Record<string, unknown>;
-  create(o?: { ownerKind?: 'software' | 'passkey'; passkey?: unknown; startXlm?: number }): Promise<{ account: string; deployHash: string; fundHash: string | null }>;
+  create(o?: { ownerKind?: 'software' | 'passkey'; passkey?: unknown; startXlm?: number; /** Size of the owner's post-quantum key; default 65. */ mldsaLevel?: 44 | 65 }): Promise<{ account: string; deployHash: string; fundHash: string | null }>;
   enableEmergency(): Promise<{ hash: string; ruleId: number }>;
   /** The exact calls behind enableEmergency() and addAgent(), for showing them before anything is signed. */
   planEmergency(): { contractId: string; fn: string; args: unknown[] };

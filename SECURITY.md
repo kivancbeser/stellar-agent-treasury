@@ -30,7 +30,7 @@ Please open a private report through GitHub's "Report a vulnerability" (Security
 
 ## What the contracts enforce
 
-- Rule 0 (`Default`) has no policy, so OpenZeppelin requires **every** signer: passkey **and** ML-DSA-44. It covers everything, including signer, rule and policy changes and code upgrades.
+- Rule 0 (`Default`) has no policy, so OpenZeppelin requires **every** signer: passkey **and** ML-DSA. It covers everything, including signer, rule and policy changes and code upgrades.
 - The everyday rule lets the passkey alone call `transfer(from = account, to, amount)` on one configured token, and nothing else (`approve`, `burn`, other functions and other contracts are refused).
 - The USD tier policy prices each transfer with Reflector (`amount × price`, rounded up) and keeps a **rolling 24-hour** total per account; a transfer that would exceed the allowance is refused. Splitting a payment does not help, because the total is cumulative.
 - The policy refuses missing, zero/negative, future and stale prices (`max_price_age`, 1–3600 s), and checks token and oracle decimals at install.
@@ -39,7 +39,7 @@ Please open a private report through GitHub's "Report a vulnerability" (Security
 ## What is *not* protected
 
 - **Not everything is post-quantum.** Only the owner rule needs ML-DSA. Payments inside an agent's limits, the emergency stop and the account that pays network fees use classical signatures: [who can authorize what](docs/v030/AUTHORIZATION_MATRIX.md).
-- **ML-DSA-44 is the lowest of the three security levels.** Stellar's documentation allows it; the Stellar developer skill recommends at least ML-DSA-65. [Why this alpha uses it](docs/v030/AUTHORIZATION_MATRIX.md#why-ml-dsa-44).
+- **New treasuries use ML-DSA-65; older accounts, the separate passkey account page and all testnet evidence so far use ML-DSA-44**, the lowest of the three levels. An account keeps the size it was created with. No account with ML-DSA-65 has been created on testnet yet. [Details](docs/v030/AUTHORIZATION_MATRIX.md#which-ml-dsa-size).
 - **Payments within the allowance are authorized by the passkey alone and are not post-quantum protected.** This is the design trade-off, chosen per account by its allowance.
 - **Oracle trust.** Under v1, a wrong low price from Reflector raises the effective allowance. The v2 dual-limit policy (testnet `CCUHZWDI…ZG32`, 2026-12-18) adds a per-token unit cap and a price band: on testnet a wrong low price inside the band was still stopped by the unit cap (#5114), and out-of-band, stale and missing prices were refused (#5115, #5109, #5107). Inside the band and the unit cap, a wrong price still shifts the USD accounting.
 - **Token approvals (confirmed on testnet, v0.1.2 review).** An allowance granted with `approve` before the upgrade survives it: the spender's `transfer_from` is authorized by the spender, so neither ML-DSA nor the USD allowance applies. The scanner now searches recent `approve` events (partial: RPC history only) and reports `review` while an allowance is active; revoking needs passkey + ML-DSA and is never done automatically. See [docs/SECURITY_REVIEW_v0.1.2.md](docs/SECURITY_REVIEW_v0.1.2.md).

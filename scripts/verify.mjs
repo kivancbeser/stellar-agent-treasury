@@ -78,6 +78,7 @@ const tapParse = (out) => ({ passed: Number(out.match(/pass (\d+)/)?.[1] ?? 0), 
 run('activity report, agent replacement, v8 reader (offline)', 'node', ['--test', 'scripts/test-activity.mjs'], { parse: tapParse, category: 'mock' });
 run('pages: policy preview, receipts, unknown outcomes, fee comparison, SDK examples (offline)', 'node', ['--test', 'scripts/test-ui.mjs'], { parse: tapParse });
 run('pages: recorded evidence equals its sources', 'node', ['scripts/build-verified.mjs', '--check']);
+run('size of the owner\'s post-quantum key: 65 for new accounts, kept for old ones (offline)', 'node', ['--test', 'scripts/test-mldsa-level.mjs'], { parse: tapParse, category: 'mock' });
 run('agent policies v7 and v8 side by side, 24 hour measurement (offline)', 'node', ['--test', 'scripts/test-policy-versions.mjs'], { parse: tapParse, category: 'mock' });
 run('agent treasury: tools, desk, simulation, journal, hosted planner (offline, no model)', 'node', ['--test', 'scripts/test-treasury.mjs'], { parse: tapParse, category: 'mock' });
 run('two agents, one task: purchase registry, reuse rules, combined report (offline, no model)', 'node', ['--test', 'scripts/test-sharing.mjs'], { parse: tapParse, category: 'mock' });

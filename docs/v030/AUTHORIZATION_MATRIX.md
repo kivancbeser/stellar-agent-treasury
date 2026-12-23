@@ -4,7 +4,7 @@ Stellar Agent Treasury v0.4.0-alpha.2, updated 23 December 2026. Testnet, unaudi
 
 **The system as a whole is not quantum-safe.** Only the owner rule needs a post-quantum signature. Agent payments, the stop switch and the account that pays network fees use classical signatures.
 
-"First key" is the owner's passkey, or a software P-256 key in the demo. "Both" is the first key **and** ML-DSA-44.
+"First key" is the owner's passkey, or a software P-256 key in the demo. "Both" is the first key **and** the ML-DSA key.
 
 | Action | Who signs | ML-DSA needed? | Limits | Enforced by | Evidence on testnet |
 |---|---|---|---|---|---|
@@ -42,12 +42,17 @@ Stellar Agent Treasury v0.4.0-alpha.2, updated 23 December 2026. Testnet, unaudi
 
 **With software keys, both owner keys are in the same browser tab.** Those are two algorithms, not two independent protections. With a passkey, the first key is held by the authenticator; the ML-DSA key is still in the browser.
 
-## Why ML-DSA-44
+## Which ML-DSA size
 | | ML-DSA-44 | ML-DSA-65 | ML-DSA-87 |
 |---|---|---|---|
 | Public key + signature, sent with each authorization | 3,732 bytes | 5,261 bytes | 7,219 bytes |
 | NIST security category | 2 | 3 | 5 |
 
-Sizes and categories: [CAP-87](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0087.md). ML-DSA-44 is the smallest and has the lowest security level of the three. All our testnet evidence was made with it, so this alpha keeps it. [Stellar's documentation](https://developers.stellar.org/docs/build/quantum-readiness/choosing-a-setup) allows it and calls ML-DSA-65 a common default. The [Stellar developer skill](https://github.com/stellar/stellar-dev-skill/tree/4a64dd70f4275d1824bc64f06e103c052a210533/skills/stellar-post-quantum) says SDF engineers recommend at least ML-DSA-65.
+Sizes and categories: [CAP-87](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0087.md).
 
-**We would move to ML-DSA-65 before any real money.** The source of our verifier accepts all three sizes, so this should need a new key and SDK support, not a new contract. We have not tested that on testnet.
+**New treasuries use ML-DSA-65.** The [Stellar developer skill](https://github.com/stellar/stellar-dev-skill/tree/4a64dd70f4275d1824bc64f06e103c052a210533/skills/stellar-post-quantum) says SDF engineers recommend at least this size, and [Stellar's documentation](https://developers.stellar.org/docs/build/quantum-readiness/choosing-a-setup) calls it a common default. The verifier contract is the same one: it reads the size from the length of the data.
+
+- An account keeps the size it was created with. Sessions saved before the size was stored use ML-DSA-44. An unknown size is refused, never replaced.
+- The separate passkey account page still makes ML-DSA-44 keys.
+- **Tested offline:** the verifier's code accepts signatures made by our ML-DSA-65 signer. **Not done yet:** an account with ML-DSA-65 on testnet, and its network fee. All testnet evidence in this repository was made with ML-DSA-44.
+- Signing in the browser took 2.1 ms with ML-DSA-65 and 1.4 ms with ML-DSA-44 (median of 200, one run, headless Chromium 160 on an Apple M4 Pro, 2026-12-23).

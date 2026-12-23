@@ -3,7 +3,7 @@
 The account has three kinds of key, each with a different custody need:
 
 - **passkey**: the everyday key, on the owner's device;
-- **ML-DSA-44**: the post-quantum admin factor;
+- **ML-DSA** (65 for new treasuries, 44 for older accounts): the post-quantum admin factor;
 - **agent keys**: delegated, with limited power.
 
 Today the demo keeps the ML-DSA key in browser storage. That is a demo, not real custody.
@@ -27,7 +27,7 @@ key, and fail closed. Our side checks that the call is exactly the requested one
 **Who is responsible.** Operator: key service, backups, rotation, monitoring, access lists. Owner: approvals, keeping both factors apart, the emergency stop.
 Contract: limits and expiry. The operator cannot raise a limit without the owner's two keys.
 
-**Key services.** Which cloud key service or HSM offers ML-DSA-44 in the form Stellar's verifier accepts has not been tested here. Check the provider's current
+**Key services.** Which cloud key service or HSM offers ML-DSA-65 (or 44) in the form Stellar's verifier accepts has not been tested here. Check the provider's current
 documentation, then test with a throwaway key before choosing one.
 
 **Enrollment:** create the key in its final home → register it in a new rule → prove it with a real transaction and a refused corrupted signature → remove the old path.

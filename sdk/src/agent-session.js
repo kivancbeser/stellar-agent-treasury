@@ -1,5 +1,5 @@
 // EXPERIMENTAL (v0.3.0, unaudited, TESTNET). One disposable agent treasury: a fresh OpenZeppelin smart account
-// (admin rule = P-256 + ML-DSA-44), agent rules on agent-policy and a passkey-only emergency rule on agent-brake.
+// (admin rule = P-256 + ML-DSA-65; 44 for accounts made before that), agent rules on agent-policy and a passkey-only emergency rule on agent-brake.
 // The same code runs in the browser playground, the tests and the x402 client, so the demo and the evidence match.
 //
 // Every decision comes from the chain: a payment is signed, simulated against current ledger state, and submitted
@@ -7,7 +7,7 @@
 import { p256 } from '@noble/curves/nist.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { xdr, Address, Keypair, Operation, nativeToScVal, scValToNative } from '@stellar/stellar-sdk';
-import { addr, u32, hex, unhex, concat, signerScVal, webauthnSigner, mldsa44Signer, TxError } from './core.js';
+import { addr, u32, hex, unhex, concat, signerScVal, webauthnSigner, mldsa44Signer, mldsa65Signer, TxError } from './core.js';
 import { createClient, TESTNET } from './client.js';
 import { agentRecordKeys, estimateKeepAlive, planKeepAlive, readRuleIds, sendKeepAlive } from './ttl.js';
 import { AGENT_ERRORS, AGENT_TESTNET, agentSigner, boundAgentKeyData, nextContextRuleId, planAgentDelegation, planAgentRemove, planEmergencyCall, planEmergencyRule, planResumeAgents, policyVersion, assertOneBudget, readAgentState, simulateAgentPayment } from './agent.js';
@@ -49,6 +49,9 @@ export function softwareP256Signer(secretHex, verifier, origin = 'https://dispos
     return { authenticatorData, clientDataJSON, signature };
   } });
 }
+/** The owner's post-quantum key by size. Refuses a size it does not know: falling back would sign with a key the account does not have. */
+const MLDSA_SIGNERS = new Map([[44, mldsa44Signer], [65, mldsa65Signer]]);
+const mldsaOf = (level) => { const make = MLDSA_SIGNERS.get(level); if (!make) throw new Error(`Unknown ML-DSA size ${JSON.stringify(level)}. Use 44 or 65.`); return make; };
 const random32 = () => hex(globalThis.crypto.getRandomValues(new Uint8Array(32)));
 
 /** Explains a contract error code. `retryAs: 'owner'` = the owner can still approve it with the hybrid rule. */
@@ -95,7 +98,8 @@ export class AgentSession {
     if (this.state.ownerKind === 'passkey') { if (!this.passkeyFactory) throw new Error('This account uses a device passkey.'); return this.passkeyFactory(this.state.passkey, this.contracts.p256Verifier); }
     return softwareP256Signer(this.state.p256, this.contracts.p256Verifier);
   }
-  get pq() { return mldsa44Signer(this.state.mldsaSeed, this.contracts.mldsaVerifier); }
+  /** Sessions saved before the size was stored use ML-DSA-44. */
+  get pq() { return mldsaOf(this.state.mldsaLevel === undefined ? 44 : this.state.mldsaLevel)(this.state.mldsaSeed, this.contracts.mldsaVerifier); }
   get owner() { return [this.firstFactor, this.pq]; }
 
   async #friendbot(pub) {
@@ -104,15 +108,16 @@ export class AgentSession {
   }
 
   /** Creates a fresh account: fee payer (Friendbot), owner keys, account contract, starting balance. */
-  async create({ ownerKind = 'software', passkey = null, startXlm = 50 } = {}) {
+  async create({ ownerKind = 'software', passkey = null, startXlm = 50, mldsaLevel = 65 } = {}) {
     if (this.state.account) throw new Error('This session already has an account.');
     if (ownerKind === 'passkey' && !passkey) throw new Error('passkey required');
+    mldsaOf(mldsaLevel);
     const payer = Keypair.random();
-    Object.assign(this.state, { ownerKind, passkey, p256: ownerKind === 'software' ? hex(p256.utils.randomSecretKey()) : undefined, mldsaSeed: random32(), feePayer: payer.secret() });
+    Object.assign(this.state, { ownerKind, passkey, p256: ownerKind === 'software' ? hex(p256.utils.randomSecretKey()) : undefined, mldsaSeed: random32(), mldsaLevel, feePayer: payer.secret() });
     this.onStep('Funding a disposable fee payer with Friendbot');
     await this.#friendbot(payer.publicKey());
     this.client = createClient({ readSource: payer.publicKey() });
-    this.onStep('Deploying the smart account (rule 0 = first factor + ML-DSA-44)');
+    this.onStep(`Deploying the smart account (rule 0 = first factor + ML-DSA-${mldsaLevel})`);
     const r = await this.client.sendOp(payer, Operation.createCustomContract({
       address: new Address(payer.publicKey()), wasmHash: unhex(this.contracts.accountWasm), salt: globalThis.crypto.getRandomValues(new Uint8Array(32)),
       constructorArgs: [xdr.ScVal.scvVec(this.owner.map(signerScVal)), xdr.ScVal.scvMap([])],

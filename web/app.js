@@ -455,7 +455,7 @@ document.addEventListener('click', async (e) => {
 });
 
 // ------------------------------------------------------------------ scan & upgrade (SDK)
-const KNOWN = { [C.mldsaVerifier]: 'ML-DSA-44 (post-quantum)', [C.p256Verifier]: 'passkey (WebAuthn P-256)', [C.policy]: 'USD tier policy v1 (this project)', [C.dualLimitPolicy]: 'dual-limit policy v2 (this project)', [C.xlm]: 'XLM token', [C.usdc]: 'USDC token (Circle testnet)', [C.reflector]: 'Reflector oracle', [C.testOracle]: 'TEST-ONLY settable oracle (untrusted)' };
+const KNOWN = { [C.mldsaVerifier]: 'ML-DSA (post-quantum)', [C.p256Verifier]: 'passkey (WebAuthn P-256)', [C.policy]: 'USD tier policy v1 (this project)', [C.dualLimitPolicy]: 'dual-limit policy v2 (this project)', [C.xlm]: 'XLM token', [C.usdc]: 'USDC token (Circle testnet)', [C.reflector]: 'Reflector oracle', [C.testOracle]: 'TEST-ONLY settable oracle (untrusted)' };
 const name = (a) => KNOWN[a] ?? short(a);
 const ctxLabel = (t, acct) => t[0] === 'Default' ? 'Default · any action, incl. admin' : t[0] === 'CallContract' ? (t[1] === acct ? 'calls to the account itself · admin' : `calls to ${name(t[1])}`) : 'contract creation';
 const LEVEL = { protected: ['good', 'Needs ML-DSA'], capped: ['good', 'Limited by allowance'], unprotected: ['bad', 'Unprotected'], review: ['warn', 'Needs review'], inactive: ['', 'Expired'] };

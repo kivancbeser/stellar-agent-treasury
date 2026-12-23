@@ -66,7 +66,7 @@ Everything offline from a clean clone: `node scripts/verify.mjs --clean`. For de
 ## Limits
 - Testnet only. No independent audit. The tests are our own.
 - agent-policy v8 is experimental and not the default ([V8-READINESS.md](V8-READINESS.md)).
-- Our own facilitator settles these payments. The public x402.org one refused them, because their network fee was above its ceiling ([record](LIVE-EVAL-SHARING.md)). At the lower fees since the evening of 22 December it has not been tried again.
+- Our own facilitator settles these payments. The public x402.org one refused them, because their network fee was above its ceiling ([record](LIVE-EVAL-SHARING.md)). These are agent-policy v7 payments. One payment with the experimental v8 settled at the public one on 23 December ([record](v8-public-facilitator.json)).
 - The MCP server has not been tested with Claude Desktop or Claude Code.
 - No users, no customers, no pilot ([MARKET-VALIDATION.md](MARKET-VALIDATION.md)).
 - The shared contracts are live until 21 January 2027 (nine confirmed extensions, [record](ttl-extensions.json), read again on 23 December 2026: `node scripts/contract-lifetimes.mjs`). After that, somebody has to extend or restore them.

@@ -25,7 +25,7 @@ From the projects' own READMEs, and Veil's verifier source. We ran none of them.
 | [Latch](https://github.com/3K1-Labs/latch-contracts) (`c2c7285`) | OpenZeppelin-based accounts with an ML-DSA-65 verifier, session and spending-limit policies | Verifier and policies | Contracts for accounts, not an agent treasury |
 | [Halyard](https://github.com/devorun/halyard) (`933aa50`) | ML-DSA-65 owner, Ed25519 agent with a budget and approved recipients; MCP server; x402 | **Strong** | A budget shared by several agents and USD pricing are not described; ours has both |
 | [Kikko](https://github.com/FatihX1X/Kikko) (`548bb31`) | ML-DSA-65 vault; agent keys are ML-DSA too; Claude through MCP; recovery | **Strong** | Its agents are post-quantum and it has recovery. Ours are not and have none |
-| [Purq](https://github.com/Zireaelst/purq) (`50b4b52`) | ML-DSA-65 for owner and agent; pays through the public x402.org facilitator | **Strong** | Its agent payments settle through the public facilitator. Ours need our own |
+| [Purq](https://github.com/Zireaelst/purq) (`50b4b52`) | ML-DSA-65 for owner and agent; pays through the public x402.org facilitator | **Strong** | Its agent payments settle through the public facilitator. Ours need our own with the default policy; with the experimental v8 one payment settled there |
 | [OrbitGuard](https://github.com/xoqoniy/orbitguard) (`9d6b55b`) | ML-DSA-44 owner, Ed25519 agent with limits, in one contract | **Strong** | Own contract, not an OpenZeppelin account |
 | [Quasar](https://github.com/gifarz/quasar) (`1e115c5`) | ML-DSA-65 guardian, passkey operators, limited agent keys, HTTP 402 channels | **Strong** | Own account contract; payment channels, which we lack |
 

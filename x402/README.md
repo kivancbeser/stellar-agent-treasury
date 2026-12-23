@@ -32,14 +32,15 @@ The owner in that run was a script with disposable keys, not a person. Keys and 
 - Encoding, verification and settlement: official `@x402/core` and `@x402/stellar` 2.34.0 (Apache-2.0), pinned and unmodified.
 - Ours: the merchant, the client for smart accounts (`sdk/src/x402.js`) and the receipt check.
 
-## Compatibility, measured on 2026-12-19
+## Compatibility, measured on 2026-12-19 (v8: 2026-12-23)
 | Payer | Public facilitator (x402.org) | Same library, self-hosted |
 |---|---|---|
 | Owner, passkey-type key + ML-DSA | **verified and settled** | – |
 | Agent under agent-policy v7 | refused: its fee ceiling is 50,000 stroops and the policy's checks cost more | **verified and settled** with a higher ceiling |
+| Agent under agent-policy v8 (experimental), records paid in advance | **verified and settled**, one payment on 2026-12-23 ([record](../docs/full-orbit/v8-public-facilitator.json)) | not tried in this measurement |
 | Agent under agent-policy v6 | refused (fee) | refused: x402 allows no contract event except the token's `transfer`. v7 removed ours |
 
-So agent payments do **not** work with the public facilitator today. The merchant falls back to its own facilitator only for
+So an agent's first payment with the default policy v7 does **not** fit the public facilitator; with the experimental v8 one did. The merchant falls back to its own facilitator only for
 the fee reason; any other refusal is final. The scheme's verification is never skipped.
 
 ## Limits

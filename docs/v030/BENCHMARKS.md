@@ -62,7 +62,7 @@ Contract: [`CDZ4AGRY…`](https://stellar.expert/explorer/testnet/contract/CDZ4A
 Adding one agent and making its first payment costs 0.82 XLM with v7 and 0.58 XLM with v8, so v8 is already cheaper after one payment in this setup.
 The 30 behaviour checks of this run (15 per version) passed: shared and own budgets, two refusals, stop, and no budget reset after replacing an agent.
 v7 cost about 3% more here than in the earlier run above (726,206 against 707,002); testnet's rent price moves.
-A v8 payment is below the 50,000 stroops that the public x402.org facilitator accepts. Settling one there has **not** been tried.
+A v8 payment is below the 50,000 stroops that the public x402.org facilitator accepts. One was settled there on 23 December 2026 ([record](../full-orbit/v8-public-facilitator.json)).
 **Not measured on testnet:** payments a day apart, and anything on mainnet. The local table below covers those cases as estimates only.
 
 #### What to know before using v8

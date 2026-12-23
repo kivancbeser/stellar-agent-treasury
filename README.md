@@ -92,7 +92,7 @@ The model picks an item and gives a reason. It never sees a key and cannot set a
 - New treasuries get an ML-DSA-65 owner key, the size the Stellar developer skill recommends as a minimum. It has made one testnet payment, with software keys. **All other testnet evidence was made with ML-DSA-44** ([details](docs/v030/AUTHORIZATION_MATRIX.md#which-ml-dsa-size)).
 - Prices come from the Reflector oracle. A missing or old price stops the payment.
 - 16 payments per agent and 64 per account in 24 hours. Testnet fees [change a lot](docs/full-orbit/V8-ECONOMICS.md).
-- Agent payments over x402 settle through our own facilitator. The public x402.org one refused them, because their network fee was above its ceiling. At today's lower fees it has not been tried again.
+- With the default policy (v7), agent payments over x402 settle through our own facilitator, because the public x402.org one refused their network fee. An agent's first payment is still above its ceiling; later ones have not been tried again. With the experimental policy (v8) one agent payment [settled at the public facilitator](https://stellar.expert/explorer/testnet/tx/2d480cc8337a15ebc7da255c8648c2b9fa94119f6b2a1785e617dd1132b18573) ([record](docs/full-orbit/v8-public-facilitator.json)). v8 has no independent review and is not the default.
 - The demo keeps the agent keys and the second owner key in the browser. A product needs real key custody.
 
 ## Check the code

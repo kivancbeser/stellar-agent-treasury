@@ -13,7 +13,7 @@
 | An account never changes policy by itself | **Pass, new** | The address is fixed when the account is created |
 | No silent second budget | **Pass, new, in the SDK only** | `addAgent` refuses while another known policy has agents or spending of the last 24 hours. A caller who does not use the SDK is not stopped |
 | Window and records over a real day | **Partly** | `finish` ran on 21 December 2026, 19:42 to 19:43 UTC and passed on all four accounts ([record](measure-v8-day.json)): spending older than 24 hours left both budgets, a new payment counted, and replacing an agent did not reset the shared budget. `mid` and `observe` were **missed**, so nothing was measured between the start and 24 hours |
-| Public x402.org facilitator | **Open** | The x402 package's default limit is 50,000 stroops. At the price of 22 December, 19:18 UTC, every v8 payment fits when records are paid in advance. Not tried |
+| Public x402.org facilitator | **Pass, one payment** | 23 December 2026, 23:05 UTC: the first payment of a new treasury, 2 USDC, was verified and settled there ([transaction](https://stellar.expert/explorer/testnet/tx/2d480cc8337a15ebc7da255c8648c2b9fa94119f6b2a1785e617dd1132b18573), [record](v8-public-facilitator.json)). Its records were paid in advance. Estimated 27,090 stroops, charged 21,535 |
 | Affordable now | Pass, local and simulated | At most 0.12 XLM per payment, about 0.7 for the set-up. v7 is affordable too. Both can change with the price ([V8-ECONOMICS.md](V8-ECONOMICS.md)) |
 | Contracts still live | **Pass**, testnet | Extended on 22 December, until about 21 January 2027 ([record](ttl-extensions.json)) |
 | Independent review | **Open** | One AI review, no second person |
@@ -22,9 +22,22 @@
 1. Two v8 agents for the last dollar in one ledger on testnet. Needs a new treasury.
 2. A real window observation (`mid`, `observe`). Needs new payments and a day.
 3. A second person reads the contract. An AI review does not count.
-4. One payment at the public facilitator.
 
 An account with agents on v7 and v8 would have two budgets. The SDK refuses that; the contracts cannot see each other. This stays a limit of the design, not a gate that a test can close.
+
+## The payment at the public facilitator
+`x402/v8-public-facilitator.mjs`, one run on testnet, no retry, no fallback to our own facilitator. The agent's payment was made by a script: no AI model, no passkey, no person.
+
+| Payment with v8, records paid in advance | Network fee, simulated (stroops) | Sent |
+|---|---|---|
+| First payment of the treasury, 2 USDC | 27,090 (charged 21,535) | Yes |
+| Next payment of the same agent, 2 USDC | 23,490 | No |
+| First payment of the second agent, 1 USDC | 23,490 | No |
+| For comparison, v7: first payment of an agent in another new treasury, same evening | 151,117 | No |
+
+- The official library's default ceiling is 50,000 stroops. The public facilitator does not publish its own.
+- Paying the records in advance is part of the set-up. The whole set-up with two agents cost 0.27 test XLM, paid by the owner's side.
+- One payment at one price. The rent price on testnet moved a lot this week; when it rises, a payment may no longer fit.
 
 ## Decision rule
 Offer v8 for **new** accounts only when the two open measurements pass. Never move a v7 account. If they are not done by 26 December, v0.4.0 ships with v7.

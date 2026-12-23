@@ -1,0 +1,307 @@
+{
+ "network": "Stellar testnet",
+ "started": "2026-12-23T23:05:01.360Z",
+ "source": {
+  "commit": "6013df30f0561e91e8e66ee9759a9446699507a8",
+  "modified": false
+ },
+ "limits": {
+  "treasuries": 1,
+  "transactions": 20,
+  "feesXlm": 10,
+  "purchaseUsdc": 2,
+  "purchases": 1
+ },
+ "ceilingStroops": 50000,
+ "policy": "agent-policy v8, experimental",
+ "owner": "throwaway software P-256 key + ML-DSA-65, both held by this script. Not a passkey, no person approved, no AI model",
+ "simulated": [
+  {
+   "label": "first payment of the second agent, treasury has not paid yet",
+   "estimateStroops": 27090,
+   "withinCeiling": true,
+   "signedAtLedger": 6408697,
+   "writes": [
+    {
+     "entry": "trustline",
+     "durability": null,
+     "exists": true,
+     "daysLeft": null
+    },
+    {
+     "entry": "Balance",
+     "durability": "persistent",
+     "exists": true,
+     "daysLeft": 33
+    },
+    {
+     "entry": "nonce or instance",
+     "durability": "temporary",
+     "exists": false,
+     "daysLeft": null
+    },
+    {
+     "entry": "Pool",
+     "durability": "persistent",
+     "exists": true,
+     "daysLeft": 30
+    },
+    {
+     "entry": "Records",
+     "durability": "temporary",
+     "exists": false,
+     "daysLeft": null
+    }
+   ]
+  },
+  {
+   "label": "first payment of the treasury",
+   "estimateStroops": 27090,
+   "withinCeiling": true,
+   "signedAtLedger": 6408697,
+   "writes": [
+    {
+     "entry": "trustline",
+     "durability": null,
+     "exists": true,
+     "daysLeft": null
+    },
+    {
+     "entry": "Balance",
+     "durability": "persistent",
+     "exists": true,
+     "daysLeft": 33
+    },
+    {
+     "entry": "nonce or instance",
+     "durability": "temporary",
+     "exists": false,
+     "daysLeft": null
+    },
+    {
+     "entry": "Pool",
+     "durability": "persistent",
+     "exists": true,
+     "daysLeft": 30
+    },
+    {
+     "entry": "Records",
+     "durability": "temporary",
+     "exists": false,
+     "daysLeft": null
+    }
+   ]
+  },
+  {
+   "label": "second payment of the same agent (not sent)",
+   "estimateStroops": 23490,
+   "withinCeiling": true,
+   "signedAtLedger": 6408699,
+   "writes": [
+    {
+     "entry": "trustline",
+     "durability": null,
+     "exists": true,
+     "daysLeft": null
+    },
+    {
+     "entry": "Balance",
+     "durability": "persistent",
+     "exists": true,
+     "daysLeft": 33
+    },
+    {
+     "entry": "nonce or instance",
+     "durability": "temporary",
+     "exists": false,
+     "daysLeft": null
+    },
+    {
+     "entry": "Pool",
+     "durability": "persistent",
+     "exists": true,
+     "daysLeft": 30
+    },
+    {
+     "entry": "Records",
+     "durability": "temporary",
+     "exists": true,
+     "daysLeft": 2
+    }
+   ]
+  },
+  {
+   "label": "first payment of the second agent (not sent)",
+   "estimateStroops": 23490,
+   "withinCeiling": true,
+   "signedAtLedger": 6408699,
+   "writes": [
+    {
+     "entry": "trustline",
+     "durability": null,
+     "exists": true,
+     "daysLeft": null
+    },
+    {
+     "entry": "Balance",
+     "durability": "persistent",
+     "exists": true,
+     "daysLeft": 33
+    },
+    {
+     "entry": "nonce or instance",
+     "durability": "temporary",
+     "exists": false,
+     "daysLeft": null
+    },
+    {
+     "entry": "Pool",
+     "durability": "persistent",
+     "exists": true,
+     "daysLeft": 30
+    },
+    {
+     "entry": "Records",
+     "durability": "temporary",
+     "exists": true,
+     "daysLeft": 2
+    }
+   ]
+  }
+ ],
+ "facilitator": {
+  "url": "https://x402.org/facilitator",
+  "verify": {
+   "isValid": true,
+   "reason": null,
+   "message": null
+  },
+  "settle": {
+   "success": true,
+   "transaction": "2d480cc8337a15ebc7da255c8648c2b9fa94119f6b2a1785e617dd1132b18573",
+   "reason": null
+  }
+ },
+ "outcome": "settled by the public facilitator; the ledger shows exactly this transfer",
+ "account": "CCC3GO7CLEYM3MN4G5MNDA7JVGDHNXIJ7YM7QWZRJLKOTMVR3PH4F3QY",
+ "setup": [
+  {
+   "what": "bought USDC with test XLM on the testnet exchange",
+   "hash": "973d85ff5178a3bfcda7d5483cf3dab016bca72a8e14fbef6b21b300abef9dad"
+  },
+  {
+   "what": "created the smart account",
+   "hash": "eba6e2ce122f9e54f7f4c1d20f300d40341440ef54f2455ff3e6334f4760d5ef"
+  },
+  {
+   "what": "moved 50 test XLM into it",
+   "hash": "9d39b2a847678576d93265758316f24ab00bd39b3563209f465a51dae8d81911"
+  },
+  {
+   "what": "enabled the stop switch",
+   "hash": "a8eb684b0be45d39ad3053a09aad80906c7ded232ec1e2a7e5024b4fb88db607"
+  },
+  {
+   "what": "moved 40 USDC into the treasury",
+   "hash": "db2d724b87a29e9292e776a719a0bf3a4aa0f0c851a67ea9c359350232db0bf9"
+  },
+  {
+   "what": "added the research agent",
+   "hash": "c56c66059e83ab28a71187d3d16b4523cae718c6e01173abd58572745475afc8"
+  },
+  {
+   "what": "added the operations agent",
+   "hash": "a1c68b5170d1a990b1943a226ea82e4afafd9e29f339e4e09f999b70d7960248"
+  },
+  {
+   "what": "kept the research agent's 5 records live (0.0361 XLM of rent, paid by the fee account)",
+   "hash": "0367045f714ac42fc59c501d86a6c2a921dad5e28c31691c196bcfcb2e585625"
+  },
+  {
+   "what": "kept the operations agent's 2 records live (0.0258 XLM of rent, paid by the fee account)",
+   "hash": "f8cf4a83b38ff6714e4d267419eeb13c0ed9c2a0f17b87e84d7d8536199da4e3"
+  }
+ ],
+ "friendbotTransactions": 2,
+ "sent": [
+  {
+   "hash": "973d85ff5178a3bfcda7d5483cf3dab016bca72a8e14fbef6b21b300abef9dad",
+   "fee": 200,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408690
+  },
+  {
+   "hash": "eba6e2ce122f9e54f7f4c1d20f300d40341440ef54f2455ff3e6334f4760d5ef",
+   "fee": 152438,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408690
+  },
+  {
+   "hash": "9d39b2a847678576d93265758316f24ab00bd39b3563209f465a51dae8d81911",
+   "fee": 100909,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408691
+  },
+  {
+   "hash": "a8eb684b0be45d39ad3053a09aad80906c7ded232ec1e2a7e5024b4fb88db607",
+   "fee": 379317,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408692
+  },
+  {
+   "hash": "db2d724b87a29e9292e776a719a0bf3a4aa0f0c851a67ea9c359350232db0bf9",
+   "fee": 102040,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408693
+  },
+  {
+   "hash": "c56c66059e83ab28a71187d3d16b4523cae718c6e01173abd58572745475afc8",
+   "fee": 752537,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408694
+  },
+  {
+   "hash": "a1c68b5170d1a990b1943a226ea82e4afafd9e29f339e4e09f999b70d7960248",
+   "fee": 664739,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408695
+  },
+  {
+   "hash": "0367045f714ac42fc59c501d86a6c2a921dad5e28c31691c196bcfcb2e585625",
+   "fee": 310332,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408696
+  },
+  {
+   "hash": "f8cf4a83b38ff6714e4d267419eeb13c0ed9c2a0f17b87e84d7d8536199da4e3",
+   "fee": 220735,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408697
+  }
+ ],
+ "feesXlm": 0.2683247,
+ "payment": {
+  "amountUsdc": "2",
+  "hash": "2d480cc8337a15ebc7da255c8648c2b9fa94119f6b2a1785e617dd1132b18573",
+  "ledger": 6408699,
+  "feeChargedStroops": 21535,
+  "before": {
+   "treasury": "400000000",
+   "payee": "2674500000"
+  },
+  "after": {
+   "treasury": "380000000",
+   "payee": "2694500000"
+  }
+ },
+ "finished": "2026-12-23T23:05:57.378Z"
+}

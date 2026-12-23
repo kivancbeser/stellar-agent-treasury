@@ -1,6 +1,6 @@
 # Build with Stellar Agent Treasury
 
-`git clone --branch v0.4.0-alpha.2 https://github.com/kivancbeser/stellar-agent-treasury`. The SDK package is still called `hybrid-pq-signer-sdk`. <!-- release -->
+`git clone --branch v0.4.0-alpha.3 https://github.com/kivancbeser/stellar-agent-treasury`. The SDK package is still called `hybrid-pq-signer-sdk`. <!-- release -->
 
 Three ways in, from the smallest to the largest. All use interfaces that exist in this repository. Stellar testnet only, not audited; the packages are not published on npm, so you work from a clone.
 

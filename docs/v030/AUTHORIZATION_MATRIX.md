@@ -1,6 +1,6 @@
 # Who can authorize what
 
-Stellar Agent Treasury v0.4.0-alpha.2, updated 23 December 2026. Testnet, unaudited.
+Stellar Agent Treasury v0.4.0-alpha.3, updated 24 December 2026. Testnet, unaudited.
 
 **The system as a whole is not quantum-safe.** Only the owner rule needs a post-quantum signature. Agent payments, the stop switch and the account that pays network fees use classical signatures.
 

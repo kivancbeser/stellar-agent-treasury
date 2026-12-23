@@ -7,7 +7,7 @@
 [![status](https://img.shields.io/badge/status-unaudited-red)](SECURITY.md)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Built for Stellar Hacks: Full Orbit. Powered by [Hybrid PQ Signer](https://github.com/kivancbeser/hybrid-pq-signer). Version v0.4.0-alpha.2 ([notes](docs/full-orbit/RELEASE_NOTES_v0.4.0-alpha.2.md)). <!-- release -->
+Built for Stellar Hacks: Full Orbit. Powered by [Hybrid PQ Signer](https://github.com/kivancbeser/hybrid-pq-signer). Version v0.4.0-alpha.3 ([notes](docs/full-orbit/RELEASE_NOTES_v0.4.0-alpha.3.md)). <!-- release -->
 
 > **Experimental. Stellar testnet only, not audited. Never use real funds.**
 

@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { homeOf, pathsOf, appendPrivate } from './store.mjs';
 import { createBudget, loadAgentConfig, InputError } from './budget.mjs';
 
-const VERSION = '0.4.0-alpha.2';
+const VERSION = '0.4.0-alpha.3';
 // Protocol revisions with the `initialize` handshake whose rules this server follows, newest first. Not 2025-03-26, which requires
 // batches. Clients of 2026-07-28 and later ask `server/discover` first and fall back to `initialize` when that is refused.
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2024-11-05'];

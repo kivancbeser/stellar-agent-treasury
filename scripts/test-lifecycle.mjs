@@ -27,6 +27,7 @@ function team({ sharing = true, licence = null, reg = {}, config = DEFAULTS, hol
 const ask = async (desk, item = 'market-day') => J(await desk.call('ask_owner', { item, reason: 'x' }));
 const buy = async (desk, item = 'market-hour') => J(await desk.call('buy', { item, reason: 'x' }));
 const status = async (desk, id) => J(await desk.call('approval_status', { id }));
+const send = async (desk) => J(await desk.call('submit_report', { text: REPORT }));
 const usdc = async (b) => (await b.snapshot()).balances.USDC;
 
 // ---- who waits for whom
@@ -275,4 +276,20 @@ test('"nothing was paid from my budget" is right when it paid nothing, and flagg
   const s = 'Nothing was paid from my budget (8 USDC left of 8) or the shared budget (10.0010702 USDC left of 12).'; // the live run of 23 December 2026, word for word
   assert.deepEqual(checkClaims(s, f(null)).flags, []); assert.match(checkClaims(s, f('2')).flags[0].problem, /its own budget paid 2 USDC/);
   assert.match(checkClaims('Nothing was paid from my budget (5 USDC left of 8).', f(null)).flags[0].problem, /\$8 left of \$8/, 'the amount left is still checked');
+});
+test('a report sent while the agent\'s own approved payment is being made waits for it and is held back once (live run of 23 December 2026, 10:25)', async () => {
+  const hold = gate(), t = team({ edit: (b) => { const real = b.ownerBuy; b.ownerBuy = async (...a) => { await hold.p; return real(...a); }; } }), q = await ask(t.r), d = t.r.decide(q.id, 'approve'); await tick(5);
+  const first = send(t.r); await tick(10); assert.equal(t.r.report, null, 'not delivered while the payment is on its way'); hold.open(); await d;
+  const a = await first; assert.match(a.error, /market-day/); assert.match(a.error, new RegExp(q.id)); assert.equal(t.events.some((e) => e.event === 'held the report back once: its own purchase arrived'), true);
+  assert.ok(J(await t.r.call('approval_status', { id: q.id })).data.prices); assert.equal((await send(t.r)).received, true);
+});
+test('it is held back once only, not for a request without an answer, and not after the data was read', async () => {
+  const t = team(), q = await ask(t.r); await t.r.decide(q.id, 'approve'); assert.match((await send(t.r)).error, /approval_status/); assert.equal((await send(t.r)).received, true, 'the second report is accepted as it is');
+  const u = team(); await ask(u.r); assert.equal((await send(u.r)).received, true);
+  const v = team(), w = await ask(v.r); await v.r.decide(w.id, 'approve'); await v.r.call('approval_status', { id: w.id }); assert.equal((await send(v.r)).received, true);
+});
+test('true sentences of the live run of 23 December 2026, 10:25, are not flagged: "has not declined", "cost 0 USD"', () => {
+  const f = factsOf({ econ: { spentByAgent: {}, spentByOwner: { USDC: '6' }, ownLeftUsd: '8', sharedLeftUsd: '10.0004792' }, budget: { dailyUsd: '8', perPaymentUsd: '5' }, shared: { limitUsd: '12' }, prices: ['2', '6'], decisions: { asked: ['market-day-usdc'], approved: ['market-day-usdc'], declined: [] } });
+  for (const s of ['The owner has not declined it; the request is still unanswered.', 'My own request was still unanswered after three checks; the owner did not decline it.', 'The owner never refused the purchase.', 'It was not declined by the owner.', 'The hourly data was reused from the Research Agent\'s earlier purchase, so it cost 0 USD.']) assert.deepEqual(checkClaims(s, f).flags, [], s);
+  for (const s of ['The owner declined it.', 'It was declined by the owner.', 'The owner has rejected the purchase.', 'The owner did not approve it.']) assert.equal(checkClaims(s, f).flags.length, 1, s);
 });

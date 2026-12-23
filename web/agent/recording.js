@@ -13,7 +13,7 @@ export const EVENTS = [
   'approval request is waiting', 'approved one exact payment', 'declined the request', 'approval not needed: the other agent bought it', 'approval not needed: the agent already bought it',
   'owner payment settled', 'owner payment did not settle', 'not sent', 'report delivered',
   // since the coordination and fee changes (22 December 2026)
-  'waits for the other agent\'s owner request', 'read the task status', 'waits before the report: the other agent is still getting data', 'held the report back once: data still on its way',
+  'waits for the other agent\'s owner request', 'read the task status', 'waits before the report: the other agent is still getting data', 'waits before the report: its own approved payment is being made', 'held the report back once: its own purchase arrived', 'held the report back once: data still on its way',
   'payment not sent: fee above the shop\'s limit', 'payment not made: confirmed on the ledger', 'payment not made', 'waiting for the ledger', 'owner payment not sent: fee above the shop\'s limit', 'approval cancelled: nothing was signed',
   // since the sharing fix (23 December 2026)
   'this purchase would repeat an earlier one', 'finished without all the data it asked for',

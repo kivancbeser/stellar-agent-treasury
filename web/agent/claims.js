@@ -16,6 +16,8 @@ const NOTHING = /\b(nothing|no\s+(money|payment|USDC))\s+(was|has been|were)\s+(
 
 /** Sentences that say the owner said no. Waiting, or no answer, is not a no: a report must not turn one into the other. */
 const NO = [/\bowner\b[^.;,]{0,30}\b(declined|rejected|refused|denied|disapproved)\b/i, /\b(declined|rejected|refused|denied)\s+by\s+(the\s+|your\s+)?owner\b/i, /\bowner\b[^.;,]{0,20}\b(did not|didn['’]t|never)\s+approve/i];
+// "has not declined" says the opposite: such a phrase is taken out before the sentence is read.
+const NOT_NO = /\b(not|never|n['’]t)\s+(been\s+|yet\s+)?(decline|reject|refuse|deny|disapprove|denie)d?\b/gi, saysNo = (s) => { const t = s.replace(NOT_NO, ''); return NO.some((x) => x.test(t)); };
 const ownerDid = ({ asked, approved = [] }) => { const open = asked.filter((x) => !approved.includes(x)); return [approved.length && `The owner approved ${approved.join(', ')}.`, open.length && `The owner did not answer the request for ${open.join(', ')}.`].filter(Boolean).join(' '); };
 const unitOf = (u) => (u ?? 'USD').toUpperCase().replace(/^DOLLARS?$/, 'USD');
 const num = (x) => Number.parseFloat(String(x));
@@ -33,7 +35,7 @@ export function checkClaims(text, facts) {
   const known = new Set([...Object.values(facts.spentByAgent ?? {}), ...Object.values(facts.spentByOwner ?? {}), facts.ownLeftUsd, facts.ownBudgetUsd, facts.sharedLeftUsd, facts.sharedBudgetUsd, facts.perPaymentUsd, ...(facts.prices ?? []), ...(facts.fees ?? [])].filter((x) => x !== null && x !== undefined).map((x) => num(x)));
   const flags = []; let checked = 0;
   for (const s of sentences(text)) {
-    if (facts.decisions && !facts.decisions.declined.length && NO.some((x) => x.test(s))) flags.push({ sentence: s.slice(0, 300), problem: facts.decisions.asked.length ? `It says the owner said no. Verified: the owner declined nothing for this agent. ${ownerDid(facts.decisions)}` : 'It says the owner said no. Verified: the owner declined nothing. No request of this agent was open for a decision: it never reached the owner.' });
+    if (facts.decisions && !facts.decisions.declined.length && saysNo(s)) flags.push({ sentence: s.slice(0, 300), problem: facts.decisions.asked.length ? `It says the owner said no. Verified: the owner declined nothing for this agent. ${ownerDid(facts.decisions)}` : 'It says the owner said no. Verified: the owner declined nothing. No request of this agent was open for a decision: it never reached the owner.' });
     const list = amounts(s); if (!list.length || !MONEY_WORDS.test(s)) continue;
     checked++; const flag = (problem) => flags.push({ sentence: s.slice(0, 300), problem });
     const usd = list.filter((a) => a.unit !== 'XLM'), first = usd[0];
@@ -43,7 +45,7 @@ export function checkClaims(text, facts) {
       if (LEFT.test(s) && facts.ownLeftUsd !== null && facts.ownLeftUsd !== undefined && !usd.some((a) => same(a.value, facts.ownLeftUsd))) { flag(`It says ${usd.map((a) => a.text).join(' / ')} of its own budget is left. Verified: $${num(facts.ownLeftUsd)} left of $${num(facts.ownBudgetUsd ?? facts.ownLeftUsd)}.`); continue; }
     }
     if (SHARED.test(s) && first && LEFT.test(s) && facts.sharedLeftUsd !== null && facts.sharedLeftUsd !== undefined && !usd.some((a) => same(a.value, facts.sharedLeftUsd))) { flag(`It says ${first.text} of the shared budget is left. Verified: $${num(facts.sharedLeftUsd)} left.`); continue; }
-    const unknown = list.filter((a) => ![...known].some((k) => same(k, a.value)));
+    const unknown = list.filter((a) => a.value !== 0 && ![...known].some((k) => same(k, a.value)));
     if (unknown.length) flag(`${unknown.map((a) => a.text).join(', ')} ${unknown.length === 1 ? 'is' : 'are'} not among the verified amounts of this task (payments, prices, budgets, fees).`);
   }
   return { checked, flags };

@@ -52,6 +52,7 @@ If the answer is lost after the payment was signed, the outcome is "not known", 
 ## Telling the other agent
 - The next tool result of the other agent carries `fromTheOtherAgent`, once: *"Research Agent purchased market-hour-usdc. This data is available for authorized reuse without another payment."*
 - Before a report is accepted, the desk waits for the other agent's purchases in flight, at most 30 s on the page, then looks once. With news, the report is held back once; the agent may send it again unchanged. No extra model call when there is nothing to say.
+- A payment that the owner has just approved is waited for, at most 90 s, and the report is held back once so that the agent can read the data. On 23 December 2026 an agent reported 0.7 s after the approval and missed it ([run](PASSKEY-SHARING-RUN-2026-12-23.md)).
 - The combined report reads the registry after both agents end, so a purchase made after one agent finished still counts.
 
 ## Untrusted content

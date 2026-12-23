@@ -6,7 +6,7 @@ import { AGENTS } from './tools.js';
 const PAID = ['confirmed', 'paid'], STOPPED = ['refused', 'failed-on-chain'], NEVER = ['not-sent', 'lapsed'];
 const STATE = {
   'received the task': 'working', 'approval request is waiting': 'waiting for the owner', 'waits for the other agent\'s owner request': 'waiting for shared data',
-  'waits before the report: the other agent is still getting data': 'waiting for shared data', 'payment outcome is open': 'waiting for the ledger', 'waiting for the ledger': 'waiting for the ledger',
+  'waits before the report: the other agent is still getting data': 'waiting for shared data', 'waits before the report: its own approved payment is being made': 'waiting for the ledger', 'payment outcome is open': 'waiting for the ledger', 'waiting for the ledger': 'waiting for the ledger',
   'approval cancelled: nothing was signed': 'waiting for the owner', 'ended without a result': 'ended without a result', finished: 'finished', 'finished without all the data it asked for': 'finished, data missing',
 };
 const ENDED = ['finished', 'finished, data missing', 'ended without a result'];

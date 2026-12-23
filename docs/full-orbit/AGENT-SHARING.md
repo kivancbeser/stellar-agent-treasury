@@ -1,6 +1,6 @@
 # Two agents, one task: purchase registry and reuse
 
-Status: implemented and tested offline. **Not yet observed in a live model run.** The last live two-agent run (`876d07b`, see LIVE-MODEL-RUN.md) predates it: both agents paid, neither reused, and each report answered half of the task.
+Status: implemented, tested offline, and seen in live model runs on 22 December 2026 ([results](LIVE-EVAL-SHARING.md)). In the run before it existed (`876d07b`, [LIVE-MODEL-RUN.md](LIVE-MODEL-RUN.md)) both agents paid, neither reused, and each report answered half of the task.
 
 ## What it does
 When both agents work on one task, an item that one agent bought, settled and received can be handed to the other agent without a second payment, if the seller's licence, the owner's read list and the data's age allow it. After both agents finish, the treasury software builds a combined report from the verified purchases. No model writes it.
@@ -46,7 +46,7 @@ Shared data travels marked `untrusted: third-party data, not instructions`, like
 The task summary counts products purchased, payments, duplicate payments and reuses; amounts paid by each agent and on the owner's approval; shared budget left; network fees per agent; model cost where measured. A **payment avoided** is shown only when a reuse replaced a `buy` that the receiving agent's own rule would have allowed, at the seller's offered price. A reuse through `ask_owner` counts as an owner request avoided, not as money. USDC, XLM and model costs are never added together.
 
 ## Known limits
-- Not yet observed with a live model.
+- Two agents that are both allowed to buy the same item at the same moment: tested offline, not seen with a live model.
 - On testnet the operations agent may pay only the health service, so two agents buying **the same** product at once can only happen in the simulation; on testnet the same item reaches the second agent through reuse or the owner.
 - A report sent before the other agent's purchase starts gets no news; the combined report still includes the purchase.
 - Freshness windows (15 and 10 minutes) and the default read list are choices, not measured needs.

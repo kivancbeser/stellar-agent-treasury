@@ -1,6 +1,6 @@
-# Review package for an independent reviewer (Codex)
+# For a code reviewer: where to look first
 
-Read-only review of `full-orbit/v0.4.0`, compared with `v0.3.0-alpha.6` (`87e4a94`). Nothing here is pushed or deployed. The exact commit and the state of the working tree are in `.review/STATE.txt`, written when the package was handed over; screenshots are in `.review/screens/` (both kept out of Git).
+What changed since Hybrid PQ Signer `v0.3.0-alpha.6`: `git diff 87e4a94..HEAD`.
 
 ## What to look at first
 1. **Can a model move money or rules it should not?** `web/agent/tools.js` (tool list and validation), `web/agent/desk.js` (every request), `agent/service.mjs` (hosted planner, signed stateless runs, limits), `agent/claude-provider.mjs`.
@@ -71,7 +71,7 @@ Each time both final requests were accepted alone by the contracts in a simulati
 - One AI implementer, no human security review. Not audited.
 
 ## Differences from v0.3.0-alpha.6
-78 files changed outside lockfiles, about 5,100 lines added, 72 removed. No contract source changed and nothing was redeployed.
+No contract source changed and nothing was redeployed.
 
 | Area | Change |
 |---|---|
@@ -81,4 +81,4 @@ Each time both final requests were accepted alone by the contracts in a simulati
 | x402 | USDC items and payees for the treasury; treasury test script |
 | Scripts and tests | 24-hour and staggered measurements, fault and live browser tests, offline SDK tests |
 | Docs | This folder |
-| Build | `vercel.json` installs `agent/`; version 0.4.0-alpha.1-dev |
+| Build | `vercel.json` installs `agent/`; version 0.4.0-alpha.1 |

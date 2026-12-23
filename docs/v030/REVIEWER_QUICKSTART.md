@@ -1,6 +1,6 @@
 # Reviewer quickstart (v0.3, experimental)
 
-Short version for judges: [JUDGE_GUIDE.md](../JUDGE_GUIDE.md).
+Short version for judges: [JUDGE_GUIDE_v0.3.0.md](JUDGE_GUIDE_v0.3.0.md).
 
 No API key, no paid service, no wallet, no funds and no private key are needed for any step below. Everything is
 read-only against Stellar **testnet**. Three kinds of data are always labelled:

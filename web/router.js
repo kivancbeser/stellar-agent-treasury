@@ -4,7 +4,7 @@ const btn = (t) => tabs.find((b) => b.dataset.tab === t), head = () => location.
 const closeMenus = () => { $('nav').classList.remove('open'); $('menu-btn').setAttribute('aria-expanded', 'false'); $('more-menu').classList.remove('open'); $('more-btn').setAttribute('aria-expanded', 'false'); };
 for (const b of tabs) b.addEventListener('click', () => {
   const t = b.dataset.tab; closeMenus(); $('more-btn').classList.toggle('active', !!b.closest('#more-menu'));
-  document.title = t === 'home' ? TITLE : `${b.textContent.trim()} · Hybrid PQ Signer`;
+  document.title = t === 'home' ? TITLE : `${b.textContent.trim()} · Stellar Agent Treasury`;
   if (head() !== t && !(t === 'home' && !head())) history.pushState(null, '', t === 'home' ? location.pathname + location.search : `#${t}`);
   dispatchEvent(new CustomEvent('view', { detail: t }));
 });

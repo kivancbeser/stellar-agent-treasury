@@ -53,7 +53,7 @@ Simulated on the real contracts, on two v7 and two v8 accounts from 20 December.
 | This shop's own facilitator, 2 XLM | every payment fits | every payment fits |
 | 0.005 XLM, the default of the x402 Stellar package (2.34.0) | only later payments that extend no record (0.0016), and owner payments | with records paid in advance every payment fits (at most 0.0026 in the local measurement); without, the first payments do not (0.12) |
 
-The public x402.org facilitator lists Stellar testnet as supported (read on 22 December). It does not publish its fee limit, and no payment of this project was settled there. That it uses the default is an **assumption**.
+The public x402.org facilitator lists Stellar testnet as supported (read on 22 December). It does not publish its fee limit, and no payment inside an agent's limits was settled there; one owner-approved payment of 19 December was ([record](../../x402/evidence.json)). That it uses the default is an **assumption**.
 
 ## The shared contracts were extended
 They would have left the live state from 24 December. On 22 December, 19:17 UTC, nine entries were extended to 30 days with nine transactions and **137.0810 test XLM** (real fees). They now last until about **21 January 2027, 19:17 UTC**. Only `ExtendFootprintTtl` was used. The content of every entry has the same hash before and after. Transactions, ledgers and exact values: [ttl-extensions.json](ttl-extensions.json).

@@ -1,6 +1,6 @@
-# The next live run: two agents, one passkey, one complete report
+# How the live run of 22 December 2026 was planned
 
-Prepared on 22 December 2026. **Not started.** It needs approval for testnet transactions and for model cost.
+Written before the run and kept as a record. **The run was done the same evening with a virtual passkey** ([results](LIVE-EVAL-SHARING.md)). The same run with a person approving on a real device has not been done.
 
 ## Recommendation: v7, on a new treasury
 | | v7 | v8 |

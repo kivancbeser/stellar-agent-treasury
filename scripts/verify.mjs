@@ -209,7 +209,7 @@ const byCategory = {}; for (const x of results) { const c = (byCategory[x.catego
 const dep = (d, n) => { try { return JSON.parse(readFileSync(`${ROOT}${d}/node_modules/${n}/package.json`, 'utf8')).version; } catch { return null; } };
 env.dependencies = { '@stellar/stellar-sdk': dep('sdk', '@stellar/stellar-sdk'), '@noble/post-quantum': dep('sdk', '@noble/post-quantum'), '@x402/core': dep('x402', '@x402/core'), '@x402/stellar': dep('x402', '@x402/stellar') };
 env.lockfiles = Object.fromEntries(['sdk/package-lock.json', 'scripts/package-lock.json', 'x402/package-lock.json', 'contracts/agent-policy/Cargo.lock'].map((f) => [f, sha(ROOT + f).slice(0, 16)]));
-const report = { tool: 'hybrid-pq-signer verify', version: versionFile().version, started, finished: new Date().toISOString(), source, environment: env, summary, byCategory, results };
+const report = { tool: 'stellar-agent-treasury verify', version: versionFile().version, started, finished: new Date().toISOString(), source, environment: env, summary, byCategory, results };
 writeFileSync(`${ROOT}verify-result.json`, JSON.stringify(report, null, 2) + '\n');
 console.log(''); for (const [c, n] of Object.entries(byCategory)) console.log(`${c.padEnd(14)} ${n.pass} pass, ${n.fail} fail, ${n.skipped} skipped, ${n.pending} pending`);
 if (source.state !== 'clean') console.log(`This result belongs to a ${source.state} working tree, not to a commit. Use --clean to test the commit itself.`);

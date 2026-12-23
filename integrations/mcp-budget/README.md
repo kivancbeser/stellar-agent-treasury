@@ -1,6 +1,6 @@
 # A budget for any MCP agent (EXPERIMENTAL, testnet)
 
-An MCP server that lets an AI agent in Claude Desktop, Claude Code or any other MCP client buy from x402 sellers **without holding a key to the treasury**. The agent gets a budget: a limit per payment, its own 24 h limit and a 24 h limit it shares with other agents. The agent-policy contract on Stellar checks every payment. Anything the limits do not allow goes to the owner, who approves one exact payment from the command line.
+An MCP server that lets an AI agent in an MCP client buy from x402 sellers **without holding a key to the treasury**. The agent gets a budget: a limit per payment, its own 24 h limit and a 24 h limit it shares with other agents. The agent-policy contract on Stellar checks every payment. Anything the limits do not allow goes to the owner, who approves one exact payment from the command line.
 
 Stellar testnet only, throwaway software keys, not audited. Never use real funds.
 
@@ -26,7 +26,7 @@ E2E_TESTNET_WRITE=1 node integrations/mcp-budget/owner.mjs setup --shop http://1
 ```
 Set-up creates a smart account with two owner keys, buys 40 test USDC with test XLM on the testnet exchange, and adds two agents: research (may pay the data shop) and operations. The MCP server acts as research. Files go to `~/.hpq-budget/` (or `HPQ_BUDGET_HOME`), mode 600.
 
-Add the server to Claude Code (you run this yourself; nothing here changes your configuration):
+To add the server to Claude Code (**not tested with it yet**; you run this yourself, nothing here changes your configuration):
 ```bash
 claude mcp add hpq-budget -- node /ABSOLUTE/PATH/stellar-agent-treasury/integrations/mcp-budget/server.mjs
 ```

@@ -27,7 +27,7 @@ test('every function DEVELOPERS.md uses exists', () => {
   for (const m of ['call', 'decide', 'requests']) assert.equal(typeof desk[m], 'function', m);
 });
 test('links between the documents point to files that exist', () => {
-  const docs = ['README.md', ...readdirSync(`${ROOT}docs/full-orbit`).filter((f) => f.endsWith('.md')).map((f) => `docs/full-orbit/${f}`), 'examples/agent-treasury-starter/README.md', 'integrations/mcp-budget/README.md'], broken = [];
+  const docs = ['README.md', 'REVIEW.md', 'SECURITY.md', 'docs/README.md', 'docs/JUDGE_GUIDE.md', 'docs/v030/JUDGE_GUIDE_v0.3.0.md', ...readdirSync(`${ROOT}docs/full-orbit`).filter((f) => f.endsWith('.md')).map((f) => `docs/full-orbit/${f}`), 'examples/agent-treasury-starter/README.md', 'integrations/mcp-budget/README.md'], broken = [];
   for (const d of docs) for (const [, to] of read(d).replace(/```[\s\S]*?```/g, '').matchAll(/\]\(([^)\s]+)\)/g)) {
     if (/^(https?:|mailto:)/.test(to)) continue; const [path, anchor] = to.split('#'), file = path ? fileURLToPath(new URL(path, `file://${ROOT}${d}`)) : ROOT + d;
     if (!existsSync(file)) { broken.push(`${d}: ${to}`); continue; }

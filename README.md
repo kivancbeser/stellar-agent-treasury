@@ -1,124 +1,104 @@
-# Hybrid PQ Signer: Agent Treasury
-
-> **Development version v0.4.0-alpha.1 for Stellar Hacks: Full Orbit.** It continues [Hybrid PQ Signer](https://github.com/kivancbeser/hybrid-pq-signer) v0.3.0-alpha.6, which was submitted to Build Your Bridge. [What existed before and what is new](docs/full-orbit/PROVENANCE.md). Links to a live demo below open the earlier version.
+# Stellar Agent Treasury
 
 **One treasury. Multiple AI agents. One enforceable budget.**
 
-Two AI agents buy data and services from one stablecoin treasury. A model chooses what to ask for. Limits on Stellar decide what is paid, and the owner approves exceptions.
-
-```bash
-npm ci --prefix sdk --ignore-scripts && npm ci --prefix x402 --ignore-scripts
-node scripts/build-site.mjs && node scripts/serve-local.mjs 5191   # then open http://localhost:5191/#judge
-```
-The judge tour shows recorded testnet payments in seven steps. `#treasury` opens as a simulation: no wallet, no key, no transaction. **[Evidence map: every claim and its source](docs/full-orbit/EVIDENCE-MAP.md)** · [For developers](docs/full-orbit/DEVELOPERS.md) · [Architecture](docs/full-orbit/ARCHITECTURE.md) · [Guarantees and limits](docs/full-orbit/GUARANTEES.md) · [Live model and its cost](docs/full-orbit/MODEL-OPERATIONS.md) · [Starter example](examples/agent-treasury-starter/README.md) · [Progress](docs/full-orbit/PROGRESS.md)
-
----
-
-**Give AI agents a budget without giving them control of your treasury.**
-
-Programmable authorization for Stellar wallets, treasuries and AI agents.
-
-[![ci](https://github.com/kivancbeser/hybrid-pq-signer/actions/workflows/ci.yml/badge.svg)](https://github.com/kivancbeser/hybrid-pq-signer/actions/workflows/ci.yml)
-[![network](https://img.shields.io/badge/network-Stellar%20testnet%20only-orange)](docs/EVIDENCE.md)
+[![ci](https://github.com/kivancbeser/stellar-agent-treasury/actions/workflows/ci.yml/badge.svg)](https://github.com/kivancbeser/stellar-agent-treasury/actions/workflows/ci.yml)
+[![network](https://img.shields.io/badge/network-Stellar%20testnet%20only-orange)](docs/full-orbit/EVIDENCE-MAP.md)
 [![status](https://img.shields.io/badge/status-unaudited-red)](SECURITY.md)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**[Start the live demo](https://hybrid-pq-signer-experimental.vercel.app/)** (no login, no wallet) · **[Judge tour, 90 seconds](https://hybrid-pq-signer-experimental.vercel.app/#judge)** · **[Video, 2:26](https://hybrid-pq-signer-experimental.vercel.app/watch.html)** · **[Judge guide](docs/JUDGE_GUIDE.md)** · **[Developer quick start](docs/v030/DEVELOPER_QUICKSTART.md)**
+Built for Stellar Hacks: Full Orbit. Powered by [Hybrid PQ Signer](https://github.com/kivancbeser/hybrid-pq-signer). Version v0.4.0-alpha.1 ([notes](docs/full-orbit/RELEASE_NOTES_v0.4.0-alpha.1.md)). <!-- release -->
 
-[![The overview page with the payment preview](docs/img/v030-overview.jpg)](https://hybrid-pq-signer-experimental.vercel.app/)
+> **Experimental, Stellar testnet only, not audited. Never use real funds.** There are no users yet.
 
-> **Experimental, testnet only, not audited. Never use real funds.** Latest published preview: [v0.3.0-alpha.6](https://github.com/kivancbeser/hybrid-pq-signer/releases/tag/v0.3.0-alpha.6) ([notes](docs/v030/RELEASE_NOTES_v0.3.0-alpha.6.md)). Stable version: [`main`](https://github.com/kivancbeser/hybrid-pq-signer/tree/main), v0.1.2.
+![The first page: one treasury, two agents, and a preview that says whether a payment would go through](docs/img/v040-overview.jpg)
 
 ## The problem
-An AI agent that can pay usually holds a key that can pay anyone, any amount. Limits inside the agent's own app are gone when the app is wrong, the model is fooled, or the key is stolen.
+A team lets several AI agents buy data and services. Give each agent its own limit, and together they can still spend more than the team meant to. Add up their spending inside the app, and the check is gone when the app is wrong, the model is fooled or a key is stolen. Two agents that pay at the same moment make it worse: each one sees money that is still there.
 
-## What it does
-Every agent gets its own key and its own rule on an OpenZeppelin smart account. Soroban contracts on Stellar check each payment.
+## What Stellar enforces
+The agents pay from one OpenZeppelin smart account. A Soroban contract checks every payment before money moves:
 
-- **Limits per agent:** amount, rolling 24-hour budget in USD, approved recipients, expiry.
-- **One shared budget:** several agents together cannot spend more than the treasury allows.
-- **Owner approval for one payment:** above the limit, a passkey plus a post-quantum ML-DSA signature approve exactly that payment. The agent's permission does not grow.
-- **Emergency stop:** one owner key suspends all agents. Starting them again needs both keys.
-- **Clear records:** every answer says who authorized it, why it was refused and whether money moved. A payment without proof on the ledger is never shown as paid ([payment states](docs/v030/PAYMENT_STATES.md)).
-- **Existing accounts:** a compatible account can be upgraded in place. It keeps its address, and no balance migration is required ([how](docs/ACCOUNT_SECURITY.md)).
+- the amount, the recipient and the expiry of the permission,
+- the agent's own budget over any 24 hours,
+- **the budget all agents share.**
 
-It is not a new wallet. It is for teams that let agents pay for data and services, Stellar wallet developers and small treasuries. There are no users or customers yet.
+A payment above an agent's limit needs both owner keys, a passkey and a post-quantum ML-DSA key. It approves that one payment and changes no limit. One owner key stops every agent.
 
-## Try it
-| You want to | Open |
+## What is different here
+- **The shared budget is a rule on the ledger.** In five recorded races two agents asked for the last dollar at the same moment. Each time one was paid and the other was refused in the same ledger ([ten transactions](docs/full-orbit/REVIEW-PACKAGE.md#five-shared-budget-races)).
+- **Agents reuse what the team already bought.** In the recorded run one agent paid 2 USDC for prices, and the other got the same data without a second payment.
+- **Every screen says what it is:** recorded, simulated or live; decided by a model or a script; approved by a person or a test.
+
+The app, not the contract, stops a second payment for the same item ([who guarantees what](docs/full-orbit/GUARANTEES.md)).
+
+## See it in two minutes
+**Not online yet.** Start it with the two commands under the table, then open these links. <!-- local -->
+
+| | |
 |---|---|
-| See it without reading much | [Judge tour](https://hybrid-pq-signer-experimental.vercel.app/#judge), eight short steps from recorded payments |
-| Act as the owner | [Live demo](https://hybrid-pq-signer-experimental.vercel.app/) → **Start live demo**. It makes a throwaway testnet treasury |
-| Check transactions yourself | [Evidence with explorer links](docs/EVIDENCE.md), or "Verified on Stellar" on the first page |
-| Build with it | [Quick start](docs/v030/DEVELOPER_QUICKSTART.md), or the [Developers page](https://hybrid-pq-signer-experimental.vercel.app/#developers) |
+| **[Judge tour](http://localhost:5191/#judge)**, 90 seconds | Seven steps from recorded testnet payments. Nothing is sent |
+| **[Agent treasury](http://localhost:5191/#treasury)** | Give two agents a task. Starts as a simulation |
+| **[The recorded run](http://localhost:5191/#treasury/replay)** | Two agents driven by a real AI model, event by event |
+| **[The race for the last dollar](http://localhost:5191/#treasury/limits)** | Five recorded contests |
+| **[Evidence map](docs/full-orbit/EVIDENCE-MAP.md)** | Every claim and its source, with the transactions |
 
-```js
-const agent = await session.addAgent('buyer', { symbols: ['XLM'], maxPerTxUnits: 2, maxPerTxUsd: '1',
-  dailyLimitUsd: '2', poolLimitUsd: '5', recipients: [shop], lifetimeSeconds: 3600 });
-const r = await session.agentPay(agent.ruleId, { to: shop, amount: '0.5' });   // 'confirmed' | 'refused' | 'failed-on-chain'
+To run it on your computer (Node 22, no wallet, no key), then open http://localhost:5191:
+```bash
+npm ci --prefix sdk --ignore-scripts && npm ci --prefix x402 --ignore-scripts
+node scripts/build-site.mjs && node scripts/serve-local.mjs 5191
 ```
+
+**In the recorded run a test script clicked Approve, with a virtual passkey.** No person approved that payment and no physical device signed it.
+
+## Build with it
+```bash
+node examples/agent-treasury-starter/team.mjs   # two agents, one purchase, one reuse, one owner request. Offline
+```
+```js
+const agent = await session.addAgent('buyer', { symbols: ['USDC'], maxPerTxUnits: 2, maxPerTxUsd: '3',
+  dailyLimitUsd: '5', poolLimitUsd: '12', recipients: [shop], lifetimeSeconds: 3600 });
+const r = await session.agentPay(agent.ruleId, { to: shop, amount: '2', symbol: 'USDC' });   // 'confirmed' | 'refused' | 'failed-on-chain'
+```
+[Developer guide](docs/full-orbit/DEVELOPERS.md): the JavaScript SDK, an MCP server with a budget, and an app with several agents.
 
 ## How it works
 ```mermaid
 flowchart LR
-  AG["AI agent<br/>own limited key"] --> POL["agent-policy<br/>budget · recipients · expiry"]
-  OW["Owner<br/>passkey + ML-DSA"] --> ADM["Admin rule<br/>large payments, all changes"]
-  OW -- "passkey alone" --> BR["agent-brake<br/>stop only"]
-  POL & ADM & BR --> ACC[("OpenZeppelin smart account")]
-  RF["Reflector price"] -.-> POL
-  ACC -- "x402 purchase" --> SH["Shop"]
+  A1["Research agent<br/>own key"] --> POL
+  A2["Operations agent<br/>own key"] --> POL["agent-policy v7<br/>own limits + shared budget"]
+  OW["Owner<br/>passkey + ML-DSA"] --> ADM["Owner rule<br/>exceptions, all changes"]
+  POL & ADM --> ACC[("One smart account<br/>USDC, XLM")]
+  ACC -- "x402" --> SH["Data shop"]
 ```
-The client simulates each call and refuses to sign anything but the requested payment. The final answer always comes from the contract. More: [architecture](docs/v030/AGENT_MODULE.md), [who signs what](docs/v030/AUTHORIZATION_MATRIX.md), [threat model and limits](SECURITY.md).
+The model picks an item and gives a reason. It never sees a key and cannot set an amount, a recipient or a limit. [Architecture and trust boundaries](docs/full-orbit/ARCHITECTURE.md).
 
-## What has been tested, and how
-| Part | State | Evidence |
+## What runs where
+| Part | On a public site | Needs your own computer |
 |---|---|---|
-| Agent limits, shared budget, emergency stop, owner approval | Testnet | [40 of 40 scenarios](docs/v030/e2e-agent-testnet-2026-12-19T114218.json) |
-| Agents buy data over x402 | Testnet. Agent payments need our own facilitator for now | [x402/](x402/README.md) |
-| A real AI model (Claude) chose and bought data | One recorded testnet run. **A script stood in for the owner.** The model never held a key | [run](docs/v030/agent-desk-model-run.json) |
-| Payments in Circle's testnet USDC, also over x402 | Testnet, software keys | [EVIDENCE 7.5](docs/EVIDENCE.md) |
-| Account upgrade with real Touch ID | Testnet, with v0.1.1 on 18 December 2026. Later runs use software keys | [EVIDENCE 1.1](docs/EVIDENCE.md) |
-| Agent key split over three nodes ([Fystack's open-source engine](integrations/fystack-mpc/README.md)) | Testnet, local development cluster | [evidence](integrations/fystack-mpc/evidence.json) |
-| Shop revenue in a [Fystack Cloud](integrations/fystack-cloud/README.md) wallet | Sandbox deposit confirmed. **Withdrawal requested, not completed** | [evidence](integrations/fystack-cloud/evidence.json) |
-| Read-only [MCP server](docs/v030/MCP.md) | Local | [script](docs/v030/research-agent-script.json) |
-
-We are not partners of these projects and they have not endorsed us.
-
-### Fees, and the v8 experiment
-**The testnet's storage price changes a lot, by a factor of 900 on 22 December alone. The figures here are from 19 December; newer ones are in [V8-ECONOMICS.md](docs/full-orbit/V8-ECONOMICS.md).** With the default contract, **v7**, an agent payment cost about 0.07 XLM in network fees, mostly storage rent. **v8** is a separate testnet contract for benchmarks only:
-the median fee of a later payment fell from 0.0726 to 0.0022 XLM (97% lower, 33 payments per version). Adding the first agent costs 60% more with v8. The public demo and SDK defaults use v7. [Measurements](docs/v030/BENCHMARKS.md).
+| Judge tour, recorded run, races, simulation | yes | |
+| Testnet payments with throwaway accounts | yes, no login. Your browser holds the keys | |
+| Agents driven by a live AI model | no. The public site has no model key and the endpoint answers "not configured" | [your own credential](docs/full-orbit/MODEL-OPERATIONS.md) |
+| SDK, MCP servers, examples | | yes, from a clone. Not on npm |
 
 ## Known limits
-- Not audited. AI-assisted reviews are not a professional audit.
-- Payments inside an agent's limits are signed with a classical key and are **not** post-quantum protected.
-- The price oracle is trusted. A missing, old or out-of-range price stops the payment.
-- 16 payments per agent and 64 per account in 24 hours. Not suited to micropayments.
-- Designed for compatible OpenZeppelin `stellar-accounts` 0.8 smart accounts and tested with v0.8.0. Classic `G…` accounts cannot use it.
-- The demo keeps its keys in the browser. A product needs real key custody ([design](docs/v030/KEY_MANAGEMENT.md)).
+- Not audited. The tests are our own, and AI-assisted reviews are not an audit.
+- One complete run is recorded. That is not a success rate; [all model runs](docs/full-orbit/model-runs.jsonl) are listed, failures included.
+- No payment approved by a person with a real device has been recorded in the agent treasury yet.
+- Payments inside an agent's limits use classical signatures and are **not** post-quantum protected.
+- Prices come from the Reflector oracle. A missing or old price stops the payment.
+- 16 payments per agent and 64 per account in 24 hours. Testnet fees [change a lot](docs/full-orbit/V8-ECONOMICS.md).
+- Agent payments over x402 settle through our own facilitator. The public x402.org one refused them, because their network fee was above its ceiling. At today's lower fees it has not been tried again.
+- The demo keeps the agent keys and the second owner key in the browser. A product needs real key custody.
 
 ## Check the code
 ```bash
-node scripts/verify.mjs
+node scripts/verify.mjs --clean   # Node 22 and Rust, no credentials. Skipped checks are listed, never counted as passed
 ```
-Needs Node 22 and Rust, no credentials. Skipped and pending checks are listed and never counted as passed. Local preview: `node scripts/build-site.mjs`, then `node scripts/serve-local.mjs 5190` and open http://localhost:5190/.
 
-| Folder | Content |
-|---|---|
-| `contracts/` | Soroban policies and verifiers |
-| `sdk/` | JavaScript SDK with types, MCP server, examples |
-| `x402/` | Shop, client and research agent |
-| `integrations/` | Fystack Cloud and mpcium |
-| `web/` | The demo. No build framework |
-| `docs/` | [Account security reference](docs/ACCOUNT_SECURITY.md), [integration guide](docs/INTEGRATION.md), [evidence](docs/EVIDENCE.md), [prior art](docs/PRIOR_ART.md), [roadmap](docs/ROADMAP.md) |
+## Where it comes from
+This repository continues Hybrid PQ Signer v0.3.0-alpha.6, which was submitted to Build Your Bridge, with its full history. The contracts, most of the SDK and the first agent demo are from there. The treasury for several agents was built for Full Orbit. [What is new and what is older, with commits](docs/full-orbit/PROVENANCE.md).
 
-## Credits
+It builds on **OpenZeppelin stellar-contracts** (account, WebAuthn verifier, policy framework), **Manatee Wallet** (ML-DSA verifier, MIT, unchanged), **Reflector** and **x402**. We are not partners of these projects and they have not endorsed us. [Prior art](docs/PRIOR_ART.md) · [All documents](docs/README.md)
 
-Builds on **Manatee Wallet** (ML-DSA verifier, MIT, reused unchanged), **OpenZeppelin stellar-contracts** (account, WebAuthn verifier, policy framework), **Reflector**, and Stellar's quantum-readiness docs. Related work: Nido / Perch, LATTICE, AegisQ, brunomlr/mldsa-smart-account-demo, OZ's spending-limit policy — compared in [docs/PRIOR_ART.md](docs/PRIOR_ART.md).
-
-## AI assistance
-
-Built with substantial help from an AI coding assistant (Anthropic's Claude), which wrote much of the code, tests and documentation under the author's direction. The author chose the design, reviewed the results and ran the demos; every reported result comes from an actual run. The security review was AI-assisted and is not an independent audit.
-
-## Licence
-
-MIT — see [LICENSE](LICENSE). Third-party code and licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Built with substantial help from an AI coding assistant (Anthropic's Claude) under the author's direction. MIT, see [LICENSE](LICENSE); third-party code in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

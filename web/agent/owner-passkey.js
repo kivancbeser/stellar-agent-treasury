@@ -24,7 +24,7 @@ const cancelled = (e) => Object.assign(new Error(e?.name === 'NotAllowedError' ?
 export async function createOwnerPasskey({ label = 'Agent treasury owner (testnet)', timeoutMs = PASSKEY_TIMEOUT_MS } = {}) {
   let cred; try {
     cred = await navigator.credentials.create({ publicKey: {
-      challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Agent treasury (Stellar testnet)', id: location.hostname },
+      challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Stellar Agent Treasury (testnet)', id: location.hostname },
       user: { id: crypto.getRandomValues(new Uint8Array(16)), name: `treasury-owner-${Date.now()}`, displayName: label },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { userVerification: 'required', residentKey: 'preferred' }, attestation: 'none', timeout: timeoutMs,
     } });

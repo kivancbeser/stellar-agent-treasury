@@ -1,4 +1,6 @@
-# Reviewer guide: Hybrid PQ Signer (v0.3.0 experimental workspace)
+# Reviewer guide: the foundation, Hybrid PQ Signer v0.3
+
+> For what Stellar Agent Treasury added in v0.4, start with [docs/full-orbit/REVIEW-PACKAGE.md](docs/full-orbit/REVIEW-PACKAGE.md). This page covers the contracts and the SDK it builds on.
 
 Open-source adaptive authorization for Stellar smart accounts: passkey + ML-DSA (post-quantum) hybrid admin,
 capped passkey-only allowances, and an experimental module for delegated AI-agent payments.

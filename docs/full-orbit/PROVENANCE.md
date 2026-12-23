@@ -1,15 +1,15 @@
 # What is new here, and what is older
 
-This repository continues an existing project. All of its history is kept.
+**Stellar Agent Treasury** is the product built for Full Orbit. It continues an existing project, **Hybrid PQ Signer**, which stays its technical foundation. All of the history is kept, and the older names of packages, contracts and records are unchanged.
 
-**In one line:** the contracts, the SDK and the first agent demo come from Hybrid PQ Signer and were submitted to Build Your Bridge. The treasury for two AI agents on top of them, from commit `e0b57c8` on, was built for Full Orbit.
+**In one line:** the contracts, most of the SDK and the first agent demo come from Hybrid PQ Signer and were submitted to Build Your Bridge. The treasury for two AI agents on top of them, from commit `e0b57c8` on, was built for Full Orbit.
 
 | | |
 |---|---|
 | Original project | Hybrid PQ Signer, https://github.com/kivancbeser/hybrid-pq-signer |
 | Line between old and new | `v0.3.0-alpha.6`, commit `87e4a9497e6cb1827e7bebb4e99bd8739f63519c`, 19 December 2026, 23:44 (UTC+1) |
 | Before the line | 35 commits, 17 to 19 December, unchanged |
-| After the line | Branch `full-orbit/v0.4.0`, from 20 December. `git log 87e4a94..HEAD` |
+| After the line | From 20 December, on the branch `full-orbit/v0.4.0`, which became `main` here. `git log 87e4a94..HEAD` |
 | Contracts | **No contract was written, changed or deployed for Full Orbit.** After the line, `contracts/` only gained tests and measurements |
 
 ## Development map
@@ -38,7 +38,7 @@ The [rules on DoraHacks](https://dorahacks.io/hackathon/stellar-hacks-full-orbit
 - **agent-policy v8** (`4729dfe`, before the line) is experimental and not the default ([open points](V8-READINESS.md)).
 - A testnet payment approved with a real passkey: not done.
 - Records paid in advance at set-up: tested offline, not on testnet.
-- A payment through the public x402.org facilitator: not tried.
+- An agent payment through the public x402.org facilitator: refused because of its fee ceiling, not tried again since the fees fell.
 - No independent security review. Testnet only.
 
 ## Other people's work

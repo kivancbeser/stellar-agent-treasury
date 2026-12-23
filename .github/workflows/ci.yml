@@ -39,6 +39,7 @@ jobs:
           (cd scripts && npm ci --ignore-scripts)
           (cd sdk && npm ci --ignore-scripts)
           (cd x402 && npm ci --ignore-scripts)
+          (cd agent && npm ci --ignore-scripts)
       - run: node scripts/version.mjs
       - run: node --test x402/test.mjs integrations/fystack-cloud/test.mjs
       - run: node scripts/test-scanner.mjs
@@ -49,6 +50,9 @@ jobs:
       - run: node scripts/test-agent.mjs
       - run: node scripts/test-approval-index.mjs
       - run: node scripts/test-mcp.mjs
+      - name: Agent treasury (offline, no model)
+        run: node --test scripts/test-treasury.mjs scripts/test-sharing.mjs scripts/test-completion.mjs scripts/test-coordination.mjs scripts/test-recording.mjs scripts/test-races.mjs scripts/test-overview.mjs scripts/test-ui.mjs scripts/test-examples.mjs scripts/test-activity.mjs scripts/test-policy-versions.mjs sdk/test/keepalive.mjs sdk/test/passkey-binding.mjs agent/test.mjs integrations/mcp-budget/test.mjs
+      - run: node scripts/build-site.mjs
       - name: SDK type declarations
         working-directory: sdk
         run: npm run typecheck

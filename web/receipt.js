@@ -3,7 +3,7 @@
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const isHash = (h) => /^[0-9a-f]{64}$/.test(h ?? '');
 export const txUrl = (h) => `https://stellar.expert/explorer/testnet/tx/${h}`;
-export const REPO = 'https://github.com/kivancbeser/hybrid-pq-signer/blob/exp/v0.3.0/';
+export const REPO = 'https://github.com/kivancbeser/stellar-agent-treasury/blob/main/';
 export const STATUS = { confirmed: ['ok', 'Confirmed'], paid: ['ok', 'Paid and delivered'], refused: ['no', 'Refused'], rejected: ['off', 'Declined by the owner'], declined: ['wait', 'Declined by the shop'], pending: ['wait', 'Waiting for approval'],
   'failed-on-chain': ['no', 'Failed on the network'], unknown: ['wait', 'Sent, outcome not known yet'], lapsed: ['off', 'Expired without confirmation'], 'unverified-receipt': ['wait', 'Payment not verified'], error: ['wait', 'Not completed'] };
 const MARK = { ok: '<path d="M3.5 8.5l3 3 6-7"/>', no: '<path d="M4 4l8 8M12 4l-8 8"/>', wait: '<circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/>', off: '<path d="M4 8h8"/>' };
@@ -20,7 +20,7 @@ export function rows(r) {
     ['Network fee', r.status === 'refused' || r.status === 'rejected' || r.status === 'pending' ? 'None' : r.feeStroops > 0 ? xlm(r.feeStroops) : 'Not recorded here'], r.time && ['Time', utc(r.time)], ['Network', 'Stellar testnet'], isHash(r.hash) ? [r.claimed ? 'Transaction named by the shop' : 'Transaction', r.hash, 'tx'] : ['Transaction', 'None'], r.note && ['Note', r.note]].filter(Boolean);
 }
 export const heading = (r) => (['confirmed', 'paid'].includes(r.status) && isHash(r.hash) ? 'Payment receipt' : r.status === 'refused' || r.status === 'rejected' ? 'No payment was made' : r.status === 'pending' ? 'Payment request' : 'Payment record');
-export const receiptText = (r) => [`Hybrid PQ Signer: ${heading(r)}`, r.title, `Source: ${r.origin}`, `Status: ${(STATUS[r.status] ?? [, r.status])[1]}`, ...rows(r).map(([k, v, t]) => `${k}: ${t === 'tx' ? txUrl(v) : v}`), 'Testnet only. Test funds have no value. Unaudited preview.'].join('\n') + '\n';
+export const receiptText = (r) => [`Stellar Agent Treasury: ${heading(r)}`, r.title, `Source: ${r.origin}`, `Status: ${(STATUS[r.status] ?? [, r.status])[1]}`, ...rows(r).map(([k, v, t]) => `${k}: ${t === 'tx' ? txUrl(v) : v}`), 'Testnet only. Test funds have no value. Unaudited preview.'].join('\n') + '\n';
 export function receiptHtml(r) {
   return `<p class="rc-origin ${r.recorded ? 'rec' : 'live'}">${esc(r.origin)}</p><h2 id="rc-h">${heading(r)}</h2><p class="rc-title">${esc(r.title)}</p>
     <p class="rc-amt"><b>${esc(r.amount)}</b> ${esc(r.asset)} ${statusHtml(r.status)}</p>

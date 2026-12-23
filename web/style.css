@@ -1,4 +1,4 @@
-/* Hybrid PQ Signer. One dark theme, flat surfaces, hairlines instead of boxes. Change the look here first. */
+/* Stellar Agent Treasury. One dark theme, flat surfaces, hairlines instead of boxes. Change the look here first. */
 :root {
   /* color */
   --bg: #0d0e0c; --bg2: #111310; --panel: #141613; --panel2: #1c1f1a; --line: #272a25; --line2: #40453d;
@@ -86,8 +86,8 @@ button.busy { position: relative; color: transparent !important; opacity: .8; } 
 .first { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); grid-template-rows: 1fr auto; gap: 0 clamp(2rem, 5vw, 5rem); padding: clamp(1.5rem, 3vw, 2.75rem) 0 var(--s5); } .pitch { align-self: center; } .first .gate { grid-column: 2; grid-row: 1 / 3; align-self: center; }
 .pitch h1 { font-size: var(--t-d); line-height: 1; letter-spacing: -.042em; font-weight: 600; margin: 0 0 1.4rem; max-width: 11.5em; } .pitch h1 em { font-style: normal; color: var(--em2); display: block; margin-top: .12em; }
 .lede { font-size: clamp(1.08rem, 1.45vw, 1.28rem); color: var(--muted); line-height: 1.45; margin: 0 0 1.7rem; max-width: 34em; }
-.cta { display: flex; flex-wrap: wrap; gap: .75rem; } .alt a { padding: .35rem 0; } .alt { display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; margin: .9rem 0 .5rem; } .pitch .fine { max-width: 46ch; margin: 0; }
-.whys { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; margin: 1.9rem 0 0; padding-top: 1.2rem; border-top: var(--hair); } .whys dt { font-weight: 600; font-size: .95rem; } .whys dd { margin: .25rem 0 0; color: var(--muted); font-size: .88rem; }
+.cta { display: flex; flex-wrap: wrap; gap: .75rem; } .alt a { padding: .35rem 0; } .alt { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.6rem; margin: .9rem 0 .5rem; } .pitch .fine { max-width: 46ch; margin: 0; }
+.whys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem; margin: 1.9rem 0 0; padding-top: 1.2rem; border-top: var(--hair); } .whys dt { font-weight: 600; font-size: .95rem; } .whys dd { margin: .25rem 0 0; color: var(--muted); font-size: .88rem; }
 
 /* the payment line: the product's signature element */
 .gate { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); min-width: 0; }
@@ -157,7 +157,6 @@ dialog { color: var(--fg); background: var(--panel); border: 1px solid var(--lin
 .bn-calc { border: var(--hair); border-radius: var(--r); padding: 1rem 1.2rem .6rem; background: var(--panel); } .bn-calc label { font-size: .95rem; color: var(--fg); } .bn-calc input { width: 100%; padding: 0; margin: .7rem 0 .3rem; border: 0; height: 24px; } #bench-est { display: flex; flex-wrap: wrap; gap: .2rem 1.8rem; margin: 0; font-variant-numeric: tabular-nums; color: var(--muted); } #bench-est b { color: var(--fg); } .bn-notes { padding-left: 1.1rem; color: var(--muted); margin: 1.2rem 0; } .bn-notes b { color: var(--fg); } .bn-notes li { margin: .2rem 0; } @media (max-width: 760px) { .bn { grid-template-columns: minmax(0, 1fr); gap: 1.3rem; } } summary { cursor: pointer; color: var(--muted); }
 
 .foot { border-top: var(--hair); color: var(--faint); font-size: .82rem; padding-block: 1.6rem 2.5rem; line-height: 2; max-width: 1440px; margin: 0 auto; } .foot a { color: var(--muted); }
-.watch { max-width: 1100px; }
 
 /* ------------------------------------------------------------------ shared parts of the working screens */
 .addr { display: flex; align-items: center; gap: .4rem; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: .5rem .6rem; }
@@ -381,8 +380,6 @@ ol.demo li { padding: 4px 0; }
 @media (max-width: 520px) { .pglog li { grid-template-columns: 1fr; gap: .1rem; } li.agent { grid-template-columns: 1fr; } .kv { grid-template-columns: 1fr; gap: .1rem .9rem; } .kv > b { margin-bottom: .5rem; } }
 #tab-playground [id^=pg-sec] { scroll-margin-top: 9rem; } .pill { white-space: nowrap; }
 
-/* watch.html */
-.watch video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin: 20px 0 14px; border-radius: var(--r); background: #000; }
 #pg-sec-fystack { margin-top: 1.2rem; } #pg-sec-fystack .uses { margin: 1rem 0; }
 
 /* Demo story and integration cards */

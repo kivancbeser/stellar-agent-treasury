@@ -1,4 +1,4 @@
-# Agent treasury: how it is put together
+# Stellar Agent Treasury: how it is put together
 
 For small teams that run several agents which buy APIs, data or services from one stablecoin treasury. There are no users yet. For code that uses it: [DEVELOPERS.md](DEVELOPERS.md).
 

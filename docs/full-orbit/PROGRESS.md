@@ -1,5 +1,13 @@
 # Progress log
 
+## 23 December 2026: release candidate under the name Stellar Agent Treasury
+Local only. Nothing was pushed, deployed, paid or sent to the network, and no model was called.
+- New name on the site, in the link preview and in the documents. Package, contract and record names stay.
+- First page, README and judge guide rewritten for a reader with two minutes. The v0.3 guide is kept in `docs/v030/`.
+- Left out of the current tree, still in the history: the two videos of v0.3 (30 MB), submission and publishing notes, unused pictures.
+- Corrected: AGENT-SHARING and LIVE-EVAL-SHARING still said reuse had not run live; two pages said the public x402 facilitator had not been tried, although it had refused payments for its fee ceiling; the MCP guide read as if Claude Desktop had been tested.
+- Read again from the ledger: all nine lifetime extensions succeeded, the shared contracts are live until 21 January 2027. Storage price 1,171 stroops per KB.
+
 ## 23 December 2026: review, judge tour, documents
 Local only. Nothing was pushed, deployed, paid or sent to the network, and no model was called.
 

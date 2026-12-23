@@ -1,6 +1,6 @@
 {
-  "version": "0.4.0-alpha.1-dev",
-  "lastRelease": "v0.3.0-alpha.6",
-  "repository": null,
+  "version": "0.4.0-alpha.1",
+  "lastRelease": "v0.4.0-alpha.1",
+  "repository": "https://github.com/kivancbeser/stellar-agent-treasury",
   "site": null
 }

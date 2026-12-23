@@ -47,7 +47,6 @@ Total: 8 USDC. I did not buy market-mirror-usdc: its payee is not on the approve
 
 What a reader should know: the comparison of a one-hour move with 5-minute and 2-hour steps is rough, and the report says so. The sentence that the 20-hour data came "from a different sub-window" is unclear.
 
-Screenshots (not in Git): `.review/screens/live-model-*.png`.
 
 # Second live run: both agents at the same time
 
@@ -73,7 +72,6 @@ Model: 9 calls, 0.0028 USD for this attempt; 0.0044 USD with the first attempt.
 ## The first attempt
 Started 22:51 UTC with `f5bc22a`. The browser script stopped after 15 seconds (finding 1) and closed the page. Before it closed, the Operations Agent's 0.8 XLM payment to the network health service went through ([5d8e31c6…](https://stellar.expert/explorer/testnet/tx/5d8e31c6df75a73f969d60f737f0e6a35802d6b94ae6ec381c7bce55869642d2), 22:52:47): paid, data not received, because the page was gone. Model cost 0.0016 USD. The attempt was repeated with a new throwaway treasury.
 
-Screenshots (not in Git): `.review/screens/live-two-agents-*.png`.
 
 # Third live run: both agents, after the two fixes and the sharing
 

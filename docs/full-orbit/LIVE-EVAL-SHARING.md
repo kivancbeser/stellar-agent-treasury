@@ -1,6 +1,8 @@
-# Plan: live evaluation of reuse between two agents (not run)
+# Live evaluation of reuse between two agents
 
-Prepared after the offline work; nothing here has been run. Needs the owner's approval with a cost cap before it starts.
+The plan comes first, as it was written before anything had run. The results of 22 December 2026 follow, pass by pass, failures included.
+
+# The plan
 
 **Set-up.** Claude Haiku 5.5, effort low, server day cap `AGENT_DAY_USD=0.05`. Two throwaway testnet treasuries created by the page (A for scenarios 1, 2, 3 and 5; B for scenario 4), with the live limits: shared $12, $8 per agent, $5 per payment. The browser script approves every owner request (as in the earlier runs) unless the scenario says otherwise. Every attempt is recorded, failures included.
 

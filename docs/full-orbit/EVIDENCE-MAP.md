@@ -1,4 +1,4 @@
-# Evidence map
+# Evidence map: Stellar Agent Treasury
 
 **What it is.** Stellar Agent Treasury lets several AI agents spend from one stablecoin treasury. Each agent has its own limits, all of them share one budget, and Soroban contracts refuse what does not fit. Larger payments need the owner. For small teams whose agents buy data and services. There are no users yet.
 
@@ -9,7 +9,7 @@ How to read "Kind": **ledger** = transactions anybody can open, **test** = our o
 ## What is new and what is older
 | Claim | Kind | Source |
 |---|---|---|
-| The contracts, the SDK and the first agent demo come from Hybrid PQ Signer v0.3.0-alpha.6 and were submitted to Build Your Bridge | code | [PROVENANCE.md](PROVENANCE.md), commit `87e4a94` |
+| The contracts, most of the SDK and the first agent demo come from Hybrid PQ Signer v0.3.0-alpha.6 and were submitted to Build Your Bridge | code | [PROVENANCE.md](PROVENANCE.md), commit `87e4a94` |
 | No contract was written, changed or deployed for Full Orbit. The policy contract in use is agent-policy v7 | code | `git diff --stat 87e4a94..HEAD -- contracts` shows tests only |
 | New: two model-driven agents on one treasury, owner requests, reuse of purchases, combined report, recording and replay, a passkey bound to one exact call, an MCP server with a budget | code | the table in [PROVENANCE.md](PROVENANCE.md), with commits |
 | Not decided by us: how the rules treat work that was already submitted elsewhere | | [PROVENANCE.md, Dates and the rules](PROVENANCE.md#dates-and-the-rules) |
@@ -63,7 +63,8 @@ Everything offline from a clean clone: `node scripts/verify.mjs --clean`. For de
 ## Limits
 - Testnet only. No independent audit. The tests are our own.
 - agent-policy v8 is experimental and not the default ([V8-READINESS.md](V8-READINESS.md)).
-- The public x402.org facilitator has not been tried with these payments. Ours settles them.
+- Our own facilitator settles these payments. The public x402.org one refused them, because their network fee was above its ceiling ([record](LIVE-EVAL-SHARING.md)). At the lower fees since the evening of 22 December it has not been tried again.
 - The MCP server has not been tested with Claude Desktop or Claude Code.
 - No users, no customers, no pilot ([MARKET-VALIDATION.md](MARKET-VALIDATION.md)).
+- The shared contracts are live until 21 January 2027 (nine confirmed extensions, [record](ttl-extensions.json), read again on 23 December 2026: `node scripts/contract-lifetimes.mjs`). After that, somebody has to extend or restore them.
 - Stellar testnet is reset from time to time. Old transaction links can then stop working; the records stay in this repository.

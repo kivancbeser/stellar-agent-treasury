@@ -1,5 +1,7 @@
 # Security
 
+Covers Stellar Agent Treasury and its foundation, Hybrid PQ Signer. What the treasury guarantees and who enforces it: [docs/full-orbit/GUARANTEES.md](docs/full-orbit/GUARANTEES.md).
+
 **Status: Testnet Beta / Developer Preview. Testnet only. Not audited. Do not use with real funds.**
 
 ## Reporting a vulnerability

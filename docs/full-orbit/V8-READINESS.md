@@ -1,6 +1,6 @@
 # agent-policy v8: is it ready?
 
-**Not yet. v7 stays the default.** v8 makes later payments much cheaper (726,206 to 22,037 stroops, [measured on testnet](../v030/BENCHMARKS.md) on 19 December; the price has risen since, see [V8-ECONOMICS.md](V8-ECONOMICS.md)), and everything in this version works without it.
+**Not yet. v7 stays the default.** v8 makes later payments much cheaper (726,206 to 22,037 stroops, [measured on testnet](../v030/BENCHMARKS.md) on 19 December; the price has moved a lot since, see [V8-ECONOMICS.md](V8-ECONOMICS.md)), and everything in this version works without it.
 
 | Gate | State | Evidence |
 |---|---|---|

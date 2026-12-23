@@ -24,7 +24,7 @@ copyFileSync(root + 'LICENSE', out + 'LICENSE.txt');
 // The page states exactly which source it was built from (version.json + git commit).
 const info = buildInfo(), esc = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 writeFileSync(out + 'build.json', JSON.stringify(info, null, 2) + '\n');
-for (const f of ['index.html', 'watch.html']) {
+for (const f of ['index.html']) {
   const html = readFileSync(out + f, 'utf8')
     .replace(/(<[^>]*data-build="label"[^>]*>)[^<]*/g, (_, t) => t + esc(info.label))
     .replace(/(<[^>]*data-build="short"[^>]*>)[^<]*/g, (_, t) => t + esc(`v${info.version}${info.modified ? ' + changes' : ''}`))
@@ -34,6 +34,6 @@ for (const f of ['index.html', 'watch.html']) {
     // link previews need an absolute address. Without a known site they are left out, never pointed at another site.
     .replace(/<meta [^>]*content="__SITE__[^"]*"[^>]*>\n?/g, (m) => (info.site ? m.replace('__SITE__', info.site) : ''));
   // documentation links open the same revision, not another branch
-  writeFileSync(out + f, info.docsRef ? html.replace(/(github\.com\/kivancbeser\/hybrid-pq-signer\/blob\/)(?:main|exp\/v0\.3\.0)\//g, `$1${info.docsRef}/`) : html);
+  writeFileSync(out + f, html.replace(/(github\.com\/kivancbeser\/stellar-agent-treasury\/(?:blob|tree)\/)main\//g, `$1${info.docsRef}/`));
 }
 console.log('built', out, '·', info.label, '·', info.site ? `link previews for ${info.site}` : 'no site address, so no link preview image');

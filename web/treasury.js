@@ -331,8 +331,8 @@ async function loadRecord() {
   if (rec) return; let r = await fetch('agent-run-2.json', { cache: 'no-store' }); if (r.status === 404) r = await fetch('agent-run.json', { cache: 'no-store' }); // the two-agent recording if the site has one, else the v0.3 one
   if (!r.ok) throw new Error('missing'); const raw = await r.json();
   rec = raw.format ? { v: 2, ...checkRecording(raw) } : { v: 1, ...raw }; steps = rec.v === 2 ? stepsOf2(rec) : stepsOf1(rec); rpReceipts = [];
-  rp('head').innerHTML = rec.v === 2 ? head2(rec) : head1(rec); drawFinal(); rp('body').hidden = rp('ctl').hidden = false;
-  player = createPlayer({ times: steps.map((x) => x.at), show: (i) => showStep(i), state: drawControls }); drawControls();
+  rp('head').innerHTML = rec.v === 2 ? head2(rec) : head1(rec); drawFinal();
+  player = createPlayer({ times: steps.map((x) => x.at), show: (i) => showStep(i), state: drawControls }); drawControls(); rp('body').hidden = rp('ctl').hidden = false; // the buttons appear only when they work
 }
 function stepsOf2(r) {
   const owner = r.meta.owner.by === 'person' ? 'Owner, a person' : 'Owner, a test script', script = r.meta.planner.kind === 'script';

@@ -2,6 +2,7 @@
 
 ## 23 December 2026: published
 - Public repository [kivancbeser/stellar-agent-treasury](https://github.com/kivancbeser/stellar-agent-treasury) and site [stellar-agent-treasury.vercel.app](https://stellar-agent-treasury.vercel.app). The site has no model credential, no environment variable and no signing key.
+- Found on the live site, not on a local copy: with a slow connection the replay buttons were shown before the recording had arrived and did nothing. They now appear when they work. A tour step no longer stands above the content of the step before while it loads.
 - README and judge guide link to the site. The commands for a local copy stay.
 
 ## 23 December 2026: a simpler first page

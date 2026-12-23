@@ -20,7 +20,7 @@ async function visit([label, width, height]) {
   await p.click('#earlier summary'); await p.waitForSelector('#ledger .lg-row'); ok(`${label}: and still open with their receipts and links`, await p.locator('#ledger .lg-row').count() >= 5 && await p.locator('#ledger a.lg-x').count() >= 4);
   await p.click('.pitch button[data-goto=judge]');
   const step = async (n) => {
-    await p.waitForFunction((x) => { const t = document.getElementById('jd-body').innerText; return document.getElementById('jd-n').innerText.startsWith(`Step ${x} of 7`) && t.length > 40 && !t.includes('Loading'); }, n); await p.waitForTimeout(80);
+    await p.waitForFunction((x) => { const t = document.getElementById('jd-body').innerText; return document.getElementById('jd-n').innerText.startsWith(`Step ${x} of 7`) && t.length > 40 && !t.includes('Loading'); }, n);
     return { all: await p.innerText('.jd-main'), mode: await p.innerText('#jd-mode'), links: await p.$$eval('#jd-body a[href*="/tx/"]', (l) => l.map((a) => a.href.split('/').at(-1))) };
   };
   const s = [await step(1)];
@@ -44,6 +44,13 @@ async function visit([label, width, height]) {
   const seen = () => p.waitForFunction(() => { const h = document.querySelector('#tr-races-card h2')?.getBoundingClientRect(), bar = document.querySelector('header.top').getBoundingClientRect().bottom; return h && h.top >= bar && h.bottom < innerHeight * 0.6 && document.querySelectorAll('#tr-races tbody tr').length === 5; }, null, { timeout: 6000 }).then(() => true, () => false);
   await p.goto(`${BASE}/`); await p.click('#tab-home a[href="#treasury/races"]', { timeout: 4000 }).catch(() => {}); ok(`${label}: the link to the last dollar shows the five recorded contests`, await seen());
   await p.goto('about:blank'); await p.goto(`${BASE}/#treasury/races`); ok(`${label}: so does its direct address`, await seen());
+  // a slow connection: no button that does nothing, and no step shown with the content of another step
+  await p.route('**/agent-run-2.json', async (r) => { await new Promise((z) => setTimeout(z, 1500)); await r.continue(); });
+  await p.goto('about:blank'); await p.goto(`${BASE}/#treasury/replay`); await p.waitForSelector('#tr-replay:not([hidden])');
+  ok(`${label}: slow connection: no replay buttons before the recording is there, and the page says it is loading`, !(await p.isVisible('#tr-rp-skip')) && /Loading the recording/.test(await p.innerText('#tr-replay')));
+  await p.waitForSelector('#tr-rp-skip'); await p.click('#tr-rp-skip'); ok(`${label}: slow connection: then they work`, ((await p.innerText('#tr-rp-now')).match(/finished/g) ?? []).length === 2);
+  await p.goto('about:blank'); await p.goto(`${BASE}/#judge/2`); await p.waitForSelector('#jd-body .tr-race'); await p.click('#jd-next');
+  ok(`${label}: slow connection: a step never stands above the content of the step before`, await p.locator('#jd-body .tr-race').count() === 0 && /Loading/.test(await p.innerText('#jd-body'))); await p.unroute('**/agent-run-2.json');
   await p.goto(`${BASE}/#treasury/limits`); await p.waitForSelector('#tr-challenge:not([hidden])'); await p.waitForSelector('#tr-now dl'); await p.click('[data-try=large]');
   await p.waitForFunction(() => /Stopped by a limit\s+1/.test(document.getElementById('tr-now').innerText)); const after = await p.innerText('#tr-now');
   ok(`${label}: a refused payment is counted as stopped, not as paid`, /Confirmed payments\s+0/.test(after) && /simulated/.test(after), after);

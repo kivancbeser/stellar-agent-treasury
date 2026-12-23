@@ -63,8 +63,9 @@ async function draw(focus) {
   const s = STEPS[at], me = at; $('jd-n').textContent = `Step ${at + 1} of ${STEPS.length}`; $('jd-t').textContent = s.t; $('jd-why').textContent = s.why; $('jd-b').textContent = s.b; $('jd-mode').innerHTML = s.mode.map((m) => `<span>${label[m]}</span>`).join('');
   for (const b of $('jd-dots').querySelectorAll('button')) { const i = Number(b.dataset.step); b.classList.toggle('past', i < at); if (i === at) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }
   $('jd-prev').disabled = at === 0; $('jd-next').hidden = at === STEPS.length - 1; $('jd-restart').hidden = at === 0; if (focus) $('jd-t').focus({ preventScroll: true });
-  const slow = setTimeout(() => { if (me === at) $('jd-body').innerHTML = '<p class="fine" role="status">Loading the recording…</p>'; }, 250);
-  let html; try { html = await s.body(); } catch { html = `<p>The recorded data could not be loaded. Check your connection.</p><button class="secondary" data-step="${at}">Try again</button>`; } finally { clearTimeout(slow); }
+  // the content of the last step never stays under the new title. The text appears at once, but a cached step replaces it before it is painted
+  $('jd-body').innerHTML = '<p class="fine" role="status">Loading the recording…</p>';
+  let html; try { html = await s.body(); } catch { html = `<p>The recorded data could not be loaded. Check your connection.</p><button class="secondary" data-step="${at}">Try again</button>`; }
   if (me === at) $('jd-body').innerHTML = html;
 }
 const go = (n, push = true) => { at = Math.min(STEPS.length - 1, Math.max(0, n)); if (push) history.pushState(null, '', `#judge/${at + 1}`); draw(push); if (push && $('tab-judge').getBoundingClientRect().top < 0) scrollTo({ top: 0 }); };

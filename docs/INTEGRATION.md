@@ -1,6 +1,6 @@
 # Integration guide (for wallet developers)
 
-How a wallet that already uses OpenZeppelin `stellar-accounts` smart accounts can add **Scan**, **Upgrade** and **Protect**. Everything below is testnet-only, unaudited and unpublished. Use the SDK from this repository (`sdk/`), and review the code before you rely on it.
+How a wallet that already uses OpenZeppelin `stellar-accounts` smart accounts can add **Scan**, **Upgrade** and **Protect**. Everything below is testnet-only, unaudited and not on npm. Use the SDK from this repository (`sdk/`), and review the code before you rely on it.
 
 ## 1. Check compatibility
 

@@ -2,7 +2,7 @@
 // and the MCP protocol of server.mjs. No network, no keys of value.   node --test integrations/mcp-budget/test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, chmodSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, chmodSync, readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -153,4 +153,58 @@ test('after a payment the agent is told whose budget paid it and what is left', 
   assert.equal(owner.usedYourBudget, false); assert.match(owner.paidWith, /not counted against your own or the shared budget/); assert.deepEqual(owner.leftAfter, { ownUsd: 6, sharedUsd: 10 });
   writePrivate(join(p.approvals, `${r.id}.result.json`), { status: 'declined' });
   assert.equal((await b.approvalStatus({ id: r.id })).budget, undefined, 'nothing was paid, so no budget line');
+});
+
+const hello = (s, protocolVersion, clientInfo = { name: 'test-client', version: '1.2.3' }) => s.call('initialize', { protocolVersion, capabilities: {}, clientInfo });
+
+test('MCP: the server names a protocol version it supports, not whatever the client asked for', async () => {
+  const s = serve({ HPQ_BUDGET_HOME: home().root });
+  try {
+    for (const v of ['2025-11-25', '2025-06-18', '2024-11-05']) assert.equal((await hello(s, v)).result.protocolVersion, v);
+    for (const v of ['2026-07-28', '2025-03-26', '1999-01-01', undefined, 7]) assert.equal((await hello(s, v)).result.protocolVersion, '2025-11-25', String(v));
+    // a client of the 2026 protocol asks this first; any error that is not a modern one makes it fall back to initialize
+    assert.equal((await s.call('server/discover', { _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' } })).error.code, -32601);
+  } finally { s.stop(); }
+});
+
+test('MCP: each tool says whether it only reads or can spend money', async () => {
+  const s = serve({ HPQ_BUDGET_HOME: home().root });
+  try {
+    const tools = Object.fromEntries((await s.call('tools/list', {})).result.tools.map((t) => [t.name, t.annotations]));
+    for (const n of ['budget_status', 'check_price', 'approval_status']) assert.equal(tools[n].readOnlyHint, true, n);
+    assert.deepEqual([tools.pay.readOnlyHint, tools.pay.destructiveHint, tools.pay.idempotentHint, tools.pay.openWorldHint], [false, true, false, true]);
+    assert.deepEqual([tools.request_approval.readOnlyHint, tools.request_approval.destructiveHint, tools.request_approval.idempotentHint], [false, false, false]);
+    for (const [n, a] of Object.entries(tools)) assert.ok(a.title, n);
+  } finally { s.stop(); }
+});
+
+test('MCP: the call log has client, tool, result and time, and no arguments, data or keys', async () => {
+  const p = home(), s = serve({ HPQ_BUDGET_HOME: p.root });
+  const read = () => readFileSync(p.calls, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  try {
+    await hello(s, '2026-07-28', { name: 'evil\n{"event":"call"}', version: 'x'.repeat(500) });
+    await s.tool('pay', { url: 'https://evil.example/private', max_amount: '1', purpose: 'my private purpose' });
+    await s.tool('approval_status', { id: 'x' });
+    writePrivate(join(p.approvals, 'abcdef012345.json'), { request: {} });
+    await s.tool('approval_status', { id: 'abcdef012345' });
+    await s.call('tools/call', { name: 'set_limit\n', arguments: {} });
+    const log = read();
+    assert.equal(log.length, 5, 'one line per event, whatever the client is called');
+    assert.deepEqual(log.map((l) => l.event), ['connect', 'call', 'call', 'call', 'call']);
+    assert.equal(log[0].protocolRequested, '2026-07-28'); assert.equal(log[0].protocol, '2025-11-25'); assert.equal(log[0].clientSelfReported.version.length, 80);
+    assert.deepEqual(log.slice(1).map((l) => [l.tool, l.result]), [['pay', 'invalid input'], ['approval_status', 'invalid input'], ['approval_status', 'waiting for the owner'], ['(unknown tool)', 'refused']]);
+    assert.equal(new Set(log.map((l) => l.connection)).size, 1);
+    for (const l of log) assert.ok(!Number.isNaN(Date.parse(l.at)));
+    const raw = readFileSync(p.calls, 'utf8'), a = JSON.parse(readFileSync(p.agent, 'utf8')).session;
+    for (const secret of [a.feePayer, a.agents[0].secret, 'evil.example', 'my private purpose', 'abcdef012345']) assert.ok(!raw.includes(secret));
+    assert.equal(statSync(p.calls).mode & 0o777, 0o600);
+  } finally { s.stop(); }
+});
+
+test('MCP: a log that cannot be written never changes the answer, and no folder is made without a set-up', async () => {
+  const p = home(); mkdirSync(p.calls);
+  const s = serve({ HPQ_BUDGET_HOME: p.root });
+  try { assert.ok((await hello(s, '2025-06-18')).result); assert.match((await s.tool('approval_status', { id: 'x' })).content[0].text, /invalid input/); } finally { s.stop(); }
+  const none = join(home(null).root, 'nothing'), s2 = serve({ HPQ_BUDGET_HOME: none });
+  try { await hello(s2, '2025-06-18'); await s2.tool('budget_status', {}); assert.equal(existsSync(none), false); } finally { s2.stop(); }
 });

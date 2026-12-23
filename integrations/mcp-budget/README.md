@@ -76,9 +76,14 @@ Two runs, one task: not an evaluation. Not tested yet: Claude Desktop or Claude 
 ## Payments with an unknown outcome
 When a payment was signed but its result is not known (the shop did not answer, the network failed), it stays open in `journal.json`. The next `pay` for the same URL asks the ledger first (`findTransfer`): if the transfer happened it reports `already-paid` and pays nothing; while the signature can still be used it reports `unknown` and pays nothing; once the signature has expired unused, the URL can be bought again. An owner approval with an unknown outcome is checked with `owner.mjs check <id>`.
 
+## What a client sees, and what is written down
+- **Protocol:** the server speaks MCP 2025-11-25, 2025-06-18 and 2024-11-05 and answers any other request with 2025-11-25. It does not implement 2026-07-28; by that specification, clients that also support older versions fall back to `initialize`. Tested with our own scripted client only.
+- **Hints:** `budget_status`, `check_price` and `approval_status` are marked as read-only, `pay` as able to spend. A client may use this in its permission prompts. It protects nothing by itself; the contract does.
+- **Call log:** `~/.hpq-budget/calls.jsonl`, mode 600, one line per connection and per call: time, tool, result, duration and the transaction if there is one. No arguments, no purchased data, no keys. The client's name in it is what the client says about itself, not proof.
+
 ## Tests
 ```bash
-node --test integrations/mcp-budget/test.mjs    # offline: agent file, URLs, price guard, journal, approvals, MCP protocol
+node --test integrations/mcp-budget/test.mjs    # offline: agent file, URLs, price guard, journal, approvals, MCP protocol, call log
 ```
 With a real model (paid, about 0.003 USD; testnet payments with test money): `MCP_BUDGET_PAID=1 node integrations/mcp-budget/try-with-claude.mjs --max-usd 0.05 --out run.json`. Credentials: `ant auth login`, or `ANTHROPIC_API_KEY`.
 Design: [docs/full-orbit/MCP-BUDGET-DESIGN.md](../../docs/full-orbit/MCP-BUDGET-DESIGN.md). The read-only MCP server of v0.3.0 (`sdk/mcp/server.mjs`, no keys) is unchanged.

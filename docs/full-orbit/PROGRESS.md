@@ -1,5 +1,9 @@
 # Progress log
 
+## 23 December 2026: published
+- Public repository [kivancbeser/stellar-agent-treasury](https://github.com/kivancbeser/stellar-agent-treasury) and site [stellar-agent-treasury.vercel.app](https://stellar-agent-treasury.vercel.app). The site has no model credential, no environment variable and no signing key.
+- README and judge guide link to the site. The commands for a local copy stay.
+
 ## 23 December 2026: a simpler first page
 No contract, limit, signature or accounting changed. No testnet transaction and no model call.
 - First page: the simulator, the recorded two-agent run, one race for the last dollar, how it works, ways to connect, foundations, documents. Two main actions instead of six.

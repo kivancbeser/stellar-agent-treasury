@@ -20,14 +20,13 @@ Built for Stellar Hacks: Full Orbit. Powered by [Hybrid PQ Signer](https://githu
 **Why Stellar.** The agents pay from one smart account, and a Soroban contract checks every payment before money moves: amount, recipient, expiry, the agent's own budget and **the budget all agents share**. A check inside the app is gone when the app is wrong, the model is fooled or a key is stolen. This one is not.
 
 ## Try it in two minutes
-**Not online yet.** Start it with the two commands under the table, then open these links. <!-- local -->
 
 | | |
 |---|---|
-| **[90-second tour](http://localhost:5191/#judge)** | Seven steps from recorded testnet payments. Nothing is sent |
-| **[Agent treasury](http://localhost:5191/#treasury)** | Try to break the limits. Starts as a simulation |
-| **[The recorded run](http://localhost:5191/#treasury/replay)** | Two agents driven by a real AI model, event by event |
-| **[The race for the last dollar](http://localhost:5191/#treasury/races)** | Five recorded races, ten transactions |
+| **[90-second tour](https://stellar-agent-treasury.vercel.app/#judge)** | Seven steps from recorded testnet payments. Nothing is sent |
+| **[Agent treasury](https://stellar-agent-treasury.vercel.app/#treasury)** | Try to break the limits. Starts as a simulation |
+| **[The recorded run](https://stellar-agent-treasury.vercel.app/#treasury/replay)** | Two agents driven by a real AI model, event by event |
+| **[The race for the last dollar](https://stellar-agent-treasury.vercel.app/#treasury/races)** | Five recorded races, ten transactions |
 | **[Evidence map](docs/full-orbit/EVIDENCE-MAP.md)** | Every claim and its source, with the transactions |
 
 To run it on your computer (Node 22, no wallet, no key), then open http://localhost:5191:

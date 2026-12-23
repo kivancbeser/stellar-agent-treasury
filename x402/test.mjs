@@ -50,3 +50,9 @@ test('own facilitator: the fee ceiling leaves room for an agent\'s first payment
   const { FEE_CEILING_STROOPS } = await import('./facilitator.mjs');
   assert.equal(FEE_CEILING_STROOPS, 20_000_000); assert.ok(FEE_CEILING_STROOPS > 1.5 * 9_732_109, 'at least 50 % above the first payment measured');
 });
+
+test('v8 at the public facilitator: a payment leaves only when its fee is known and within the ceiling', async () => {
+  const { mayAsk, PUBLIC_CEILING } = await import('./v8-public-facilitator.mjs');
+  assert.equal(PUBLIC_CEILING, 50_000);
+  for (const [fee, ok] of [[22_037, true], [50_000, true], [50_001, false], [1_808_451, false], [NaN, false], [undefined, false], [0, false], ['22037', false]]) assert.equal(mayAsk(fee), ok, String(fee));
+});

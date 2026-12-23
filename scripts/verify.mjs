@@ -91,6 +91,9 @@ run('coordination, payment outcomes, fee limit, verified accounts and money stat
 if (existsSync(`${ROOT}agent/node_modules`)) run('Claude adapter: the real SDK against a local stand-in server (offline, no paid call)', 'node', ['--test', 'agent/test.mjs'], { parse: tapParse, category: 'mock' });
 else skip('Claude adapter: the real SDK against a local stand-in server', 'run `npm ci --prefix agent --ignore-scripts` first');
 run('model evaluation harness with the fixed script (offline, no model)', 'node', ['agent/evaluate.mjs', 'dry']);
+run('life of a purchase: who waits, statuses, repeat purchases, lost answers, order of events (offline, no model)', 'node', ['--test', 'scripts/test-lifecycle.mjs'], { parse: tapParse, category: 'mock' });
+run('settings of a run: shown before it, fixed at the start, kept in the recording (offline)', 'node', ['--test', 'scripts/test-run-config.mjs'], { parse: tapParse, category: 'mock' });
+run('comparison of two recordings: figures from events, comparable only under equal conditions (offline)', 'node', ['--test', 'scripts/test-compare-runs.mjs'], { parse: tapParse });
 run('recorded contests for the last dollar: taken from the records, shown only when complete (offline)', 'node', ['--test', 'scripts/test-races.mjs'], { parse: tapParse });
 run('correctness report: every rule of the treasury still has its named tests, and they pass (offline)', 'node', ['scripts/correctness-report.mjs']);
 run('starter example (offline)', 'node', ['examples/agent-treasury-starter/index.mjs']);

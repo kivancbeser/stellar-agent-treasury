@@ -45,7 +45,7 @@ if (fee.match(/now \(simulated\): (\d+\.\d+)/g).some((x) => Number(x.split(' ').
 
 // 2. the task
 await p.click('[data-mode=live]'); await p.waitForFunction((x) => document.getElementById('tr-model').innerText === (x ? 'test script, not a model' : 'live model ready'), REHEARSE, { timeout: 20_000 }).catch(() => stop('no model on the server'));
-await p.check('[name=who][value=both]'); if (!await p.isChecked('[name=share]')) await p.check('[name=share]'); await p.fill('#tr-task', TASK); if (!REHEARSE) await keep(true); await p.click(REHEARSE ? '#tr-off [data-tr=script]' : '#tr-run'); log('task started');
+await p.check('[name=who][value=both]'); if (!await p.isChecked('[name=share]')) await p.check('[name=share]'); await p.fill('#tr-task', TASK); if (!REHEARSE) await keep(true); await p.click(REHEARSE ? '#tr-off [data-tr=script]' : '#tr-run'); if (!REHEARSE) { await p.waitForSelector('#tr-go'); const t = await p.innerText('#tr-dlg'); if (!/real testnet payments/.test(t) || !/Data sharing: On/.test(t)) stop('the start question does not show testnet and sharing on'); await p.click('#tr-go'); } log('task started');
 await p.waitForSelector('#tr-stop:not([hidden])', { timeout: 10_000 }).catch(() => stop('the task did not start'));
 let approved = 0, last = ''; const end = Date.now() + 330_000;
 while (Date.now() < end && await p.isVisible('#tr-stop')) {

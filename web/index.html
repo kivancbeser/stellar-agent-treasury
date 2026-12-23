@@ -254,6 +254,7 @@
     <button data-mode="replay" aria-pressed="false"><b>Recorded replay</b><small>A real run on testnet</small></button>
   </div>
   <p id="tr-note" class="tr-note" role="status"></p>
+  <div id="tr-guide" class="tr-guide" hidden><ol id="tr-guide-steps"></ol><p id="tr-guide-line" role="status"></p><button class="primary xs" id="tr-guide-go" type="button" hidden>Review it</button></div>
 
   <article class="card" id="tr-treasury"><header><h2>Shared treasury</h2><span id="tr-kind" class="pill"></span></header>
     <div class="tr-env" role="group" aria-label="Where payments happen"><button data-env="simulation" aria-pressed="true">Simulated payments</button><button data-env="testnet" aria-pressed="false">Real payments on testnet</button></div>
@@ -264,13 +265,6 @@
         <label class="chk"><input type="radio" name="owner" value="passkey"> Your passkey: Touch ID or your device lock, asked for every owner signature</label>
         <p class="fine" id="tr-owner-why" hidden>Passkeys need https or localhost: open this page at localhost, not at an IP address.</p>
       </fieldset>
-      <ol id="tr-steps" class="tr-steps"></ol>
-      <section id="tr-confirm" class="approval" aria-labelledby="tr-confirm-h" hidden>
-        <h3 id="tr-confirm-h">Check the settings before you sign</h3>
-        <p class="fine">Read from the exact calls that will be signed. The contracts enforce the limits. That you saw them is checked by this page only.</p>
-        <div id="tr-confirm-rows"></div><p class="fine" id="tr-confirm-how"></p>
-        <div class="row"><button class="primary" id="tr-confirm-yes" type="button">Approve these settings</button><button class="secondary" id="tr-confirm-no" type="button">Do not sign</button></div>
-      </section>
       <div class="row"><button class="primary" id="tr-create">Create a test treasury</button></div>
       <p class="fine">The keys are made in this tab and deleted when you close it. Never send real funds here.</p>
     </div>
@@ -292,7 +286,7 @@
         <fieldset class="tr-who" id="tr-choices"><legend>Who does it</legend><label class="chk"><input type="radio" name="who" value="research" checked> Research Agent</label><label class="chk"><input type="radio" name="who" value="operations"> Operations Agent</label><label class="chk"><input type="radio" name="who" value="both"> Both, at the same time</label><label class="chk tr-share"><input type="checkbox" name="share" checked> When both work, an agent may reuse what the other bought</label></fieldset>
         <label>Task<textarea id="tr-task" rows="3" maxlength="300">Which of XLM, BTC, ETH and SOL moved most in the last hour, and is that unusual compared with the last day?</textarea></label>
         <section id="tr-review" class="tr-review" aria-labelledby="tr-review-h"><h3 id="tr-review-h">Settings of this run</h3><div id="tr-review-rows" aria-live="polite"><p class="fine">Reading the settings…</p></div></section>
-        <div class="row"><button class="primary" id="tr-run" type="submit" disabled>Run with the live model</button><button class="secondary" id="tr-stop" type="button" hidden>Stop</button><button class="secondary" id="tr-save" type="button" hidden>Save this run as a recording</button></div>
+        <div class="row"><button class="primary" id="tr-run" type="submit" disabled>Run with the live model</button></div>
       </form>
     </article>
   </div>
@@ -335,14 +329,30 @@
   </div>
 
   <div id="tr-work" class="grid" hidden>
-    <article class="card"><header><h2>What happened</h2><span id="tr-run-kind" class="pill"></span></header><ol id="tr-line" class="tr-line" aria-live="polite"></ol></article>
+    <article class="card"><header><h2>What happened</h2><span id="tr-run-kind" class="pill"></span><button class="secondary xs" id="tr-stop" type="button" hidden>Stop</button></header><ol id="tr-line" class="tr-line" aria-live="polite"></ol></article>
     <div class="tr-side">
-      <article class="card" id="tr-inbox-card"><header><h2>Waiting for you</h2><span id="tr-inbox-n" class="pill">empty</span></header><ul id="tr-inbox" class="agents"></ul></article>
-      <article class="card" id="tr-result" hidden><header><h2>Result</h2></header><div id="tr-report"></div></article>
+      <article class="card" id="tr-inbox-card"><header><h2>Waiting for you</h2><span id="tr-inbox-n" class="pill">empty</span></header><ul id="tr-inbox" class="agents"></ul></article><!-- during a run this card moves into the dialog below while a payment waits -->
+      <article class="card" id="tr-result" hidden><header><h2 id="tr-result-h" tabindex="-1">Result</h2><button class="primary xs" id="tr-save" type="button" hidden>Save this run as a recording</button></header><div id="tr-report"></div></article>
       <article class="card" id="tr-cost" hidden><header><h2>What the task cost</h2></header><div id="tr-econ"></div></article>
     </div>
   </div>
   <article class="card" id="tr-receipts-card"><header><h2>Payments and refusals</h2><span id="tr-count" class="pill">none yet</span></header><div class="scrollx"><table class="support" id="tr-receipts"><thead><tr><th>Who signed</th><th>Amount</th><th>To</th><th>Result</th><th>Money moved</th><th>How we know</th><th>Transaction</th></tr></thead><tbody></tbody></table></div></article>
+  <!-- One window for everything that needs the owner or must not be disturbed: the set-up, the question before a run, a payment to decide. -->
+  <dialog id="tr-dlg" class="tr-dlg" aria-labelledby="tr-dlg-h">
+    <h2 id="tr-dlg-h" tabindex="-1"></h2>
+    <div id="tr-dlg-now" class="tr-dlg-now" hidden><i aria-hidden="true"></i><p id="tr-dlg-line" role="status"></p><span id="tr-dlg-time" class="fine" aria-hidden="true"></span></div>
+    <div id="tr-dlg-setup" hidden>
+      <ol id="tr-steps" class="tr-steps"></ol>
+      <section id="tr-confirm" class="approval" aria-labelledby="tr-confirm-h" hidden>
+        <h3 id="tr-confirm-h">Check the settings before you sign</h3>
+        <p class="fine">Read from the exact calls that will be signed. The contracts enforce the limits. That you saw them is checked by this page only.</p>
+        <div id="tr-confirm-rows"></div><p class="fine" id="tr-confirm-how"></p>
+        <div class="row"><button class="primary" id="tr-confirm-yes" type="button">Approve these settings</button><button class="secondary" id="tr-confirm-no" type="button">Do not sign</button></div>
+      </section>
+    </div>
+    <div id="tr-dlg-body"></div>
+    <div id="tr-dlg-act" class="row"></div>
+  </dialog>
 </section>
 
 <!-- ============================================================ AGENT PLAYGROUND -->

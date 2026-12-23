@@ -51,7 +51,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
     if (++posts > failAt) return r.fulfill({ status: 502, json: { error: { code: 'busy', message: 'The model service is overloaded right now.' } } });
     const x = await turn(r.request().postDataJSON()); return r.fulfill({ json: { ...x, provider: who, usage: { inputTokens: 100, outputTokens: 10, costUsd: 0.001 } } });
   });
-  await p.goto(`${BASE}/#treasury`, { waitUntil: 'networkidle' }); await p.click('[data-mode=live]'); await p.waitForSelector('#tr-run:not([disabled])'); await p.check('input[value=both]'); await p.click('#tr-run'); await p.waitForSelector('#tr-inbox [data-no]', { timeout: 20_000 }); await p.click('#tr-inbox [data-no]');
+  await p.goto(`${BASE}/#treasury`, { waitUntil: 'networkidle' }); await p.click('[data-mode=live]'); await p.waitForSelector('#tr-run:not([disabled])'); await p.check('input[value=both]'); await p.click('#tr-run'); await p.click('#tr-go'); await p.waitForSelector('#tr-inbox [data-no]', { timeout: 20_000 }); await p.click('#tr-inbox [data-no]');
   await p.waitForFunction(() => document.querySelectorAll('#tr-report > h3').length === 2 && document.querySelector('.tr-combined'), null, { timeout: 30_000 }); const t = await p.innerText('#tr-work');
   ok('live path: two agents each deliver, cost is shown per agent, a declined request pays nothing', /Research Agent/.test(t) && /Operations Agent/.test(t) && (t.match(/at list price/g) ?? []).length === 2 && /1 \(0 approved, 1 declined\)/.test(t) && !/You, the owner\s+\d/.test(await p.innerText('#tr-receipts')), t);
   ok('live path: with both agents the treasury adds a combined report and a task summary', /Combined report/.test(t) && /Treasury\s+Combined report ready/.test(t) && /data products purchased/.test(t) && /Shared budget left/.test(t), t.slice(0, 400));
@@ -87,7 +87,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
     else { await q.click('#tr-rp-skip'); ok('replay: merchant or model text that looks like HTML is shown as text', (await q.evaluate(() => window.__pwned)) === undefined && /<img src=x/.test(await q.innerText('#tr-rp-report')) && !errs.length, errs.join()); if (OUT) await q.screenshot({ path: `${OUT}/mobile-7-replay.png`, fullPage: true }); }
     await q.context().close();
   }
-  posts = 0; failAt = 2; await p.check('input[value=research]'); await p.click('#tr-run'); await p.waitForFunction(() => /No result/.test(document.getElementById('tr-report').innerText)); const f = await p.innerText('#tr-work');
+  posts = 0; failAt = 2; await p.check('input[value=research]'); await p.click('#tr-run'); await p.click('#tr-go'); await p.waitForFunction(() => /No result/.test(document.getElementById('tr-report').innerText)); const f = await p.innerText('#tr-work');
   ok('live path: a failed model ends the run with the reason and nothing takes over', /overloaded/.test(f) && posts === 3 && !/script/i.test(f), `${posts} ${f}`); ok('live path: another run can be started', await p.isEnabled('#tr-run'));
 }
 // The settings before a run, the owner's sharing choice, and the warning before the same data is bought again (fixed steps, no model).
@@ -109,7 +109,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
   await p.uncheck(share); await p.waitForSelector('.tr-sharing.warn'); ok(`${label}: sharing off is marked and explained`, /Data sharing: Off/.test(await review()) && /each buy the same data/.test(await review())); if (OUT) await p.locator('#tr-live').screenshot({ path: `${OUT}/${label}-8-settings-off.png` });
   for (const m of ['replay', 'challenge', 'live']) { await p.click(`[data-mode=${m}]`); await p.waitForTimeout(150); } await p.click('[data-env=testnet]'); await p.waitForTimeout(200); await p.click('[data-env]:not([data-env=testnet])'); await p.waitForTimeout(200);
   ok(`${label}: the choice survives mode and environment changes`, !(await p.isChecked(share))); await p.reload({ waitUntil: 'networkidle' }); ok(`${label}: a reload does not switch sharing back on`, !(await p.isChecked(share)));
-  await live(); await p.click('#tr-run'); await p.waitForFunction(() => /fixed when it started/i.test(document.getElementById('tr-review-h').textContent));
+  await live(); await p.click('#tr-run'); await p.click('#tr-go'); await p.waitForFunction(() => /fixed when it started/i.test(document.getElementById('tr-review-h').textContent));
   ok(`${label}: during a run the settings are shown as fixed and cannot be changed`, await p.isDisabled(share) && await p.isDisabled('#tr-task') && /data sharing off/.test(await p.innerText('#tr-run-kind')));
   await p.waitForSelector('.tr-repeat', { timeout: 20_000 }); const card = await p.innerText('#tr-inbox li:has(.tr-repeat)');
   ok(`${label}: the owner is warned before the same data is bought again`, /Research Agent already purchased market-hour for 2 USDC/.test(card) && /switched off/.test(card) && /Extra cost if you approve\s+2 USDC/.test(card) && /Approve and buy it again/.test(card) && /UTC/.test(card), card);

@@ -78,10 +78,10 @@ export async function assertOwner(stored, digest, { timeoutMs = PASSKEY_TIMEOUT_
 }
 
 /** The owner's first factor as an SDK signer: signs only a call the gate was armed for, one assertion per signature. */
-export function passkeyOwner(stored, verifier, gate, { timeoutMs = PASSKEY_TIMEOUT_MS, onPrompt = () => {} } = {}) {
+export function passkeyOwner(stored, verifier, gate, { timeoutMs = PASSKEY_TIMEOUT_MS, onPrompt = () => {}, onSigned = () => {} } = {}) {
   return webauthnSigner({ verifier, publicKey: unhex(stored.publicKey), kind: 'passkey', async getAssertion(digest, context) {
     const intent = gate.take(callOf(digest, context));
     if (!intent) throw Object.assign(new Error('You did not approve this exact action, so your passkey was not asked. Nothing was signed.'), { code: 'not-armed' });
-    onPrompt(intent); return assertOwner(stored, digest, { timeoutMs });
+    onPrompt(intent); const a = await assertOwner(stored, digest, { timeoutMs }); onSigned(intent); return a;
   } });
 }

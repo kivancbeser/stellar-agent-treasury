@@ -441,7 +441,7 @@ input:not([type=range]):focus-visible { outline: var(--focus); outline-offset: 1
 @media (max-width: 820px) { .tr-rp-grid .tr-side { order: -1; } }
 /* money statements of an agent that the verified accounts contradict (claims.js) */
 .claims-no { border-left: 3px solid var(--red); background: var(--redd); padding: .55rem .85rem; margin: .5rem 0 1.1rem; border-radius: var(--r-s); font-size: .92em; }
-.claims-no ul { margin: .35rem 0 0 1.1rem; padding: 0; } .claims-no li { margin: .3rem 0; } .claims-no q { color: var(--fg); } .claims-no small { color: var(--muted); }
+.claims-no ul { margin: .35rem 0 0 1.1rem; padding: 0; } .claims-no li { margin: .3rem 0; } .claims-no q { color: var(--fg); } .claims-no small { color: var(--muted); } .claims-no q { overflow-wrap: anywhere; }
 .tr-line .wait { color: var(--s-wait); }
 
 /* Recorded contests for the last dollar (web/agent/races.js) and the set-up check */
@@ -460,3 +460,13 @@ input:not([type=range]):focus-visible { outline: var(--focus); outline-offset: 1
 #jd-mode { display: flex; flex-wrap: wrap; gap: .2rem 1rem; } .jd-meta { flex-wrap: wrap; } .jd-who { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 0 0 1.2rem; } .jd-who > div, .jd-act { border: var(--hair); border-left: 3px solid var(--line2); border-radius: var(--r); padding: .9rem 1.1rem; background: var(--panel); } .jd-act { margin: 0 0 .8rem; max-width: 46rem; } .jd-act.ok { border-left-color: var(--em2); } .jd-act.wait { border-left-color: var(--amber); } .jd-act.reuse { border-left-color: var(--blue); } .jd-act p, .jd-who p { margin: .25rem 0 0; } .jd-act q { color: var(--muted); display: block; margin-top: .3rem; } .jd-main .kv { max-width: 46rem; margin-bottom: 1rem; }
 @media (max-width: 820px) { .run-facts dl { grid-template-columns: 1fr 1fr; } } @media (max-width: 560px) { .jd-who { grid-template-columns: 1fr; } }
 @media (pointer: coarse) { body > footer a { display: inline-block; padding: .35rem 0; } }
+
+/* Agent treasury: the guide above the page and the one dialog */
+.tr-guide { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.4rem; margin: 0 0 1.2rem; padding: .75rem 1rem; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r-s); scroll-margin-top: 72px; } .tr-guide[hidden] { display: none; } .tr-guide.running { position: sticky; top: 72px; z-index: 4; box-shadow: var(--lift); }
+.tr-guide ol { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; list-style: none; counter-reset: g; margin: 0; padding: 0; font-size: var(--t-s); color: var(--muted); } .tr-guide li { counter-increment: g; } .tr-guide li::before { content: counter(g) '. '; } .tr-guide li.now { color: var(--fg); font-weight: 600; box-shadow: 0 2px 0 var(--em2); } .tr-guide li.done::after { content: ' ✓'; color: var(--em2); } .tr-guide p { flex: 1 1 20rem; margin: 0; font-size: .95rem; }
+.tr-dlg { width: min(680px, calc(100vw - 1.5rem)); } .tr-dlg h2 { margin: 0 0 .9rem; font-size: 1.3rem; letter-spacing: -.012em; } .tr-dlg h2:focus { outline: none; } .tr-dlg p { color: var(--muted); } .tr-dlg .row { margin-top: 1rem; } #tr-dlg-act:empty { display: none; }
+.tr-dlg-now { display: flex; align-items: center; gap: .7rem; margin: 0 0 1.1rem; padding: .7rem .9rem; background: var(--panel2); border-left: 3px solid var(--amber); } .tr-dlg-now[hidden] { display: none; } .tr-dlg-now p { flex: 1; margin: 0; color: var(--fg); } .tr-dlg-now i { display: none; flex: none; width: 16px; height: 16px; border: 2px solid var(--line2); border-top-color: var(--em2); border-radius: 50%; animation: trspin .8s linear infinite; } .tr-dlg.working .tr-dlg-now i { display: block; }
+@keyframes trspin { to { transform: rotate(1turn); } } @media (prefers-reduced-motion: reduce) { .tr-dlg-now i { animation: none; } }
+.tr-dlg #tr-confirm { border: 0; padding: 0; margin: 0; } .tr-dlg #tr-confirm-h { display: none; } .tr-dlg #tr-inbox-card { border: 0; padding: 0; margin: 0; background: none; } .tr-dlg #tr-inbox-card > header { display: none; } .tr-ask-task { margin: 0 0 1rem; } .tr-dlg .tr-ask-task { color: var(--fg); }
+#tr-result-h { scroll-margin-top: 8rem; } #tr-result { scroll-margin-top: 9rem; } #tr-result-h:focus { outline: none; }
+.tr-dlg { padding-bottom: 0; } #tr-dlg-act { position: sticky; bottom: 0; margin: 0; padding: .9rem 0 1.2rem; background: var(--panel); } .tr-dlg:not(:has(#tr-dlg-act button)) { padding-bottom: 1.3rem; }

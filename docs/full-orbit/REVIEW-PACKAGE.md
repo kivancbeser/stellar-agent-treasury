@@ -82,4 +82,4 @@ No contract source changed and nothing was redeployed.
 | x402 | USDC items and payees for the treasury; treasury test script |
 | Scripts and tests | 24-hour and staggered measurements, fault and live browser tests, offline SDK tests |
 | Docs | This folder |
-| Build | `vercel.json` installs `agent/`; version 0.4.0-alpha.1 |
+| Build | `vercel.json` installs `agent/`; version 0.4.0-alpha.2 |

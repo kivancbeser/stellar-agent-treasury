@@ -7,7 +7,7 @@
 [![status](https://img.shields.io/badge/status-unaudited-red)](SECURITY.md)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Built for Stellar Hacks: Full Orbit. Powered by [Hybrid PQ Signer](https://github.com/kivancbeser/hybrid-pq-signer). Version v0.4.0-alpha.1 ([notes](docs/full-orbit/RELEASE_NOTES_v0.4.0-alpha.1.md)). <!-- release -->
+Built for Stellar Hacks: Full Orbit. Powered by [Hybrid PQ Signer](https://github.com/kivancbeser/hybrid-pq-signer). Version v0.4.0-alpha.2 ([notes](docs/full-orbit/RELEASE_NOTES_v0.4.0-alpha.2.md)). <!-- release -->
 
 > **Experimental. Stellar testnet only, not audited. Never use real funds.**
 
@@ -35,7 +35,7 @@ npm ci --prefix sdk --ignore-scripts && npm ci --prefix x402 --ignore-scripts
 node scripts/build-site.mjs && node scripts/serve-local.mjs 5191
 ```
 
-**In the recorded run a person approved the 6 USDC payment with a passkey.** The page and the ledger cannot prove who that person was ([what is checked and what is not](docs/full-orbit/PASSKEY-SHARING-RUN-2026-12-23.md)).
+**In the recorded run a person approved the 6 USDC payment with a passkey.** The page and the ledger cannot prove who that person was ([what is checked and what is not](docs/full-orbit/PASSKEY-SHARING-RUN-2026-12-23.md)). The run was made with commit `085d53e`. The changes to coordination and set-up since then were tested offline, not in a live run.
 
 ## What the recordings show
 | | |
@@ -86,7 +86,8 @@ The model picks an item and gives a reason. It never sees a key and cannot set a
 - No users or customers yet, and nothing about demand is validated ([market validation](docs/full-orbit/MARKET-VALIDATION.md)).
 - Not audited. The tests are our own, and AI-assisted reviews are not an audit.
 - One complete run is recorded. That is not a success rate; [all model runs](docs/full-orbit/model-runs.jsonl) are listed, failures included.
-- No payment approved by a person with a real device has been recorded in the agent treasury yet.
+- The recorded passkey approval proves that a registered key signed exactly that payment. It does not prove a fingerprint or who the person was.
+- The new set-up window and the fix for the early report have not been used with a real device or in a live run yet.
 - Payments inside an agent's limits use classical signatures and are **not** post-quantum protected.
 - Prices come from the Reflector oracle. A missing or old price stops the payment.
 - 16 payments per agent and 64 per account in 24 hours. Testnet fees [change a lot](docs/full-orbit/V8-ECONOMICS.md).

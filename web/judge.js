@@ -2,7 +2,7 @@
 // build makes: agent-run-2.json (the two-agent run) and races.json (the contests for the last dollar). Read-only: no model call, no
 // transaction, no wallet. Each step says who decided and who approved.
 import { esc, txUrl } from './receipt.js';
-import { checkRecording, ownerWords, runNotes } from './agent/recording.js';
+import { checkRecording, ownerWords, runNotes, sourceNote } from './agent/recording.js';
 import { AGENTS } from './agent/tools.js';
 import { contestHtml, raceProblems } from './agent/races.js';
 import { TESTNET_PAYEES } from './agent/testnet-backend.js';
@@ -79,7 +79,7 @@ addEventListener('view', (e) => { if (e.detail !== 'judge') return; const n = Nu
 theRun().then((r) => { const t = totalsOf(r), one = (k, v, s) => `<div><dt>${k}</dt><dd>${v}<small>${s}</small></dd></div>`, sum = (l) => l.map((e) => `${esc(e.amount)} ${esc(e.symbol)}`).join(' + '), links = (l) => l.map((e) => tx(e.hash, 'Transaction')).join(' ');
   $('run-facts').innerHTML = `<dl>${one('Paid by an agent', sum(t.agent), `within its own limit. ${links(t.agent)}`)}${one('Paid with the owner\'s keys', sum(t.owner), `above the agent limit. ${links(t.owner)}`)}${one('Purchases reused', String(t.reuses.length), `${t.duplicates} duplicate payments in this run`)}${one('Shared budget left', usd(t.shared.leftUsd), `of ${usd(t.shared.limitUsd)}`)}${one('Agents', String(r.runs.length), `driven by ${esc(r.meta.planner.name)}`)}${one('Combined report', t.complete ? 'Complete' : 'Incomplete', 'from both agents')}</dl>`;
   const w = ownerWords(r.meta.owner), d = new Date(r.events[0].at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-  $('run-when').textContent = `Recorded on Stellar testnet on ${d}. A real AI model made the agents' decisions.`; $('run-owner').innerHTML = `<b>${w.lead.replace('this payment', `the ${sum(t.owner)} payment`)}</b> ${w.notice}`; $('run-owner').hidden = false; $('run-notes').innerHTML = notesHtml(r);
+  $('run-when').textContent = `Recorded on Stellar testnet on ${d}. A real AI model made the agents' decisions.`; $('run-owner').innerHTML = `<b>${w.lead.replace('this payment', `the ${sum(t.owner)} payment`)}</b> ${w.notice}`; $('run-owner').hidden = false; $('run-notes').innerHTML = `${notesHtml(r)}<p class="fine">${esc(sourceNote(r))}</p>`;
 }).catch(() => { $('run-facts').innerHTML = '<p class="fine">The recording could not be loaded.</p>'; });
 theContests().then((all) => { const r = need(all[0]); $('last-dollar').innerHTML = `${contestHtml(r)}<p class="fine">Recorded on Stellar testnet, ledger ${esc(r.requests[0].ledger)}. A script made the requests; no AI took part. We ran it ${all.length} times, each with a new treasury: one agent was paid and the other refused every time.</p>`; })
   .catch(() => { $('last-dollar').innerHTML = '<p class="fine">The record could not be loaded.</p>'; });

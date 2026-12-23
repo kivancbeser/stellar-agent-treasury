@@ -31,6 +31,7 @@ export function buildInfo(env = process.env) {
 
 const DOCS = ['README.md', 'docs/JUDGE_GUIDE.md', 'docs/full-orbit/DEVELOPERS.md'];
 const PACKAGES = ['x402/package.json', 'agent/package.json', 'integrations/fystack-mpc/package.json'];
+const SERVERS = ['sdk/mcp/server.mjs', 'integrations/mcp-budget/server.mjs'];
 /** Every place that states a version, with the value it should have. */
 export function versionProblems() {
   const { version, lastRelease } = versionFile(), out = [];
@@ -39,7 +40,7 @@ export function versionProblems() {
     want(f, JSON.parse(read(f)).version, version);
     const l = JSON.parse(read(f.replace('package.json', 'package-lock.json'))); want(`${f} lockfile`, l.version, version); want(`${f} lockfile root`, l.packages[''].version, version);
   }
-  want('sdk/mcp/server.mjs', read('sdk/mcp/server.mjs').match(/const VERSION = '([^']+)'/)?.[1], version);
+  for (const f of SERVERS) want(f, read(f).match(/const VERSION = '([^']+)'/)?.[1], version);
   for (const f of DOCS) if (!read(f).includes(lastRelease)) out.push(`${f}: does not name the latest release ${lastRelease}`);
   for (const f of ['web/index.html']) { const m = read(f).replace(/Recorded with <a[^>]*>[^<]*/g, '').match(/v?0\.[34]\.0-alpha\.\d+/); if (m) out.push(`${f}: hard-coded version ${m[0]} (use data-build)`); }
   return out;
@@ -52,7 +53,7 @@ function set(v) {
   for (const f of PACKAGES) { put(f, (j) => { j.version = v; }); put(f.replace('package.json', 'package-lock.json'), (j) => { j.version = v; j.packages[''].version = v; }); }
   // Documents name the current release in lines marked as such. Every other mention of a version is history and stays.
   if (!v.endsWith('-dev') && before !== `v${v}`) for (const f of DOCS) writeFileSync(ROOT + f, read(f).split('\n').map((l) => (l.endsWith('<!-- release -->') ? l.replaceAll(before, `v${v}`) : l)).join('\n'));
-  writeFileSync(ROOT + 'sdk/mcp/server.mjs', read('sdk/mcp/server.mjs').replace(/const VERSION = '[^']+'/, `const VERSION = '${v}'`));
+  for (const f of SERVERS) writeFileSync(ROOT + f, read(f).replace(/const VERSION = '[^']+'/, `const VERSION = '${v}'`));
 }
 /** After the first deployment: the documents link to the site instead of a local server, and lines marked `<!-- local -->` go away. */
 function setSite(url) {

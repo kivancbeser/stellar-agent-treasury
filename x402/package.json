@@ -1,6 +1,6 @@
 {
   "name": "hybrid-pq-signer-x402",
-  "version": "0.4.0-alpha.1",
+  "version": "0.4.0-alpha.2",
   "private": true,
   "description": "Testnet x402 merchant and facilitator built on the official @x402 packages (unmodified).",
   "license": "MIT",

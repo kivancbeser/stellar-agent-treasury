@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline';
 import { homeOf, pathsOf } from './store.mjs';
 import { createBudget, loadAgentConfig, InputError } from './budget.mjs';
 
-const VERSION = '0.4.0-alpha.1-dev';
+const VERSION = '0.4.0-alpha.2';
 const schema = (props, required) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const URL_ARG = { type: 'string', description: 'The seller\'s URL. Only shops the owner allowed are accepted.' };
 

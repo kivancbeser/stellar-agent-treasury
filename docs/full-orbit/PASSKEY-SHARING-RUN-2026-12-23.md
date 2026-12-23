@@ -30,6 +30,9 @@ Network fees of the two payments: 0.0194234 test XLM, paid by the shop. Model: 1
 
 By the operator's account one person created the passkey, approved the set-up, started the task and approved the payment by hand. The ledger does not show who touched the device or how it verified them. More limits: [the earlier run](PASSKEY-RUN-2026-12-23.md#what-they-do-not-establish).
 
+## Which software this shows
+The run was made with commit `085d53e`, version 0.4.0-alpha.1 with changes that were not released then. Release v0.4.0-alpha.2 contains that commit and later changes: a report waits for a payment the owner has just approved, a guide with four steps, and one window for the set-up, the start and each decision. **These later changes were tested offline and in a browser with simulated payments, not in a live run and not with a physical device.**
+
 ## What went wrong
 - **The Operations Agent reported too early.** It sent its report 0.7 seconds after the person approved the 6 USDC payment, while that payment was being made. Its own report therefore says that the 20-hour data is missing. The Research Agent's report and the combined report are complete. Fixed afterwards: a report now waits for a payment that the owner has just approved. Tested offline, not in a live run.
 - The Research Agent wrote that its own request to the owner was unanswered. In fact it was waiting for the other agent's request; the owner had one request to decide.

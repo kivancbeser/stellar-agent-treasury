@@ -1,6 +1,6 @@
 {
-  "version": "0.4.0-alpha.1",
-  "lastRelease": "v0.4.0-alpha.1",
+  "version": "0.4.0-alpha.2",
+  "lastRelease": "v0.4.0-alpha.2",
   "repository": "https://github.com/kivancbeser/stellar-agent-treasury",
   "site": "https://stellar-agent-treasury.vercel.app"
 }

@@ -124,3 +124,8 @@ export function runNotes(r) {
   const early = [...new Set(r.events.filter((e) => e.event === 'finished without all the data it asked for').map((e) => e.agent))];
   return early.map((a) => `The ${a === 'research' ? 'Research' : 'Operations'} Agent sent its own report before all the data it asked for had arrived. That report is incomplete. The combined report is ${r.combined?.complete ? 'complete' : 'incomplete too'}.`);
 }
+/** Which software made the recording. Recordings before 23 December 2026 do not say it. */
+export function sourceNote(r) {
+  const s = r.meta.config?.software;
+  return s?.commit ? `Recorded with v${s.version}, source ${s.commit.slice(0, 7)}${s.modified ? ' with local changes' : ''}. Later changes to the software were tested offline, not in a live run.` : '';
+}

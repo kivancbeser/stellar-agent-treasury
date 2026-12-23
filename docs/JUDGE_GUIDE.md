@@ -1,6 +1,6 @@
 # Judge guide: Stellar Agent Treasury
 
-**One treasury. Multiple AI agents. One enforceable budget.** Version v0.4.0-alpha.1. Testnet only, not audited. <!-- release -->
+**One treasury. Multiple AI agents. One enforceable budget.** Version v0.4.0-alpha.2. Testnet only, not audited. <!-- release -->
 
 ## Two minutes
 | Time | Open | You see |

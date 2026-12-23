@@ -36,7 +36,7 @@ The [rules on DoraHacks](https://dorahacks.io/hackathon/stellar-hacks-full-orbit
 
 ## Not finished, or experimental
 - **agent-policy v8** (`4729dfe`, before the line) is experimental and not the default ([open points](V8-READINESS.md)).
-- A testnet payment approved with a real passkey: not done.
+- Testnet payments approved by a person with a passkey: done on 23 December ([the run](PASSKEY-SHARING-RUN-2026-12-23.md)), by the operator's account. The coordination and set-up changes made after it: tested offline only.
 - Records paid in advance at set-up: tested offline, not on testnet.
 - An agent payment through the public x402.org facilitator: refused because of its fee ceiling, not tried again since the fees fell.
 - No independent security review. Testnet only.

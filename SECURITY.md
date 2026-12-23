@@ -16,7 +16,7 @@ Please open a private report through GitHub's "Report a vulnerability" (Security
 
 ## Dependency advisories
 
-**npm, checked 2026-12-23:** one open advisory. `axios` 1.20.0, which `@stellar/stellar-sdk` pins, is affected by [GHSA-6746-99mh-37fc](https://github.com/advisories/GHSA-6746-99mh-37fc) (high; fixed in 1.21.0). It needs an object prototype that something else has already polluted, and leads to an uncaught exception. `npm audit` reports it in `sdk/`, `scripts/` and `x402/`; `agent/` has none. Not updated yet.
+**npm, checked 2026-12-23:** `npm audit` reports 0 vulnerabilities in `sdk/`, `scripts/`, `x402/` and `agent/`. `@stellar/stellar-sdk` pins `axios` 1.20.0, which is affected by [GHSA-6746-99mh-37fc](https://github.com/advisories/GHSA-6746-99mh-37fc) (high; fixed in 1.21.0), so these packages override it with 1.21.1. npm applies an override only in the package that declares it: a project that installs the SDK from a packed archive needs the same line. The Stellar SDK build that the site loads does not contain `axios`.
 
 ### Rust and npm as checked on 2026-12-19 against OSV
 

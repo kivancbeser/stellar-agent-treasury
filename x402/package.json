@@ -12,5 +12,8 @@
     "@stellar/stellar-sdk": "17.4.0",
     "@x402/core": "2.34.0",
     "@x402/stellar": "2.34.0"
+  },
+  "overrides": {
+    "axios": "1.21.1"
   }
 }

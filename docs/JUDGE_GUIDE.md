@@ -14,7 +14,7 @@ Nothing in the tour is live. Every step says what it is: recorded, decided by a 
 ## If you have longer
 | Open | What it shows | Kind |
 |---|---|---|
-| [The recorded run](https://stellar-agent-treasury.vercel.app/#treasury/replay) | Two agents, a real AI model, 2 USDC paid by an agent, 6 USDC with the owner's keys, two reuses, one report | Recorded. **A test script approved, with a virtual passkey. No person did** |
+| [The recorded run](https://stellar-agent-treasury.vercel.app/#treasury/replay) | Two agents, a real AI model, 2 USDC paid by an agent, 6 USDC with the owner's keys, two reuses, one report | Recorded. A person approved, with a passkey; who that was cannot be proven. One agent's own report is incomplete, the combined one is complete |
 | [The race for the last dollar](https://stellar-agent-treasury.vercel.app/#treasury/races) | Five races, ten transactions | Recorded. A script made the requests |
 | [Agent treasury](https://stellar-agent-treasury.vercel.app/#treasury) | Give both agents a task; approve or decline | Simulation without AI. Switch to testnet for real test payments |
 | [Testnet playground](https://stellar-agent-treasury.vercel.app/#playground) | A throwaway treasury, attacks and their refusals | Live testnet transactions, from v0.3 |

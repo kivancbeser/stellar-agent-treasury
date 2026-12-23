@@ -106,3 +106,10 @@ test('a recorded run keeps its settings, the status of each item and a repeat pu
   assert.deepEqual(back.runs[0].items.map((x) => [x.item, x.status]), [['market-hour', 'delivered'], ['market-day', 'no answer in time']]); assert.equal(back.combined.summary.duplicatePayments, 1);
   assert.equal(back.events.find((e) => e.event === 'approved one exact payment').repeat, true); assert.ok(back.events.some((e) => e.event === 'this purchase would repeat an earlier one' && e.from === 'research'));
 });
+test('who approved is read from the recording: a person and a test script are never confused', async () => {
+  const { ownerWords, runNotes } = await import('../web/agent/recording.js'), load = (v) => JSON.parse(readFileSync(new URL(`../docs/full-orbit/agent-run-${v}.json`, import.meta.url), 'utf8'));
+  const person = ownerWords(load('v6').meta.owner), script = ownerWords(load('v5').meta.owner), soft = ownerWords(load('v4').meta.owner);
+  assert.match(person.short, /by a person, with a passkey/i); assert.match(person.notice, /cannot prove who/i); assert.doesNotMatch(JSON.stringify(person), /script|virtual/i);
+  assert.match(script.short, /test script, virtual passkey/); assert.match(script.lead, /^No person approved/); assert.match(soft.short, /by a person, with a software key/i); assert.doesNotMatch(JSON.stringify(soft), /passkey/i);
+  assert.deepEqual(runNotes(load('v5')), []); const [n, ...more] = runNotes(load('v6')); assert.equal(more.length, 0); assert.match(n, /^The Operations Agent sent its own report before/); assert.match(n, /That report is incomplete\. The combined report is complete\.$/);
+});

@@ -69,7 +69,7 @@ the page, checks the person; that is established by the device, not by the ledge
 
 ## Not done
 
-- Done on 23 December 2026: three testnet payments approved by a person in an ordinary browser, in two runs ([first](PASSKEY-RUN-2026-12-23.md), [second, with data reuse](PASSKEY-SHARING-RUN-2026-12-23.md)). The recording on the site is still the run of 22 December with a virtual authenticator.
+- Done on 23 December 2026: three testnet payments approved by a person in an ordinary browser, in two runs ([first](PASSKEY-RUN-2026-12-23.md), [second, with data reuse](PASSKEY-SHARING-RUN-2026-12-23.md)). The site plays the second one.
 - Contract changes. None are needed for this; binding the origin or RP ID on chain would need a different verifier (a contract
   deployment, not authorized).
 

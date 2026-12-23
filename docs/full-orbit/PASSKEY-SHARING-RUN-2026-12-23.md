@@ -1,6 +1,6 @@
 # Two agents, shared data and a person at the passkey, 23 December 2026
 
-Status: checked against the ledger by the team that wrote the software; no independent review. Stellar testnet, test money, throwaway accounts, unaudited software. **One run is not a success rate.**
+Status: checked against the ledger by the team that wrote the software; no independent review. Stellar testnet, test money, throwaway accounts, unaudited software. **One run is not a success rate.** The site plays this run, from the unchanged file [agent-run-v6.json](agent-run-v6.json).
 
 23 December 2026, 10:22 to 10:25 UTC. Two agents decided by a live model (Claude Haiku 5.5), data sharing on, agent-policy v7, source `085d53e` without changes. Treasury `CD5RWBPJU2QTHIMS6VR5NYNJZCOIB2XHTQGXPOYYHNLD3ZKDSIFWF2O4`.
 

@@ -3,7 +3,7 @@
 // days and testnet itself is reset from time to time. READ-ONLY.
 //   node scripts/archive-evidence.mjs     writes docs/full-orbit/ledger-records.json
 // "transactions": ledger number, time and result of every cited transaction, from Horizon.
-// "raw": envelope, result, metadata and diagnostic events of the two payments of the recorded run and the ten race transactions, from the
+// "raw": envelope, result, metadata and diagnostic events of the payments of the last two recorded runs and the ten race transactions, from the
 // RPC. Checked without a network by scripts/test-races.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -19,7 +19,7 @@ const horizon = (h) => again(h, async () => { const r = await fetch(`https://hor
 const transactions = {}; let next = 0;
 await Promise.all(Array.from({ length: 6 }, async () => { while (next < cited.length) { const h = cited[next++], r = await horizon(h); if (r) transactions[h] = r; } }));
 
-const keep = [...JSON.stringify(JSON.parse(read('docs/full-orbit/agent-run-v5.json'))).match(HASH), ...racesOf(['treasury-testnet.json', 'races-testnet.json'].map((f) => JSON.parse(read(`docs/full-orbit/${f}`)))).flatMap((r) => r.requests.map((x) => x.hash))];
+const keep = [...['v5', 'v6'].flatMap((v) => read(`docs/full-orbit/agent-run-${v}.json`).match(HASH)), ...racesOf(['treasury-testnet.json', 'races-testnet.json'].map((f) => JSON.parse(read(`docs/full-orbit/${f}`)))).flatMap((r) => r.requests.map((x) => x.hash))];
 const raw = {};
 for (const h of new Set(keep)) raw[h] = await again(h, async () => {
   const { result: t } = await (await fetch(TESTNET.rpcUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTransaction', params: { hash: h } }) })).json();

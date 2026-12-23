@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 const { chromium } = createRequire(`${process.env.PLAYWRIGHT_DIR ?? `${process.env.HOME}/hybrid-pq-signer-media`}/package.json`)('playwright');
 const BASE = process.argv[2] ?? 'http://127.0.0.1:5191', read = (f) => JSON.parse(readFileSync(new URL(`../../docs/full-orbit/${f}`, import.meta.url)));
-const rec = read('agent-run-v5.json'), paid = rec.events.filter((e) => e.outcome === 'paid'), checks = [];
+const rec = read('agent-run-v6.json'), paid = rec.events.filter((e) => e.outcome === 'paid'), checks = [];
 const ok = (n, c, d = '') => { checks.push(!!c); console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : d); };
 const b = await chromium.launch({ headless: true });
 
@@ -14,13 +14,13 @@ async function visit([label, width, height]) {
   p.on('request', (r) => { if (!r.url().startsWith(BASE) || r.method() !== 'GET' || r.url().includes('/api/')) bad.push(`${r.method()} ${r.url()}`); });
   await p.goto(`${BASE}/`); await p.waitForSelector('#run-facts dl'); const facts = await p.innerText('#run-facts');
   ok(`${label}: the overview shows the recorded run: 2 USDC, 6 USDC, 2 reuses`, /2 USDC/.test(facts) && /6 USDC/.test(facts) && /Purchases reused\s+2\s+0 duplicate/.test(facts), facts);
-  ok(`${label}: the overview says that no person approved`, /No person approved the 6 USDC payment\. A test script clicked Approve, with a virtual passkey/.test(await p.innerText('#tab-home')));
+  ok(`${label}: the overview says who approved, what that does not prove, when it was recorded, and that one report is incomplete`, /A person approved the 6 USDC payment\./.test(await p.innerText('#run-owner')) && /cannot prove who clicked/.test(await p.innerText('#run-owner')) && /23 December 2026/.test(await p.innerText('#run-when')) && /Operations Agent sent its own report before/.test(await p.innerText('#run-notes')) && !/test script clicked/i.test(await p.innerText('#tab-home')));
   await p.waitForSelector('#last-dollar .tr-race'); const last = await p.innerText('#last-dollar'); ok(`${label}: the overview shows one recorded race and says how it was made`, /\$1\.05/.test(last) && /\$0\.05/.test(last) && (last.match(/^Paid$/gm) ?? []).length === 1 && /Not paid/.test(last) && /A script made the requests; no AI took part/.test(last) && /5 times/.test(last), last);
   ok(`${label}: the first screen has two main actions, the earlier payments are folded away`, await p.locator('.pitch .cta button').count() === 2 && await p.locator('.pitch a').count() === 0 && !(await p.locator('#ledger').isVisible()));
   await p.click('#earlier summary'); await p.waitForSelector('#ledger .lg-row'); ok(`${label}: and still open with their receipts and links`, await p.locator('#ledger .lg-row').count() >= 5 && await p.locator('#ledger a.lg-x').count() >= 4);
   await p.click('.pitch button[data-goto=judge]');
   const step = async (n) => {
-    await p.waitForFunction((x) => { const t = document.getElementById('jd-body').innerText; return document.getElementById('jd-n').innerText.startsWith(`Step ${x} of 7`) && t.length > 40 && !t.includes('Loading'); }, n);
+    await p.waitForFunction((x) => { const t = document.getElementById('jd-body').innerText; return document.getElementById('jd-n').innerText.startsWith(`Step ${x} of 7`) && t.length > 40 && document.getElementById("jd-mode").innerText.length > 5 && !t.includes('Loading'); }, n);
     return { all: await p.innerText('.jd-main'), mode: await p.innerText('#jd-mode'), links: await p.$$eval('#jd-body a[href*="/tx/"]', (l) => l.map((a) => a.href.split('/').at(-1))) };
   };
   const s = [await step(1)];
@@ -29,9 +29,9 @@ async function visit([label, width, height]) {
   ok(`${label}: step 2 is a scripted contest with one payment and one refusal by the shared budget`, /script, no AI/.test(s[1].mode) && s[1].links.length === 2 && /PoolLimitExceeded/.test(s[1].all) && !/AI model/.test(s[1].mode));
   ok(`${label}: step 3 names the model`, s[2].all.includes(rec.meta.planner.name) && /real AI model/.test(s[2].mode));
   ok(`${label}: step 4 links the agent's payment and shows a reuse without one`, s[3].links.join() === paid.find((e) => e.authorizedBy === 'agent').hash && /paid nothing/.test(s[3].all));
-  ok(`${label}: step 5 links the owner payment and says a script approved with a virtual passkey`, s[4].links.join() === paid.find((e) => e.authorizedBy === 'owner').hash && /No person approved this/.test(s[4].all) && /virtual/.test(s[4].mode));
+  ok(`${label}: step 5 links the owner payment and says a person approved with a passkey, and that the page cannot prove who`, s[4].links.join() === paid.find((e) => e.authorizedBy === 'owner').hash && /A person approved this payment/.test(s[4].all) && /cannot prove who clicked/.test(s[4].all) && /by a person, with a passkey/i.test(s[4].mode) && !/virtual|test script/i.test(s[4].all));
   const fee = String(paid.reduce((n, e) => n + e.networkFee.stroops, 0) / 1e7), calls = rec.runs.reduce((n, r) => n + r.econ.model.turns, 0);
-  ok(`${label}: step 6 gives fee, model cost and calls of the recording, each in its own unit`, s[5].all.includes(`${fee} XLM`) && s[5].all.includes(`$${rec.combined.summary.modelUsd.toFixed(4)}`) && s[5].all.includes(`${calls} calls`), s[5].all);
+  ok(`${label}: step 6 gives fee, model cost and calls of the recording, each in its own unit`, s[5].all.includes(`${fee} XLM`) && s[5].all.includes(`$${rec.combined.summary.modelUsd.toFixed(4)}`) && s[5].all.includes(`${calls} calls`), s[5].all); ok(`${label}: step 6 says that one agent's own report is incomplete`, /That report is incomplete\. The combined report is complete/.test(s[5].all));
   ok(`${label}: step 7 links all four transactions, the evidence map and all five races`, s[6].links.length === 4 && /Evidence map/.test(s[6].all) && /See all 5 races/.test(s[6].all));
   await p.click('#jd-prev'); await step(6); await p.click('#jd-restart'); await step(1); await p.goBack(); await step(6); ok(`${label}: previous, restart and browser Back`, true);
   await p.click('#jd-next'); ok(`${label}: the heading takes the focus after a step`, await p.evaluate(() => document.activeElement.id === 'jd-t'));

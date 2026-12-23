@@ -15,7 +15,7 @@ copyFileSync(root + 'integrations/fystack-cloud/evidence.json', out + 'fystack-e
 copyFileSync(root + 'docs/v030/research-agent-script.json', out + 'recorded-run.json');
 copyFileSync(root + 'docs/v030/agent-desk-model-run.json', out + 'agent-run.json');
 // The treasury's replay plays the two-agent recording (agent-run/2) when there is one; the judge tour uses the same file; the playground keeps the v0.3 one.
-if (existsSync(root + 'docs/full-orbit/agent-run-v5.json')) copyFileSync(root + 'docs/full-orbit/agent-run-v5.json', out + 'agent-run-2.json');
+if (existsSync(root + 'docs/full-orbit/agent-run-v6.json')) copyFileSync(root + 'docs/full-orbit/agent-run-v6.json', out + 'agent-run-2.json');
 copyFileSync(root + 'docs/v030/bench-v8-testnet.json', out + 'bench-v8.json');
 // The recorded contests for the last dollar: taken from the records, never written by hand (web/agent/races.js).
 const { racesOf } = await import('../web/agent/races.js'), record = (f) => JSON.parse(readFileSync(`${root}docs/full-orbit/${f}`, 'utf8'));

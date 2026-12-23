@@ -14,19 +14,22 @@ How to read "Kind": **ledger** = transactions anybody can open, **test** = our o
 | New: two model-driven agents on one treasury, owner requests, reuse of purchases, combined report, recording and replay, a passkey bound to one exact call, an MCP server with a budget | code | the table in [PROVENANCE.md](PROVENANCE.md), with commits |
 | Not decided by us: how the rules treat work that was already submitted elsewhere | | [PROVENANCE.md, Dates and the rules](PROVENANCE.md#dates-and-the-rules) |
 
-## The recorded run, 22 December 2026
-Two agents, one task, driven by `claude-haiku-5-5`. **A test script clicked Approve with a virtual WebAuthn authenticator. No person approved, and no physical device signed.**
+## The recorded run, 23 December 2026
+Two agents, one task, driven by `claude-haiku-5-5`. **A person clicked Approve and signed with a passkey, by the operator's account.** The page and the ledger cannot prove who that was. Everything about this run: [PASSKEY-SHARING-RUN-2026-12-23.md](PASSKEY-SHARING-RUN-2026-12-23.md).
 
 | Claim | Kind | Source |
 |---|---|---|
-| An agent paid 2 USDC with its own key, ledger 6391040 | ledger | [c2386337…](https://stellar.expert/explorer/testnet/tx/c2386337fbf39213cef7851872bde8f7855a901d06a02fe7e28d906d12136b75) |
-| 6 USDC were paid with both owner keys, once, ledger 6391043 | ledger | [df579826…](https://stellar.expert/explorer/testnet/tx/df57982680c3bd120ea4c9cd716a81a21d4d29ee9a0770bb705f2f5f1d9bb24a) |
-| The other agent reused both purchases; no third payment left the treasury | ledger, code | [the treasury](https://stellar.expert/explorer/testnet/contract/CBXMEJ74IBMXLNRCPJ4N6CM6XF2YMHHIQGCDVIEFACUNWYULNRXOPT2F): 40 to 32 USDC; [check](LIVE-EVAL-SHARING.md) |
-| Shared budget: $1.9995088 used of $12. The owner's payment used none of it | read | `scripts/read-treasury.mjs`, [table](LIVE-EVAL-SHARING.md) |
-| Network fees 0.0586699 XLM, paid by the facilitators | ledger | the two transactions |
-| Model: 10 calls, 0.004947 USD at list price | server log | [model-runs.jsonl](model-runs.jsonl), last two lines |
-| The page replays exactly this file | test | [agent-run-v5.json](agent-run-v5.json), `sdk/test/judge-tour.mjs`, `scripts/test-recording.mjs` |
+| An agent paid 2 USDC with its own key, ledger 6399544 | ledger | [3eeca8ce…](https://stellar.expert/explorer/testnet/tx/3eeca8ceed4e8729c3019b3852efb650b3d1699e80f7ed28d685c811b13682ea) |
+| 6 USDC were paid with both owner keys, once, ledger 6399571 | ledger | [651b7f1c…](https://stellar.expert/explorer/testnet/tx/651b7f1c2729310c17cdc19d9c7b5742cd978391a512bb1c14d0b22cf7d01ed9) |
+| Each agent reused the other's purchase; no third payment left the treasury | ledger, code | [the treasury](https://stellar.expert/explorer/testnet/contract/CD5RWBPJU2QTHIMS6VR5NYNJZCOIB2XHTQGXPOYYHNLD3ZKDSIFWF2O4): 40 to 32 USDC |
+| Shared budget: $1.9995208 used of $12. The owner's payment used none of it | read | `scripts/read-treasury.mjs` |
+| Network fees 0.0194234 XLM, paid by the shop's facilitator | ledger | the two transactions |
+| Model: 19 calls, 0.006179 USD at list price | server log | [model-runs.jsonl](model-runs.jsonl), last two lines |
+| **The Operations Agent's own report is incomplete:** it was sent before the 20-hour data arrived. The combined report is complete. Fixed after the run, tested offline only | recording, test | [the run](PASSKEY-SHARING-RUN-2026-12-23.md#what-went-wrong), `scripts/test-lifecycle.mjs` |
+| The page replays exactly this file | test | [agent-run-v6.json](agent-run-v6.json), `sdk/test/judge-tour.mjs`, `scripts/test-overview.mjs` |
 | **One run is not a success rate.** All model runs are listed, failures included | | [model-runs.jsonl](model-runs.jsonl), [LIVE-EVAL-SHARING.md](LIVE-EVAL-SHARING.md) |
+
+The recording shown before, of 22 December, stays in the repository: [agent-run-v5.json](agent-run-v5.json). There a test script clicked Approve with a virtual WebAuthn authenticator; no person approved ([check](LIVE-EVAL-SHARING.md)).
 
 ## The last dollar, 20 December 2026
 | Claim | Kind | Source |

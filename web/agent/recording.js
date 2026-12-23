@@ -112,3 +112,15 @@ export function buildRecording({ meta, events, runs, combined, now = () => new D
   };
   return checkRecording(plain(r));
 }
+
+/** Who approved in a recorded run, in words, from its owner field. The page can only tell an automated browser from any other; it cannot prove who clicked. */
+export function ownerWords({ by, method }) {
+  const key = method === 'passkey' ? 'a passkey' : 'a software key';
+  return by === 'person' ? { short: `Approval by a person, with ${key}`, signer: 'Owner keys, clicked by a person', lead: 'A person approved this payment.', notice: `It was signed with ${key}, in a browser that no test tool controlled. The page cannot prove who clicked.` }
+    : { short: `Approval by a test script, ${method === 'passkey' ? 'virtual passkey' : 'software key'}`, signer: 'Owner keys, test script', lead: 'No person approved this payment.', notice: `A test script clicked Approve, with ${method === 'passkey' ? 'a virtual passkey. No physical device signed' : 'a software key'}.` };
+}
+/** What a visitor should know about the reports of a recorded run, although the payments went well. */
+export function runNotes(r) {
+  const early = [...new Set(r.events.filter((e) => e.event === 'finished without all the data it asked for').map((e) => e.agent))];
+  return early.map((a) => `The ${a === 'research' ? 'Research' : 'Operations'} Agent sent its own report before all the data it asked for had arrived. That report is incomplete. The combined report is ${r.combined?.complete ? 'complete' : 'incomplete too'}.`);
+}

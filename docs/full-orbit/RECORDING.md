@@ -1,6 +1,8 @@
 # Recorded two-agent run: how it works and how to record it
 
-Status, 22 December 2026: implemented and tested locally. **Two two-agent recordings were made**; results in `LIVE-EVAL-SHARING.md`. The site plays the second, in the treasury's replay, the judge tour and the overview, `docs/full-orbit/agent-run-v5.json`: a **complete** run with an agent payment, a passkey approval and two reuses, in which a **test script with a virtual passkey** approved, not a person. The site serves it to the treasury's replay as `agent-run-2.json`; the playground keeps the v0.3 recording (`agent-run.json`, unchanged). The first, `docs/full-orbit/agent-run-v4.json`, stays in the repository: a person approved it with a software key, and it is **Incomplete** (the hourly prices were not bought, and no reuse happened).
+Status, 23 December 2026: implemented and tested. The site plays `docs/full-orbit/agent-run-v6.json` in the treasury's replay, the judge tour and the overview, served as `agent-run-2.json`: an agent payment, an approval by a person with a passkey and two reuses. The combined report is complete; the Operations Agent's own report is not, and the page says so ([the run](PASSKEY-SHARING-RUN-2026-12-23.md)). The playground keeps the v0.3 recording (`agent-run.json`, unchanged).
+
+Earlier two-agent recordings stay in the repository, unchanged ([results](LIVE-EVAL-SHARING.md)): `agent-run-v5.json`, approved by a **test script with a virtual passkey**, and `agent-run-v4.json`, approved by a person with a software key and **incomplete**.
 
 ## What a visitor sees
 "Recorded replay" shows a recording in its own part of the page:
@@ -18,7 +20,7 @@ Built field by field from an allowlist (`web/agent/recording.js`) and checked ag
 
 Since 23 December 2026 a recording also holds the settings at the start (`meta.config`, with the source version and the budgets before the run) and the status of each item per agent. Older recordings do not have them and still play.
 
-The owner field says who clicked Approve as far as the page can tell: `test-script` when the browser was automated (`navigator.webdriver` true), `person` otherwise, with a note that the page cannot prove who clicked and that the owner keys are software keys in that tab, not a passkey. `method` says how the approval was signed (`software-key` or `passkey`); for an automated browser the note adds that the passkey was a virtual test authenticator.
+The owner field says who clicked Approve as far as the page can tell: `test-script` when the browser was automated (`navigator.webdriver` true), `person` otherwise, with a note that the page cannot prove who clicked and what kind of key signed. `method` says how the approval was signed (`software-key` or `passkey`); for an automated browser the note adds that the passkey was a virtual test authenticator.
 
 ## Recording it: what is needed (needs approval)
 1. Serve the site with a model: `AGENT_PROVIDER=claude AGENT_MODEL=claude-haiku-5-5 AGENT_DAY_USD=0.015 AGENT_RUNS_PER_HOUR=20 AGENT_MAX_TOKENS=3000 node scripts/serve-local.mjs 5192` (the server's own Claude credential, never the page).
@@ -36,7 +38,7 @@ If the live run turns out differently (a refusal, an open outcome, a different p
 |---|---|---|
 | What the replay says | "Clicked by a test script, not a person" | "Clicked by a person", with "the page cannot prove who clicked" |
 | Repeatable | Yes: the same driver as the evaluation passes | Needs the owner at the screen for about five minutes |
-| Proof | `navigator.webdriver` was true | Only the absence of automation; no passkey |
+| Proof | `navigator.webdriver` was true | The absence of automation; with a passkey also its signature on the ledger, but not who used it |
 | What it shows a judge | The rules and the reuse | The same, plus the product as an owner would use it |
 
-**Recommendation:** a person approving. The run is short, the approval is the step judges look for, and the label is then the true one for the product's intended use. Do it in an ordinary browser window, not one driven by a test tool, so the page records `person`. Use the scripted run only if no one can be at the screen; the replay will then say so plainly. The owner can choose a passkey or software keys at set-up. **Used now:** the scripted run (v5), because it is the complete one; a run approved by a person with a real passkey would replace it.
+**Recommendation:** a person approving. The run is short, the approval is the step judges look for, and the label is then the true one for the product's intended use. Do it in an ordinary browser window, not one driven by a test tool, so the page records `person`. Use the scripted run only if no one can be at the screen; the replay will then say so plainly. The owner can choose a passkey or software keys at set-up. **Used now:** a run approved by a person with a passkey (v6). It replaced the scripted one (v5) on 23 December 2026.

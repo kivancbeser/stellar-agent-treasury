@@ -1,6 +1,6 @@
 # A run with a person at the passkey, 23 December 2026
 
-Status: checked against the ledger by the team that wrote the software; no independent review. **The run finished, but it did not show data reuse.** It bought one dataset twice and exposed a fault in our software, fixed the same day. The recording on the site is still the earlier one, in which a test script with a virtual passkey approved.
+Status: checked against the ledger by the team that wrote the software; no independent review. **The run finished, but it did not show data reuse.** It bought one dataset twice and exposed a fault in our software, fixed the same day. It is not the recording on the site; that is [the second run of the day](PASSKEY-SHARING-RUN-2026-12-23.md).
 
 Stellar testnet, test money, throwaway accounts. Unaudited software. 23 December 2026, 09:05 to 09:07 UTC. Two agents decided by a live model (Claude Haiku 5.5). Agent-policy v7. Treasury `CDWQUHGWKOYRDCFGEEGJWEWMZK7EODS3BF5BGRIY25QQRU6IDLZMCKFG`.
 

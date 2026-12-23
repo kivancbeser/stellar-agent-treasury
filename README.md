@@ -35,12 +35,12 @@ npm ci --prefix sdk --ignore-scripts && npm ci --prefix x402 --ignore-scripts
 node scripts/build-site.mjs && node scripts/serve-local.mjs 5191
 ```
 
-**In the recorded run a test script clicked Approve, with a virtual passkey.** No person approved that payment and no physical device signed it.
+**In the recorded run a person approved the 6 USDC payment with a passkey.** The page and the ledger cannot prove who that person was ([what is checked and what is not](docs/full-orbit/PASSKEY-SHARING-RUN-2026-12-23.md)).
 
 ## What the recordings show
 | | |
 |---|---|
-| **Two agents, one task** | One agent paid 2 USDC within its limit. The owner's keys paid 6 USDC. Both purchases were reused by the other agent, with no duplicate payment in this run, and the combined report was completed. $10.00 of the $12 shared budget was left |
+| **Two agents, one task** | One agent paid 2 USDC within its limit. The owner's keys paid 6 USDC. Both purchases were reused by the other agent, with no duplicate payment in this run, and the combined report was completed. One agent sent its own report too early, without the 20-hour data; that fault is fixed since. $10.00 of the $12 shared budget was left |
 | **The last dollar** | $1.05 left, two agents ask for 1 USDC each at the same moment. One is paid, the other refused in the same ledger, $0.05 remains. Five races, each with a new treasury, the same result every time ([ten transactions](docs/full-orbit/REVIEW-PACKAGE.md#five-shared-budget-races)). A script made these requests, no AI |
 
 A payment above an agent's limit needs both owner keys, a passkey and a post-quantum ML-DSA key. It approves that one payment and changes no limit. One owner key stops every agent. The app, not the contract, stops a second payment for the same item ([who guarantees what](docs/full-orbit/GUARANTEES.md)).

@@ -34,9 +34,8 @@ test('older recordings without settings still pass, and settings outside the all
   assert.throws(() => checkRecording({ ...old, meta: { ...old.meta, config: { ...c, session: 'x' } } }), /not a public field/);
   assert.throws(() => checkRecording({ ...old, meta: { ...old.meta, sharing: false, config: c } }), /sharing/, 'the two statements about sharing must agree');
 });
-test('the published recording is not accused of blaming the owner, and a report like the one of 23 December is', () => {
-  const r = load('../docs/full-orbit/agent-run-v5.json');
-  for (const x of r.runs) assert.deepEqual(checkClaims(x.report, factsOf({ econ: x.econ, prices: r.events.filter((e) => e.amount).map((e) => e.amount), fees: [], decisions: decisionsFromEvents(r.events, x.agent) })).flags.filter((f) => /owner/.test(f.problem) && /said no/.test(f.problem)), []);
+test('neither recorded run is accused of blaming the owner, and a report like the one of 23 December is', () => {
+  for (const r of ['v5', 'v6'].map((v) => load(`../docs/full-orbit/agent-run-${v}.json`))) for (const x of r.runs) assert.deepEqual(checkClaims(x.report, factsOf({ econ: x.econ, prices: r.events.filter((e) => e.amount).map((e) => e.amount), fees: [], decisions: decisionsFromEvents(r.events, x.agent) })).flags.filter((f) => /owner/.test(f.problem) && /said no/.test(f.problem)), []);
   const events = [{ event: 'approval request is waiting', agent: 'operations', item: 'd' }, { event: 'waits for the other agent\'s owner request', agent: 'research', item: 'd' }, { event: 'approved one exact payment', agent: 'operations', item: 'd' }];
   assert.deepEqual(decisionsFromEvents(events, 'research'), { asked: [], approved: [], declined: [] });
   assert.equal(checkClaims('It is missing because the owner did not approve the purchase.', factsOf({ econ: {}, decisions: decisionsFromEvents(events, 'research') })).flags.length, 1);

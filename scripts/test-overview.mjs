@@ -3,16 +3,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { overviewOf } from '../web/agent/overview.js';
-const rec = JSON.parse(readFileSync(new URL('../docs/full-orbit/agent-run-v5.json', import.meta.url)));
+const rec = JSON.parse(readFileSync(new URL('../docs/full-orbit/agent-run-v6.json', import.meta.url)));
 const receipts = (ev) => ev.filter((e) => e.layer === 'contract' || (e.layer === 'settlement' && e.authorizedBy)), at = (n) => overviewOf({ events: rec.events.slice(0, n), receipts: receipts(rec.events.slice(0, n)) });
 
-test('the recorded run at its end: two payments, two reuses, both agents finished, nothing waiting or open', () => {
-  const o = at(rec.events.length); assert.deepEqual(o.agents, { research: 'finished', operations: 'finished' });
+test('the recorded run at its end: two payments, two reuses, nothing waiting or open; an agent that reported without all its data is not shown as simply finished', () => {
+  const o = at(rec.events.length); assert.deepEqual(o.agents, { research: 'finished', operations: 'finished, data missing' });
   assert.deepEqual([o.paid, o.reused, o.waiting, o.open, o.stopped, o.never], [2, 2, 0, 0, 0, 0]); assert.deepEqual([o.byAgents, o.byOwner], [{ USDC: '2' }, { USDC: '6' }]);
 });
 test('in the middle: one agent waits for the owner, the other for shared data', () => {
-  const o = at(1 + rec.events.findIndex((e) => e.event === 'approval request is waiting'));
-  assert.deepEqual(o.agents, { research: 'waiting for the owner', operations: 'waiting for shared data' }); assert.equal(o.waiting, 1); assert.equal(o.last.kind, 'reused');
+  const o = at(1 + rec.events.findIndex((e) => e.event === 'waits for the other agent\'s owner request'));
+  assert.deepEqual(o.agents, { research: 'waiting for shared data', operations: 'waiting for the owner' }); assert.equal(o.waiting, 1); assert.equal(o.last.kind, 'reused');
 });
 test('nothing yet, assets kept apart, an unknown outcome is neither paid nor stopped', () => {
   assert.deepEqual(overviewOf({}).agents, {});

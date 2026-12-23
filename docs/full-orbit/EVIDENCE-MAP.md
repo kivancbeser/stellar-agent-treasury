@@ -49,7 +49,7 @@ Two agents, one task, driven by `claude-haiku-5-5`. **A test script clicked Appr
 |---|---|---|
 | A passkey signs only the call shown on the page; another amount, payee or function gets no prompt | test | `sdk/test/passkey-binding.mjs`, [PASSKEY.md](PASSKEY.md) |
 | The deployed verifier checks signature, digest and the user-verified flag | read | `sdk/test/passkey-verifier-sim.mjs`, [record](passkey-verifier-sim.json) |
-| A person set up one treasury with their own passkey. **A payment approved by a person with a real device has not been made** | | [PASSKEY.md](PASSKEY.md#not-done) |
+| A person approved two testnet payments with their own passkey. Who touched the device, and how it checked them, is not provable | ledger | [PASSKEY-RUN-2026-12-23.md](PASSKEY-RUN-2026-12-23.md) |
 
 ## Reproduce it
 ```bash

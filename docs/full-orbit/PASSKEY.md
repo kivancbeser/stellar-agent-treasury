@@ -2,7 +2,7 @@
 
 Status: implemented and tested with a **virtual** authenticator (Chrome DevTools WebAuthn) on 22 December 2026. The same
 evening a payment of 6 USDC on testnet was approved with that virtual authenticator ([results](LIVE-EVAL-SHARING.md)), and one treasury was set up by a person
-with their own passkey. A payment approved by a person with a real device has not been made.
+with their own passkey. On 23 December 2026 a person approved two testnet payments with their own passkey ([evidence and limits](PASSKEY-RUN-2026-12-23.md)).
 
 ## How it works
 
@@ -69,7 +69,7 @@ the page, checks the person; that is established by the device, not by the ledge
 
 ## Not done
 
-- A testnet payment approved by a person with a real device (the 6 USDC payment of 22 December used a virtual authenticator).
+- Done on 23 December 2026: two testnet payments approved by a person in an ordinary browser ([evidence, and what it does not prove](PASSKEY-RUN-2026-12-23.md)). The recording on the site is still the run of 22 December with a virtual authenticator.
 - Contract changes. None are needed for this; binding the origin or RP ID on chain would need a different verifier (a contract
   deployment, not authorized).
 

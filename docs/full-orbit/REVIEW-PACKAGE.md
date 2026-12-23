@@ -62,7 +62,7 @@ Each time both final requests were accepted alone by the contracts in a simulati
 
 ## Known limits
 - The browser journal covers one browser profile. Another device, a private window, cleared storage, or the agent key used outside this page are not covered. The contract has no purchase id; budgets still cap the damage.
-- In the live treasury the owner can choose a passkey or a throwaway software key. One 6 USDC testnet payment was approved with a passkey, by a test script with a virtual authenticator; no person has approved a payment with a real device yet ([PASSKEY.md](PASSKEY.md)).
+- In the live treasury the owner can choose a passkey or a throwaway software key. One 6 USDC testnet payment was approved with a passkey, by a test script with a virtual authenticator; on 23 December a person approved two more with their own passkey ([evidence and limits](PASSKEY-RUN-2026-12-23.md)).
 - The shared contracts are live until about 21 January 2027 and must be extended again after that ([record](ttl-extensions.json)).
 - The testnet's storage price changes a lot, and with it every fee ([V8-ECONOMICS.md](V8-ECONOMICS.md)).
 - After one race the shared budget is used for 24 hours; a new test treasury is needed. Set-up takes about 40 seconds.

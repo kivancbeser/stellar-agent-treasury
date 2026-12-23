@@ -1,6 +1,6 @@
 # How the live run of 22 December 2026 was planned
 
-Written before the run and kept as a record. **The run was done the same evening with a virtual passkey** ([results](LIVE-EVAL-SHARING.md)). The same run with a person approving on a real device has not been done.
+Written before the run and kept as a record. **The run was done the same evening with a virtual passkey** ([results](LIVE-EVAL-SHARING.md)). A person approved the same task on 23 December, but with sharing off and without reuse ([what happened](PASSKEY-RUN-2026-12-23.md)).
 
 ## Recommendation: v7, on a new treasury
 | | v7 | v8 |

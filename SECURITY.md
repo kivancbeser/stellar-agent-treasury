@@ -14,7 +14,11 @@ Please open a private report through GitHub's "Report a vulnerability" (Security
 |---|---|---|---|
 | 2026-12-19 | v0.1.0-hackathon, v0.1.1 (web demo) | HTML injection (stored XSS) through malformed on-chain rule data shown by "Scan any account". Found in an AI-assisted code review and reproduced locally only; no evidence of use. Precautions for demo users: [release notes](docs/RELEASE_NOTES_v0.1.2.md) | v0.1.2 |
 
-## Dependency advisories (checked 2026-12-19 against OSV)
+## Dependency advisories
+
+**npm, checked 2026-12-23:** one open advisory. `axios` 1.20.0, which `@stellar/stellar-sdk` pins, is affected by [GHSA-6746-99mh-37fc](https://github.com/advisories/GHSA-6746-99mh-37fc) (high; fixed in 1.21.0). It needs an object prototype that something else has already polluted, and leads to an uncaught exception. `npm audit` reports it in `sdk/`, `scripts/` and `x402/`; `agent/` has none. Not updated yet.
+
+### Rust and npm as checked on 2026-12-19 against OSV
 
 `npm audit`: 0 vulnerabilities. The locked Rust crates have RustSec advisories that come in through `soroban-sdk` and
 `stellar-accounts`:

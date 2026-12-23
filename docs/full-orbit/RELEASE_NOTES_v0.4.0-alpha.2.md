@@ -9,6 +9,7 @@
 - **A report waits for a payment the owner has just approved.** In the recorded run one report was sent 0.7 seconds after the approval, without the data being bought.
 - **A repeated purchase is shown before the owner approves it**, and the settings of a run are named before it starts and kept in the recording.
 - Two true sentences of an agent about the owner are no longer marked as wrong.
+- `axios` 1.22.0 in the packages for Node ([GHSA-26pv-57r2-4g6r](https://github.com/advisories/GHSA-26pv-57r2-4g6r), moderate). The site does not contain it.
 
 ## What the recorded run shows, and what not
 - **It was made with commit `085d53e`, not with this release.** The later changes to coordination and set-up were tested offline and in a browser with simulated payments, not in a live run and not with a physical device.

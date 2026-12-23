@@ -7,8 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stellar Agent Treasury: one enforceable budget for multiple AI agents</title>
 <meta name="description" content="One treasury. Multiple AI agents. One enforceable budget. Agents pay from shared stablecoins, contracts on Stellar hold them to your limits, you approve the exceptions. Testnet preview, unaudited.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d0e0c'/%3E%3Cg fill='none' stroke='%237fd3a5' stroke-width='3.4'%3E%3Cpath d='M14 6H6v20h5'/%3E%3Cpath d='M18 26h8V6h-5'/%3E%3Cpath d='M12 12.5h8M12 19.5h8'/%3E%3C/g%3E%3C/svg%3E">
-<meta name="theme-color" content="#0d0e0c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ffdc2e'/%3E%3Cg fill='none' stroke='%23111111' stroke-width='3.4'%3E%3Cpath d='M14 6H6v20h5'/%3E%3Cpath d='M18 26h8V6h-5'/%3E%3Cpath d='M12 12.5h8M12 19.5h8'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="theme-color" content="#ffdc2e">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Stellar Agent Treasury: one enforceable budget for multiple AI agents">
 <meta property="og:description" content="One treasury. Multiple AI agents. One enforceable budget. Contracts on Stellar check every payment the agents make. Testnet preview, unaudited.">
@@ -672,8 +672,8 @@ npm install ./stellar-agent-treasury/sdk</pre><button class="ghost xs" data-copy
     <article class="card span2">
       <h2>Architecture</h2>
       <svg class="arch" viewBox="0 0 860 300" role="img" aria-label="Architecture: wallet signs for an OpenZeppelin smart account with two rules; rule 0 needs passkey and ML-DSA, rule 1 needs the passkey and the USD tier policy, which reads the Reflector oracle">
-        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#6b7a90"/></marker></defs>
-        <g font-size="13" fill="#e6edf6">
+        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#55554f"/></marker></defs>
+        <g font-size="13" fill="#111">
           <rect x="20" y="110" width="150" height="70" rx="10" class="b"/><text x="95" y="140" text-anchor="middle">Wallet / dApp</text><text x="95" y="160" text-anchor="middle" class="s">passkey + ML-DSA key</text>
           <rect x="250" y="40" width="240" height="210" rx="12" class="b2"/><text x="370" y="66" text-anchor="middle">OZ smart account</text>
           <rect x="268" y="84" width="204" height="62" rx="8" class="r0"/><text x="370" y="108" text-anchor="middle">Admin rule · Default</text><text x="370" y="128" text-anchor="middle" class="s">passkey + ML-DSA (all actions)</text>
@@ -683,7 +683,7 @@ npm install ./stellar-agent-treasury/sdk</pre><button class="ghost xs" data-copy
           <rect x="570" y="164" width="250" height="56" rx="10" class="b3"/><text x="695" y="188" text-anchor="middle">USD tier policy</text><text x="695" y="206" text-anchor="middle" class="s">rolling 24h USD budget</text>
           <rect x="570" y="236" width="250" height="50" rx="10" class="b"/><text x="695" y="266" text-anchor="middle">Reflector oracle (SEP-40)</text>
         </g>
-        <g stroke="#6b7a90" stroke-width="1.5" fill="none" marker-end="url(#a)">
+        <g stroke="#55554f" stroke-width="1.5" fill="none" marker-end="url(#a)">
           <path d="M170 145H246"/><path d="M472 112C520 112 520 48 566 48"/><path d="M472 120H566"/><path d="M472 200H566"/><path d="M695 220V232"/>
         </g>
       </svg>

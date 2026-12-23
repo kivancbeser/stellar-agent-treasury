@@ -63,27 +63,38 @@
     <div class="pitch">
       <p class="eyebrow">For teams whose AI agents pay for data and services</p>
       <h1 id="home-h">One treasury. Multiple AI agents. <em>One enforceable budget.</em></h1>
-      <p class="lede">Give AI agents permission to buy data and services while Stellar enforces individual limits and a shared team budget.</p>
+      <p class="lede">Let AI agents buy what they need. Stellar enforces each agent's limit and the budget they share.</p>
       <div class="cta"><button class="primary lg" data-goto="judge">Take the 90-second tour</button><button class="secondary lg" data-goto="treasury">Explore the treasury</button></div>
-      <p class="fine">No login, no wallet, no API key. The tour is a recording; the treasury opens as a simulation.</p>
+      <p class="fine">No login, no wallet. The treasury opens as a simulation.</p>
     </div>
     <section id="gate" class="gate" aria-labelledby="gate-h">
     <header><h2 id="gate-h">Would this payment go through?</h2><p>Simulation with example data. Nothing is sent.</p></header>
     <div class="scn" role="group" aria-label="Example scenarios"><button data-scenario="approved" aria-pressed="false">Approved</button><button data-scenario="recipient" aria-pressed="false">Unknown recipient</button><button data-scenario="budget" aria-pressed="false">Over budget</button><button data-scenario="suspended" aria-pressed="false">Suspended</button><button data-scenario="owner" aria-pressed="false">Owner approval</button></div>
     <div id="gate-flow" class="flow"><svg id="gate-line" aria-hidden="true"></svg>
       <div class="who" role="group" aria-label="Agent"><button data-agent="research" aria-pressed="false"><b>Research agent</b><span class="left"></span><span class="bar"><i></i></span></button><button data-agent="ops" aria-pressed="false"><b>Operations agent</b><span class="left"></span><span class="bar"><i></i></span></button></div>
+      <details id="gate-edit"><summary><b id="gate-sum"></b><span>Change</span></summary>
       <div class="ask">
         <label class="amt">Payment<span><input id="gate-amt" inputmode="decimal" autocomplete="off" aria-describedby="gate-usd"><select id="gate-asset" aria-label="Asset"><option>USDC</option><option>XLM</option></select></span></label>
         <label>To<select id="gate-to"><option value="shop">Data shop</option><option value="ops">Network health service</option><option value="unknown">Unknown address</option></select></label>
         <input id="gate-range" type="range" min="0.1" max="8" step="0.1" aria-label="Payment amount"><span id="gate-usd" class="fine"></span>
       </div>
+      </details>
       <ol id="gate-rows" class="checksline"><li><button data-node="active"><span class="lab">Permission is active</span><span class="val"></span><span class="sign"></span></button></li><li><button data-node="recipient"><span class="lab">Recipient is approved</span><span class="val"></span><span class="sign"></span></button></li><li><button data-node="payment"><span class="lab">Within the limit per payment</span><span class="val"></span><span class="sign"></span></button></li><li><button data-node="agent"><span class="lab">Within this agent's budget</span><span class="val"></span><span class="sign"></span></button></li><li><button data-node="pool"><span class="lab">Within the shared budget</span><span class="val"></span><span class="sign"></span></button></li></ol>
       <div class="outs"><button data-node="paid"><svg class="mk" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h10M8.5 4.5 12 8l-3.5 3.5"/></svg>Would be allowed</button><button data-node="owner"><svg class="mk" viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="8" r="3"/><path d="M8.5 8H14M12 8v3"/></svg>Ask the owner</button><button data-node="refused"><svg class="mk" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>Would be refused</button></div>
     </div>
     <div class="say"><div id="gate-res" role="status" aria-live="polite"></div><div id="gate-act" class="row"></div></div>
-    <footer><p id="gate-about">Select any part of the preview to see what it does.</p><label class="chk"><input type="checkbox" id="gate-stop"> Stop all agents</label><button class="link" data-gate="reset">Reset</button><button class="link go" data-goto="playground">Try this on Stellar testnet</button></footer>
+    <footer><p id="gate-about" hidden></p><label class="chk"><input type="checkbox" id="gate-stop"> Stop all agents</label><button class="link" data-gate="reset">Reset</button><button class="link go" data-goto="playground">Try this on Stellar testnet</button></footer>
   </section>
   </div>
+
+  <section class="band" aria-labelledby="how-h">
+    <header><h2 id="how-h">How it works</h2></header>
+    <ol class="how">
+      <li><b>You set the limits</b><p>Whom each agent may pay, how much, and one budget for all.</p></li>
+      <li><b>Stellar checks every payment</b><p>A contract checks before money moves. A fooled model or a stolen agent key cannot skip it.</p></li>
+      <li><b>You decide the exceptions</b><p>Larger payments need both owner keys. One key stops every agent.</p></li>
+    </ol>
+  </section>
 
   <section class="band" aria-labelledby="run-h">
     <header><h2 id="run-h">Two AI agents, one task, one treasury</h2><p id="run-when">Recorded on Stellar testnet. A real AI model made the agents' decisions.</p></header>
@@ -93,33 +104,21 @@
   </section>
 
   <section class="band" aria-labelledby="last-h">
-    <header><h2 id="last-h">Who gets the last dollar?</h2><p>Two agents ask at the same moment. Each request fits its agent's own limit, but the shared budget covers only one.</p></header>
+    <header><h2 id="last-h">Who gets the last dollar?</h2><p>Two agents ask at the same moment. The shared budget covers only one.</p></header>
     <div id="last-dollar"><p class="fine">Loading the record…</p></div>
     <div class="row"><a class="button secondary" href="#treasury/races">See all five races</a></div>
   </section>
 
-  <section class="band" aria-labelledby="how-h">
-    <header><h2 id="how-h">How it works</h2></header>
-    <ol class="how">
-      <li><b>You set the limits</b><p>Who each agent may pay, how much per payment and per day, and one budget for all of them.</p></li>
-      <li><b>Stellar checks every payment</b><p>The check runs in a contract, before money moves. A fooled model or a stolen agent key cannot skip it.</p></li>
-      <li><b>You decide the exceptions</b><p>A larger payment needs both owner keys and changes no limit. One key stops every agent.</p></li>
-    </ol>
-  </section>
-
-  <section class="band split" aria-labelledby="do-h">
-    <header><h2 id="do-h">Add it to your product</h2><p>Open source, on testnet. <a href="#developers" data-goto="developers">Install and code examples</a></p></header>
-    <ul class="todo">
-      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/DEVELOPERS.md" target="_blank" rel="noopener"><b>JavaScript SDK ↗</b><span>Create agents, set limits, pay and revoke from your own app.</span></a></li>
-      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/x402/README.md" target="_blank" rel="noopener"><b>x402 payments ↗</b><span>Agents pay for data over HTTP, inside their limits. Needs our own facilitator for now.</span></a></li>
-      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/v030/MCP.md" target="_blank" rel="noopener"><b>Read-only policy MCP server ↗</b><span>AI tools inspect permissions and ask "may I pay this?". It holds no signing key.</span></a></li>
-      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/integrations/mcp-budget/README.md" target="_blank" rel="noopener"><b>Budget MCP server, experimental ↗</b><span>An AI tool pays with a restricted agent key. The owner keys stay in a separate file that the server never opens. Not yet tested with Claude Desktop or Claude Code.</span></a></li>
+  <section class="band" aria-labelledby="do-h">
+    <header><h2 id="do-h">Build with it</h2><p>Open source, on testnet. <a href="#developers" data-goto="developers">Install and code examples</a></p></header>
+    <ul class="todo two">
+      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/DEVELOPERS.md" target="_blank" rel="noopener"><b>JavaScript SDK ↗</b><span>Create agents, set limits, pay and revoke.</span></a></li>
+      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/x402/README.md" target="_blank" rel="noopener"><b>x402 payments ↗</b><span>Agents pay over HTTP, inside their limits. Needs our own facilitator for now.</span></a></li>
+      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/v030/MCP.md" target="_blank" rel="noopener"><b>Read-only policy MCP server ↗</b><span>AI tools ask "may I pay this?". It holds no signing key.</span></a></li>
+      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/integrations/mcp-budget/README.md" target="_blank" rel="noopener"><b>Budget MCP server, experimental ↗</b><span>An AI tool pays with a restricted agent key. Not yet tested with Claude Desktop or Claude Code.</span></a></li>
     </ul>
-  </section>
-
-  <section class="band split" aria-labelledby="integ-h">
-    <header><h2 id="integ-h">Technical foundations</h2><p>What it is built on, and how far each part has been tested. We are not partners of the outside projects.</p></header>
-    <div>
+    <details class="fold" id="integ"><summary>Technical foundations</summary>
+    <p class="fine">What it is built on, and how far each part is tested. We are not partners of the outside projects.</p>
     <dl class="stack">
       <div><dt>Hybrid PQ Signer</dt><dd>Our earlier project. The contracts and most of the SDK come from it.</dd><dd class="st-ok">Testnet</dd></div>
       <div><dt>Stellar</dt><dd>Our policy contracts run on Soroban and check every payment.</dd><dd class="st-ok">Testnet</dd></div>
@@ -132,17 +131,8 @@
       <ol id="ledger" class="ledger"><li class="fine">Loading the recorded list…</li></ol>
       <p class="fine">The tools of that version still work: <a href="#playground" data-goto="playground">testnet playground, with its recorded run</a>, <a href="#upgrade" data-goto="upgrade">upgrade an account</a>, <a href="#dashboard" data-goto="dashboard">passkey account</a>.</p>
     </details>
-    </div>
-  </section>
-
-  <section class="band split" aria-labelledby="docs-h">
-    <header><h2 id="docs-h">Documentation and feedback</h2><p>Check the claims, or tell us what you would need before trying it.</p></header>
-    <ul class="todo">
-      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/EVIDENCE-MAP.md" target="_blank" rel="noopener"><b>Evidence map ↗</b><span>Every claim and its source.</span></a></li>
-      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/ARCHITECTURE.md" target="_blank" rel="noopener"><b>Architecture ↗</b><span>What the contract guarantees and what the app does.</span></a></li>
-      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/SECURITY.md" target="_blank" rel="noopener"><b>Security and limits ↗</b><span>Testnet only, not audited.</span></a></li>
-      <li><a href="https://forms.gle/zYRVpjUY15624eWM7" target="_blank" rel="noopener"><b>Give feedback ↗</b><span>A short Google Forms survey.</span></a></li>
-    </ul>
+    </details>
+    <p class="more-links"><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/EVIDENCE-MAP.md" target="_blank" rel="noopener">Evidence for every claim ↗</a><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture ↗</a></p>
   </section>
 </section>
 
@@ -304,7 +294,9 @@
     <article class="card"><header><h2>Make an agent do something it may not</h2></header>
       <p>Assume the model was fooled and asks for exactly this. The rules get the same request either way.</p>
       <div class="row tr-try" id="tr-try"></div>
+      <details class="fold" id="tr-own"><summary>Try your own payment</summary>
       <form id="tr-force" class="simform"><label>Agent<select name="agent"><option value="research">Research Agent</option><option value="operations">Operations Agent</option></select></label><label>Pay to<select name="to"><option value="shop">Data shop</option><option value="ops">Network health service</option><option value="unlisted">Unknown address</option></select></label><label>Amount<input name="amount" value="7" inputmode="decimal" autocomplete="off" required></label><label>Asset<select name="symbol"><option>USDC</option><option>XLM</option></select></label><div class="row wide"><button class="secondary" type="submit">Force this payment</button></div></form>
+      </details>
       <div id="tr-force-out" aria-live="polite"></div>
     </article>
   </div>

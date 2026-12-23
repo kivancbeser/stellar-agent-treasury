@@ -15,6 +15,10 @@ async function visit([label, width, height]) {
   await p.goto(`${BASE}/`); await p.waitForSelector('#run-facts dl'); const facts = await p.innerText('#run-facts');
   ok(`${label}: the overview shows the recorded run: 2 USDC, 6 USDC, 2 reuses`, /2 USDC/.test(facts) && /6 USDC/.test(facts) && /Purchases reused\s+2\s+0 duplicate/.test(facts), facts);
   ok(`${label}: the overview says who approved, what that does not prove, when it was recorded, and that one report is incomplete`, /A person approved the 6 USDC payment\./.test(await p.innerText('#run-owner')) && /cannot prove who clicked/.test(await p.innerText('#run-owner')) && /23 December 2026/.test(await p.innerText('#run-when')) && /Operations Agent sent its own report before/.test(await p.innerText('#run-notes')) && /source 085d53e\. Later changes to the software were tested offline/.test(await p.innerText('#run-notes')) && !/test script clicked/i.test(await p.innerText('#tab-home')));
+  const words = (await p.innerText('#tab-home')).split(/\s+/).length; ok(`${label}: the overview stays short (at most 560 words before anything is opened)`, words <= 560, String(words));
+  ok(`${label}: the payment of the preview is one line; its fields open on request`, await p.innerText('#gate-sum') === '3.5 USDC to Data shop' && !(await p.isVisible('#gate-range')) && await p.click('#gate-edit > summary').then(() => p.isVisible('#gate-range')));
+  await p.fill('#gate-amt', '7'); ok(`${label}: a changed amount changes the line and the answer`, await p.innerText('#gate-sum') === '7 USDC to Data shop' && /The agent alone would be refused/.test(await p.innerText('#gate-res')));
+  await p.click('#integ > summary'); ok(`${label}: what it is built on is still there, one click away`, /OpenZeppelin/.test(await p.innerText('#integ')) && /We are not partners/.test(await p.innerText('#integ')));
   await p.waitForSelector('#last-dollar .tr-race'); const last = await p.innerText('#last-dollar'); ok(`${label}: the overview shows one recorded race and says how it was made`, /\$1\.05/.test(last) && /\$0\.05/.test(last) && (last.match(/^Paid$/gm) ?? []).length === 1 && /Not paid/.test(last) && /A script made the requests; no AI took part/.test(last) && /5 times/.test(last), last);
   ok(`${label}: the first screen has two main actions, the earlier payments are folded away`, await p.locator('.pitch .cta button').count() === 2 && await p.locator('.pitch a').count() === 0 && !(await p.locator('#ledger').isVisible()));
   await p.click('#earlier summary'); await p.waitForSelector('#ledger .lg-row'); ok(`${label}: and still open with their receipts and links`, await p.locator('#ledger .lg-row').count() >= 5 && await p.locator('#ledger a.lg-x').count() >= 4);
@@ -45,13 +49,13 @@ async function visit([label, width, height]) {
   await p.goto(`${BASE}/`); await p.click('#tab-home a[href="#treasury/races"]', { timeout: 4000 }).catch(() => {}); ok(`${label}: the link to the last dollar shows the five recorded contests`, await seen());
   await p.goto('about:blank'); await p.goto(`${BASE}/#treasury/races`); ok(`${label}: so does its direct address`, await seen());
   // a slow connection: no button that does nothing, and no step shown with the content of another step
-  await p.route('**/agent-run-2.json', async (r) => { await new Promise((z) => setTimeout(z, 1500)); await r.continue(); });
+  await p.route('**/agent-run-2.json', async (r) => { await new Promise((z) => setTimeout(z, 1500)); await r.continue().catch(() => {}); });
   await p.goto('about:blank'); await p.goto(`${BASE}/#treasury/replay`); await p.waitForSelector('#tr-replay:not([hidden])');
   ok(`${label}: slow connection: no replay buttons before the recording is there, and the page says it is loading`, !(await p.isVisible('#tr-rp-skip')) && /Loading the recording/.test(await p.innerText('#tr-replay')));
   await p.waitForSelector('#tr-rp-skip'); await p.click('#tr-rp-skip'); ok(`${label}: slow connection: then they work`, ((await p.innerText('#tr-rp-now')).match(/finished/g) ?? []).length === 2);
   await p.goto('about:blank'); await p.goto(`${BASE}/#judge/2`); await p.waitForSelector('#jd-body .tr-race'); await p.click('#jd-next');
   ok(`${label}: slow connection: a step never stands above the content of the step before`, await p.locator('#jd-body .tr-race').count() === 0 && /Loading/.test(await p.innerText('#jd-body'))); await p.unroute('**/agent-run-2.json');
-  await p.goto(`${BASE}/#treasury/limits`); await p.waitForSelector('#tr-challenge:not([hidden])'); await p.waitForSelector('#tr-now dl'); await p.click('[data-try=large]');
+  await p.goto(`${BASE}/#treasury/limits`); await p.waitForSelector('#tr-challenge:not([hidden])'); await p.waitForFunction(() => /left of/.test(document.getElementById('tr-shared').innerText)); await p.click('[data-try=large]');
   await p.waitForFunction(() => /Stopped by a limit\s+1/.test(document.getElementById('tr-now').innerText)); const after = await p.innerText('#tr-now');
   ok(`${label}: a refused payment is counted as stopped, not as paid`, /Confirmed payments\s+0/.test(after) && /simulated/.test(after), after);
   ok(`${label}: no script errors`, !errors.length, errors.join(' | ')); await c.close();

@@ -53,6 +53,6 @@ export function racesHtml(races, check = null, chosen = 0) {
   const at = Math.min(chosen, good.length - 1), r = good[at], seen = check?.contests?.filter((c) => c.ok && good.some((g) => g.requests[0].ledger === c.ledger)).length;
   return `${contestHtml(r)}
     <p class="fine">Both transactions are in ledger ${esc(r.requests[0].ledger)}. ${r.requests.every((x) => x.acceptedAlone) ? 'Before sending, the contracts had accepted each request on its own. ' : ''}One payment used the shared budget, so the contract refused the other.</p>
-    <h3>All ${good.length} recorded contests</h3><div class="scrollx"><table class="tr-ba"><thead><tr><th>Ledger</th><th>Shared budget</th><th>Paid</th><th>Refused</th><th>Reason</th><th></th></tr></thead><tbody>${good.map((g, i) => line(g, i, i === at)).join('')}</tbody></table></div>
-    <p class="fine">Run on ${esc(day(r.date))} with ${esc(r.policy)}. AI model: ${esc(r.model)}. A script made the requests and played the owner, each time with a new treasury.${check ? ` Looked up again on ${esc(day(check.at))}: ${seen} of ${good.length} match the ledger.` : ''}</p>`;
+    <details class="fold"><summary>All ${good.length} recorded contests</summary><div class="scrollx"><table class="tr-ba"><thead><tr><th>Ledger</th><th>Shared budget</th><th>Paid</th><th>Refused</th><th>Reason</th><th></th></tr></thead><tbody>${good.map((g, i) => line(g, i, i === at)).join('')}</tbody></table></div>
+    <p class="fine">Run on ${esc(day(r.date))} with ${esc(r.policy)}. AI model: ${esc(r.model)}. A script made the requests and played the owner, each time with a new treasury.${check ? ` Looked up again on ${esc(day(check.at))}: ${seen} of ${good.length} match the ledger.` : ''}</p></details>`;
 }

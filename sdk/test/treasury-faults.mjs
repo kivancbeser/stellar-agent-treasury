@@ -23,7 +23,7 @@ const usdc = async (page = p) => Number((await page.innerText('#tr-balance')).ma
 const idle = (page = p, timeout = 120_000) => page.waitForFunction(() => document.getElementById('tr-doing').hidden && !document.querySelector('#tab-treasury .busy'), null, { timeout });
 const ready = (page = p) => page.waitForFunction(() => /left of \$12/.test(document.getElementById('tr-shared').innerText), null, { timeout: 180_000 });
 const reload = async (page = p) => { await page.reload({ waitUntil: 'networkidle' }); await ready(page); };
-const force = async (amount, page = p, agent = 'operations', to = 'ops') => { await page.selectOption('#tr-force [name=agent]', agent); await page.selectOption('#tr-force [name=to]', to); await page.fill('#tr-force [name=amount]', amount); await page.click('#tr-force [type=submit]'); };
+const force = async (amount, page = p, agent = 'operations', to = 'ops') => { await page.evaluate(() => { document.getElementById('tr-own').open = true; }); await page.selectOption('#tr-force [name=agent]', agent); await page.selectOption('#tr-force [name=to]', to); await page.fill('#tr-force [name=amount]', amount); await page.click('#tr-force [type=submit]'); };
 const check = async (page = p) => { await page.click('#tr-open-list [data-settle]'); await page.waitForFunction(() => !/Checking/.test(document.getElementById('tr-open').innerText), null, { timeout: 60_000 }); await page.waitForTimeout(3500); };
 const paidRows = (amount, page = p) => page.$$eval('#tr-receipts tbody tr', (r, a) => r.filter((x) => x.children[1].innerText === `${a} USDC` && x.children[3].innerText === 'Paid').length, amount);
 

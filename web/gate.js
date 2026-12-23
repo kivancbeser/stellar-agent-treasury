@@ -46,7 +46,7 @@ function draw(animate = false) {
   }
   const A = ASSETS[req.asset], R = $('gate-range'); R.min = A.step; R.max = A.max; R.step = A.step; R.value = req.amount; R.setAttribute('aria-valuetext', `${req.amount} ${req.asset}`);
   if (document.activeElement !== $('gate-amt')) $('gate-amt').value = req.amount;
-  $('gate-asset').value = req.asset; $('gate-to').value = req.to; $('gate-stop').checked = state.suspended; $('gate-amt').setAttribute('aria-invalid', String(bad));
+  $('gate-sum').textContent = bad ? 'Enter an amount' : `${req.amount} ${req.asset} to ${PAYEES[req.to]}`; $('gate-asset').value = req.asset; $('gate-to').value = req.to; $('gate-stop').checked = state.suspended; $('gate-amt').setAttribute('aria-invalid', String(bad));
   $('gate-usd').textContent = bad ? '' : req.asset === 'XLM' && r.usd != null ? `= ${usd(r.usd)} at an example price of $0.20` : '';
   const list = $('gate-rows').children;
   ROWS.forEach((x, i) => { const el = list[i], ok = r?.rows[i].ok, stop = r && i === r.stopAt; el.className = !r ? '' : `${ok ? 'ok' : 'no'}${stop ? ' stop' : ''}`; el.querySelector('.val').textContent = detail(x.key, a, r ?? { rows: [{}, { ok: true }] }); el.querySelector('.sign').innerHTML = !r ? '' : `${mark(ok ? 'ok' : 'no')}<span>${ok ? 'Yes' : 'No'}</span>`; });
@@ -108,11 +108,11 @@ root.addEventListener('click', (e) => {
   else if (d.gate === 'approve') { answer = 'approved'; draw(); $('gate-act').querySelector('button')?.focus(); }
   else if (d.gate === 'decline') { answer = 'declined'; draw(); $('gate-act').querySelector('button')?.focus(); }
   else if (d.gate === 'resume') { state = { ...state, suspended: false }; scenario = null; draw(); $('gate-act').querySelector('button')?.focus(); }
-  else if (d.gate === 'again') { answer = null; draw(); $('gate-range').focus(); }
+  else if (d.gate === 'again') { answer = null; $('gate-edit').open = true; draw(); $('gate-range').focus(); }
 });
 /** After a preview payment the budgets change, but the line still shows the payment that was just made. */
 function redrawAfter(r) { const keep = answer; answer = null; draw(); answer = keep; const a = state.agents[req.agent], [out, title, text] = verdict(r, a); root.dataset.out = out; for (const b of root.querySelectorAll('.outs button')) b.classList.toggle('on', b.dataset.node === out); ROWS.forEach((x, i) => { const el = $('gate-rows').children[i]; el.className = 'ok'; el.querySelector('.sign').innerHTML = `${mark('ok')}<span>Yes</span>`; }); $('gate-res').innerHTML = `<b>${esc(title)}</b> <span>${esc(text)}</span>`; $('gate-act').innerHTML = '<button class="ghost xs" data-gate="again">Try another payment</button>'; route(r); $('gate-act').querySelector('button').focus(); }
-function about(k) { $('gate-about').textContent = k ? ABOUT[k] : 'Select any part of the preview to see what it does.'; for (const b of root.querySelectorAll('[data-node],[data-agent]')) b.classList.toggle('asked', (b.dataset.node ?? b.dataset.agent) === k); }
+function about(k) { $('gate-about').textContent = k ? ABOUT[k] : ''; $('gate-about').hidden = !k; for (const b of root.querySelectorAll('[data-node],[data-agent]')) b.classList.toggle('asked', (b.dataset.node ?? b.dataset.agent) === k); }
 $('gate-range').addEventListener('input', (e) => change({ amount: String(Number(e.target.value)) }));
 $('gate-amt').addEventListener('input', (e) => change({ amount: e.target.value.trim().replace(',', '.') }));
 $('gate-to').addEventListener('change', (e) => change({ to: e.target.value }));

@@ -14,6 +14,9 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
   const shot = async (n) => { if (!OUT) return; await p.evaluate(() => document.querySelector('.top').style.setProperty('position', 'static')); await p.screenshot({ path: `${OUT}/${label}-${n}.png`, fullPage: true }); };
   await p.goto(`${BASE}/#treasury`, { waitUntil: 'networkidle' }); await p.waitForFunction(() => /left of/.test(document.getElementById('tr-shared').innerText));
   p.on('request', (r) => { if (!r.url().startsWith(BASE)) outside.push(r.url()); if (r.method() === 'POST') posts.push(r.url()); }); // from here on
+  ok(`${label}: nothing empty is shown at the start: no counters, no table of payments`, !(await p.isVisible('#tr-receipts-card')) && !(await p.isVisible('#tr-now dl')));
+  ok(`${label}: the list of contests and the own payment open on request`, !(await p.isVisible('#tr-races table')) && !(await p.isVisible('#tr-force')) && await p.click('#tr-races summary').then(() => p.click('#tr-own > summary')).then(async () => await p.isVisible('#tr-races table') && p.isVisible('#tr-force')));
+  await p.click('#tr-races tbody tr:nth-child(2) button'); ok(`${label}: the list stays open when another contest is chosen`, await p.isVisible('#tr-races table'));
   ok(`${label}: starts in the challenge, labelled as a simulation`, /Simulation, no AI and no transactions/.test(await p.innerText('#tr-note'))); await shot('1-challenge');
   await p.click('#tr-last'); await p.waitForSelector('#tr-last-out .tr-two', { timeout: 30_000 });
   const t = await p.innerText('#tr-last-out'), rows = await p.$$eval('#tr-last-out tbody tr', (r) => r.map((x) => [...x.children].map((c) => c.innerText)));

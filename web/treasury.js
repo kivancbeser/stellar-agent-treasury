@@ -189,6 +189,7 @@ const signer = (r) => r.signer ?? (r.authorizedBy === 'owner' ? 'You, the owner'
 const error = (r) => `${esc(r.name ?? 'no error name reported')}${r.code ? ` (#${esc(r.code)})` : ''}`;
 const answer = (r) => (isPaid(r) ? 'Paid' : r.outcome === 'refused' ? `Refused: ${error(r)}` : r.outcome === 'failed-on-chain' ? `Failed: ${error(r)}` : r.outcome === 'lapsed' || r.outcome === 'not-sent' ? 'Never happened' : 'Outcome not known');
 function drawReceipts(list = receipts, table = 'tr-receipts', count = 'tr-count') {
+  $(table).closest('.card').classList.toggle('none-yet', !list.length); // an empty table is not shown
   $(count).textContent = list.length ? `${list.filter(isPaid).length} paid, ${list.filter((r) => ['refused', 'failed-on-chain'].includes(r.outcome)).length} refused` : 'none yet';
   $(table).tBodies[0].innerHTML = list.length ? [...list].reverse().map((r) => `<tr><td>${esc(signer(r))}</td><td>${esc(r.amount)} ${esc(r.symbol)}</td><td>${esc(who(r.to))}</td><td>${answer(r)}</td><td>${r.fundsMoved === true ? 'Yes' : r.fundsMoved === false ? 'No' : 'Not known'}${r.simulated ? ', simulated' : ''}</td><td>${KNOWN[r.evidence] ?? 'Not known yet'}</td><td>${isHash(r.hash) ? link(r.hash) : 'None'}</td></tr>`).join('') : '<tr><td colspan="7" class="fine">Every request that reached the rules is listed here.</td></tr>';
 }
@@ -202,7 +203,7 @@ function nowHtml(o, source) {
     ${Object.keys(o.agents).length ? `<p class="tr-now-agents">${Object.entries(o.agents).map(([a, s]) => `<span><b>${esc(AGENTS[a].name)}</b> ${esc(s)}</span>`).join('')}</p>` : ''}${o.last ? `<p class="tr-now-why"><b class="${o.last.kind}">${DECISION[o.last.kind]}</b> ${esc(o.last.text)}</p>` : ''}<p class="fine">${source}</p>`;
 }
 function drawNow() {
-  const o = overviewOf({ events: happened, receipts, why: (name) => reason({ name }) }); o.waiting += loose.length; $('tr-now').innerHTML = nowHtml(o, real() ? 'Counted from the receipts below: real payments on Stellar testnet, test money.' : 'Counted from the receipts below: simulated payments, no transaction.');
+  const o = overviewOf({ events: happened, receipts, why: (name) => reason({ name }) }); o.waiting += loose.length; $('tr-now').innerHTML = !happened.length && !receipts.length && !o.waiting ? '' : nowHtml(o, real() ? 'Counted from the receipts below: real payments on Stellar testnet, test money.' : 'Counted from the receipts below: simulated payments, no transaction.');
 }
 
 // ------------------------------------------------------------------ timeline, approvals, result
@@ -474,13 +475,14 @@ async function setMode(m) {
 /** The recorded contests: read from the record that the build made (races.json), so the page itself knows no outcome. */
 let contests = null;
 async function drawRaces(chosen = 0) {
-  try { contests ??= await (await fetch('races.json')).json(); $('tr-races').innerHTML = racesHtml(contests.races, contests.check, chosen); } catch { $('tr-races').innerHTML = '<p class="fine">The record could not be loaded, so no contest is shown.</p>'; }
+  const unfolded = !!$('tr-races').querySelector('details')?.open;
+  try { contests ??= await (await fetch('races.json')).json(); $('tr-races').innerHTML = racesHtml(contests.races, contests.check, chosen); $('tr-races').querySelector('details')?.toggleAttribute('open', unfolded); } catch { $('tr-races').innerHTML = '<p class="fine">The record could not be loaded, so no contest is shown.</p>'; }
 }
 let ready = null;
 const open = () => (ready ??= (async () => { const snapshot = await (await fetch('agent/snapshot.json')).json(); sim = createSimulation({ snapshot, latencyMs: 350 }); connect(); await drawRaces(); await setMode(wanted() ?? mode); jump(); })().catch(() => { ready = null; $('tr-note').innerHTML = '<b>This page could not be loaded completely.</b> Check your connection and open it again.'; }));
 /** #treasury/replay opens the recording, #treasury/limits the challenge and #treasury/races the recorded contests in it: the addresses other pages link to. */
 const wanted = () => ({ '#treasury/replay': 'replay', '#treasury/limits': 'challenge', '#treasury/races': 'challenge' })[location.hash] ?? null;
-const jump = () => { if (location.hash === '#treasury/races') $('tr-races-card').scrollIntoView({ block: 'start' }); };
+const jump = () => { if (location.hash !== '#treasury/races') return; $('tr-races').querySelector('details')?.toggleAttribute('open', true); $('tr-races-card').scrollIntoView({ block: 'start' }); };
 addEventListener('view', (e) => { if (e.detail === 'treasury') { const again = !!ready; open().then(async () => { if (again && wanted() && mode !== wanted()) await setMode(wanted()); if (again) jump(); }); } });
 root.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled || !sim) return; const d = b.dataset;

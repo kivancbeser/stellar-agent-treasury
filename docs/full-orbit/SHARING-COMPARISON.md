@@ -12,7 +12,7 @@ It reads two recordings and prints products, purchases, duplicates, spending by 
 Sharing differs, and all of these are recorded and equal: task, payments (testnet or simulated), prices, limits and recipients, budgets and balance at the start, exact source version, model. If one differs or is not known, the output says **NOT comparable** and why. Who approved, the treasury, the date and what the models asked for are always listed.
 
 ## Why the runs so far are not
-The run with sharing off (23 December 2026) had a coordination fault. It and the published run with sharing on (22 December 2026) have different approvals: a person, and a test script. Neither recorded its source version or its starting budgets. They stay in the record as two separate observations.
+The run with sharing off (23 December 2026, 09:05 UTC) had a coordination fault. The run with sharing on of the same day ([10:22 UTC](PASSKEY-SHARING-RUN-2026-12-23.md)) used corrected software and another treasury. The published run with sharing on (22 December 2026) was approved by a test script. The first and the published run did not record their source version or starting budgets. They stay in the record as separate observations.
 
 ## An experiment that could be reported
 1. One committed version, without local changes. Same task, model, limits and prices.

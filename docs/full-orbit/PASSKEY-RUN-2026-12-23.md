@@ -52,4 +52,4 @@ Both owner signatures were read from the transactions and checked again outside 
 The combined report was complete, because the Operations Agent had bought both datasets. The Research Agent's own report was not: it lacks the 20-hour comparison.
 
 ## What changed afterwards
-An agent waits only for data it may receive. The page shows the settings before a run and keeps them with the recording, warns before the same data is bought again, and marks a report that blames the owner for a decision that was never made. Details: [AGENT-SHARING.md](AGENT-SHARING.md). These changes are tested offline; **no live run has been made with them yet**.
+An agent waits only for data it may receive. The page shows the settings before a run and keeps them with the recording, warns before the same data is bought again, and marks a report that blames the owner for a decision that was never made. Details: [AGENT-SHARING.md](AGENT-SHARING.md). A [second run the same day](PASSKEY-SHARING-RUN-2026-12-23.md) used them, with sharing on: two payments, two reuses, nothing bought twice.

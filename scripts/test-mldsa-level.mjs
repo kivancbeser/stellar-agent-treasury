@@ -56,3 +56,11 @@ test('ML-DSA-44 stays available by name, and a wrong choice stops before anythin
   let asked = 0; const bad = new AgentSession({ client: {}, fetchImpl: async () => { asked++; return { ok: true }; } });
   await assert.rejects(() => bad.create({ mldsaLevel: 87 }), /ML-DSA size/); assert.equal(asked, 0); assert.equal(bad.state.mldsaSeed, undefined);
 });
+
+test('the testnet run stops before it goes over its limits', async () => {
+  const { guard } = await import('./run-mldsa65-testnet.mjs'), out = [], tx = (n, fee) => ({ fee: String(fee), hash: () => Buffer.alloc(32, n) });
+  const server = () => ({ sendTransaction: async (t) => { out.push(t); return {}; }, getTransaction: async () => ({ status: 'SUCCESS', ledger: 1, resultXdr: { feeCharged: () => 100n } }) });
+  const a = server(), g = guard(a, { transactions: 2, feesXlm: 1 }); await a.sendTransaction(tx(1, 9_000_000)); await assert.rejects(() => a.sendTransaction(tx(2, 2_000_000)), /fees/);
+  await a.getTransaction('01'.repeat(32)); assert.equal(g.total(), 100, 'the charged fee replaces the highest possible one');
+  await a.sendTransaction(tx(2, 2_000_000)); await assert.rejects(() => a.sendTransaction(tx(3, 1)), /2 transactions/); assert.equal(out.length, 2, 'refused ones never left');
+});

@@ -2,6 +2,7 @@
 // header set can be tested locally:  node scripts/serve-local.mjs [port] [dir]
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { join, normalize, extname } from 'node:path';
 const ROOT = new URL('..', import.meta.url).pathname;
 const port = Number(process.argv[2] ?? 5180), dir = join(ROOT, process.argv[3] ?? 'dist');
@@ -29,6 +30,8 @@ createServer(async (req, res) => {
   if (!f.startsWith(dir)) { res.writeHead(403); return res.end(); }
   if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html');
   if (!existsSync(f)) { res.writeHead(404, headers); return res.end('not found'); }
-  res.writeHead(200, { ...headers, 'Content-Type': TYPES[extname(f)] ?? 'application/octet-stream' });
-  res.end(readFileSync(f));
+  // compressed like on a static host, so that load times measured here mean something
+  const type = TYPES[extname(f)] ?? 'application/octet-stream', zip = /^(text|application\/json|image\/svg)/.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
+  res.writeHead(200, { ...headers, 'Content-Type': type, ...(zip ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}) });
+  res.end(zip ? gzipSync(readFileSync(f)) : readFileSync(f));
 }).listen(port, '127.0.0.1', () => console.log(`serving ${dir} on http://127.0.0.1:${port} with vercel.json headers`));

@@ -1,5 +1,14 @@
 # Progress log
 
+## 23 December 2026: review, judge tour, documents
+Local only. Nothing was pushed, deployed, paid or sent to the network, and no model was called.
+
+**Found in our own review and fixed.** Seven faults, each shown by a failing test first. Four could have paid for the same item twice: an owner approval while the agent's own payment was open, an approval after the agent had bought the item, a purchase while the owner was signing, and an open payment left from an earlier task. The others: costs added up before the last payment had settled, a cancelled passkey prompt after the end of a run, and a second receipt row for one payment. A shop that never answers now ends after 75 seconds. Browser tests then showed an empty treasury after a direct link to the recording; fixed.
+
+**New.** Judge tour from the recorded two-agent run and the five contests; "work at a glance" on the treasury; a multi-agent example that runs offline; [EVIDENCE-MAP.md](EVIDENCE-MAP.md), [DEVELOPERS.md](DEVELOPERS.md), [MARKET-VALIDATION.md](MARKET-VALIDATION.md) and a diagram of the trust boundaries. Tests run the examples and follow the links between the documents.
+
+**Slow connections.** Measured on an emulated slow phone (1.6 Mbit/s, CPU slowed 4 times, compressed): text after 1.1 s, all modules after 4.3 s. Loading the modules ahead of time or the tour first changed neither value, so neither was kept. What was wrong: until the modules arrived, a link to the tour showed the overview and a press on a button was lost. Both work now.
+
 ## 22 December 2026: costs of v7 and v8, set-up check, correctness report
 Local work, read-only simulations and lifetime extensions, then one live run.
 - v7 and v8 compared over 1, 10 and 100 payments at the current storage price: [V8-ECONOMICS.md](V8-ECONOMICS.md). v7 stays the default.

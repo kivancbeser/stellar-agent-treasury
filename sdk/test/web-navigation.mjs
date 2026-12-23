@@ -12,6 +12,15 @@ const b = await chromium.launch({ headless: true });
 const shown = (p, id) => p.waitForFunction((x) => document.querySelector('.tab.active')?.id === `tab-${x}` && document.querySelectorAll('.tab.active').length === 1, id, { timeout: 4000 }).then(() => p.locator(`#tab-${id} h1`).first().isVisible()).catch(() => false);
 try {
   for (let i = 0; i < 40; i++) { if (await fetch(URL_).then((r) => r.ok).catch(() => false)) break; await new Promise((r) => setTimeout(r, 250)); }
+  { // a slow connection: every module takes two seconds, the page itself is there at once
+    const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e)));
+    await p.route((u) => u.pathname.endsWith('.js') && !u.pathname.endsWith('/early.js'), async (r) => { await new Promise((k) => setTimeout(k, 2000)); r.continue().catch(() => {}); });
+    await p.goto(`${URL_}#judge/3`, { waitUntil: 'commit' }); ok('slow: a direct link shows its view before the modules arrive', await p.waitForSelector('#tab-judge.active', { timeout: 1500 }).then(() => p.locator('#tab-home').isVisible()).then((x) => !x, () => false));
+    ok('slow: and opens at the right step', await p.waitForFunction(() => /Step 3/.test(document.querySelector('#jd-n')?.innerText), null, { timeout: 25_000 }).then(() => true, () => false));
+    await p.goto('about:blank'); await p.goto(URL_, { waitUntil: 'commit' }); await p.locator('.pitch').getByRole('button', { name: /^Judge tour/ }).click({ timeout: 1500, noWaitAfter: true });
+    ok('slow: a button pressed early is kept', await p.waitForFunction(() => /Step 1/.test(document.querySelector('#jd-n')?.innerText) && document.querySelector('#jd-body')?.innerText.length > 40, null, { timeout: 25_000 }).then(() => true, () => false) && await shown(p, 'judge'));
+    await p.goBack(); ok('slow: Back returns to the overview', await shown(p, 'home') && !errs.length, errs.join('; ')); await p.context().close();
+  }
   for (const [label, o] of [['desktop', { viewport: { width: 1280, height: 800 } }], ['mobile', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]]) {
     const p = await (await b.newContext(o)).newPage(), errs = [], mobile = label === 'mobile'; p.setDefaultTimeout(5000); p.on('pageerror', (e) => errs.push(String(e)));
     let sent = 0; p.on('request', (r) => { if (/sendTransaction/.test(r.postData() ?? '')) sent++; });

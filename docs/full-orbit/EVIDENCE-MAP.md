@@ -19,8 +19,8 @@ Two agents, one task, driven by `claude-haiku-5-5`. **A test script clicked Appr
 
 | Claim | Kind | Source |
 |---|---|---|
-| An agent paid 2 USDC with its own key | ledger | [c2386337…](https://stellar.expert/explorer/testnet/tx/c2386337fbf39213cef7851872bde8f7855a901d06a02fe7e28d906d12136b75) |
-| 6 USDC were paid with both owner keys, once | ledger | [df579826…](https://stellar.expert/explorer/testnet/tx/df57982680c3bd120ea4c9cd716a81a21d4d29ee9a0770bb705f2f5f1d9bb24a) |
+| An agent paid 2 USDC with its own key, ledger 6391040 | ledger | [c2386337…](https://stellar.expert/explorer/testnet/tx/c2386337fbf39213cef7851872bde8f7855a901d06a02fe7e28d906d12136b75) |
+| 6 USDC were paid with both owner keys, once, ledger 6391043 | ledger | [df579826…](https://stellar.expert/explorer/testnet/tx/df57982680c3bd120ea4c9cd716a81a21d4d29ee9a0770bb705f2f5f1d9bb24a) |
 | The other agent reused both purchases; no third payment left the treasury | ledger, code | [the treasury](https://stellar.expert/explorer/testnet/contract/CBXMEJ74IBMXLNRCPJ4N6CM6XF2YMHHIQGCDVIEFACUNWYULNRXOPT2F): 40 to 32 USDC; [check](LIVE-EVAL-SHARING.md) |
 | Shared budget: $1.9995088 used of $12. The owner's payment used none of it | read | `scripts/read-treasury.mjs`, [table](LIVE-EVAL-SHARING.md) |
 | Network fees 0.0586699 XLM, paid by the facilitators | ledger | the two transactions |
@@ -67,4 +67,4 @@ Everything offline from a clean clone: `node scripts/verify.mjs --clean`. For de
 - The MCP server has not been tested with Claude Desktop or Claude Code.
 - No users, no customers, no pilot ([MARKET-VALIDATION.md](MARKET-VALIDATION.md)).
 - The shared contracts are live until 21 January 2027 (nine confirmed extensions, [record](ttl-extensions.json), read again on 23 December 2026: `node scripts/contract-lifetimes.mjs`). After that, somebody has to extend or restore them.
-- Stellar testnet is reset from time to time. Old transaction links can then stop working; the records stay in this repository.
+- **When the network forgets.** The RPC keeps a transaction for about seven days: from about 27 December (races) and 29 December (the recorded run) it no longer answers for them, and `check-evidence-testnet.mjs` then says "unverifiable", not "passed". Horizon and the explorer keep them longer, until testnet is reset. For that day [ledger-records.json](ledger-records.json) keeps ledger number, time and result of every cited transaction, and the signed envelope, result, metadata and events of the twelve that matter most. `node --test scripts/test-races.mjs` checks these twelve without a network: each envelope hashes to its transaction. That proves what was signed; result, metadata and events are the RPC's answer of 23 December.

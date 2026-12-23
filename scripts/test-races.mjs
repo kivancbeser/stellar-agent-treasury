@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { raceProblems, racesHtml, racesOf } from '../web/agent/races.js';
 
 const ROOT = new URL('..', import.meta.url), text = (f) => readFileSync(new URL(f, ROOT), 'utf8'), read = (f) => JSON.parse(text(f));
@@ -31,4 +32,19 @@ test('a record that does not show the contest is not shown', () => {
   for (const f of [(x) => { x.requests[0].ledger++; }, (x) => { for (const q of x.requests) q.outcome = 'confirmed'; }, (x) => { x.requests.pop(); }, (x) => { x.before = '2.5'; }, (x) => { x.requests[0].ownLeft = '0.5'; }, (x) => { x.requests[1].hash = null; }, (x) => { x.after = x.before; }]) {
     const x = bad(f); assert.ok(raceProblems(x).length); assert.match(racesHtml([x]), /no contest is shown/);
   }
+});
+test('the kept ledger record proves itself without a network: each envelope hashes to its transaction, results and refusal codes agree', () => {
+  const { TransactionBuilder, xdr, scValToNative } = createRequire(import.meta.url)('@stellar/stellar-sdk'), kept = read('docs/full-orbit/ledger-records.json');
+  const requests = racesOf(records()).flatMap((r) => r.requests), run = [...new Set(text('docs/full-orbit/agent-run-v5.json').match(/\b[0-9a-f]{64}\b/g))];
+  assert.equal(run.length, 2); assert.deepEqual(Object.keys(kept.raw).sort(), [...run, ...requests.map((x) => x.hash)].sort());
+  const call = (t) => t.operations[0].func.invokeContract(), amounts = [];
+  for (const [hash, r] of Object.entries(kept.raw)) {
+    const t = TransactionBuilder.fromXDR(r.envelopeXdr, kept.network), ok = /^tx(FeeBumpInner)?Success$/.test(xdr.TransactionResult.fromXDR(r.resultXdr, 'base64').result().switch().name), index = kept.transactions[hash], race = requests.find((x) => x.hash === hash);
+    assert.equal(t.hash().toString('hex'), hash); assert.equal(ok, r.status === 'SUCCESS'); assert.equal(index.successful, ok); assert.equal(index.ledger, r.ledger);
+    if (!race) { assert.ok(ok); amounts.push(scValToNative(call(t).args()[2])); continue; }
+    assert.equal(race.ledger, r.ledger); assert.equal(race.outcome === 'confirmed', ok);
+    const codes = r.diagnosticEventsXdr.flatMap((e) => { const b = xdr.DiagnosticEvent.fromXDR(e, 'base64').event().body().v0(); return [...b.topics(), b.data()]; }).flatMap((v) => (v.switch().name === 'scvVec' ? v.vec() : [v])).filter((v) => v.switch().name === 'scvError' && v.error().switch().name === 'sceContract').map((v) => v.error().contractCode());
+    assert.equal(codes.includes(5216), !ok, hash);
+  }
+  assert.deepEqual(amounts.sort(), [20000000n, 60000000n]);
 });

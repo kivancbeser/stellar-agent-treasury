@@ -19,7 +19,7 @@ A published survey is outreach. It is not evidence of demand.
 ## Who might need it
 All of these are **hypotheses**.
 
-| Segment | The moment it hurts | What they may use today |
+| Segment | Situation we assume | What they may use today |
 |---|---|---|
 | Small teams whose agents buy data or API calls | Two or more agents draw on the same money | One wallet per agent, topped up by hand; prepaid API credits; a check in their own code |
 | Developers of agent frameworks and MCP tools | A user asks "can it pay for that?" | A hot wallet with little money; no payments at all |

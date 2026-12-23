@@ -88,7 +88,8 @@ The model picks an item and gives a reason. It never sees a key and cannot set a
 - One complete run is recorded. That is not a success rate; [all model runs](docs/full-orbit/model-runs.jsonl) are listed, failures included.
 - The recorded passkey approval proves that a registered key signed exactly that payment. It does not prove a fingerprint or who the person was.
 - The new set-up window and the fix for the early report have not been used with a real device or in a live run yet.
-- Payments inside an agent's limits use classical signatures and are **not** post-quantum protected.
+- **The system as a whole is not quantum-safe.** Only the owner rule needs a post-quantum signature. Payments inside an agent's limits, the stop switch and the account that pays network fees use classical signatures ([who can authorize what](docs/v030/AUTHORIZATION_MATRIX.md)).
+- The post-quantum key is ML-DSA-44, the smallest of three sizes, with the lowest security level. The Stellar developer skill recommends at least ML-DSA-65; we would move before any real money ([why](docs/v030/AUTHORIZATION_MATRIX.md#why-ml-dsa-44)).
 - Prices come from the Reflector oracle. A missing or old price stops the payment.
 - 16 payments per agent and 64 per account in 24 hours. Testnet fees [change a lot](docs/full-orbit/V8-ECONOMICS.md).
 - Agent payments over x402 settle through our own facilitator. The public x402.org one refused them, because their network fee was above its ceiling. At today's lower fees it has not been tried again.

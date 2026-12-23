@@ -1,6 +1,6 @@
 # Prior art and how this project differs
 
-Reviewed 2026-12-17 from public repositories and documentation. Rows other than OpenZeppelin's spending-limit policy and Manatee's verifier, which we read in source, are summaries of what those projects describe publicly. They may be incomplete or out of date. Corrections welcome.
+First review 2026-12-17, additions 2026-12-23. From public repositories and documentation. Rows other than OpenZeppelin's spending-limit policy and Manatee's verifier, which we read in source, are summaries of what those projects describe publicly. They may be incomplete or out of date. Corrections welcome.
 
 | Project | What it does | Overlap with this project | Difference |
 |---|---|---|---|
@@ -13,11 +13,27 @@ Reviewed 2026-12-17 from public repositories and documentation. Rows other than 
 | **AegisQ** | Reflector USD limit inside a custom account | Oracle-priced limit | Custom account rather than a reusable OZ policy; no in-place upgrade of existing OZ accounts |
 | **brunomlr/mldsa-smart-account-demo** | ML-DSA verifier for OZ accounts (demo) | ML-DSA External signer | No allowance, scanner or planner |
 | **Agent spending-limit builds at Stellar hackathons** (e.g. StellarGuard, SpendGuard, Watchdog, OrbitSafe — Stellar Hacks: Agents; found via Stellar Raven/Scout, 2026-12-17) | On-chain spending rules for AI-agent wallets | Contract-enforced spending limits | Agent wallets with their own limit contracts; none of those found add post-quantum signatures or upgrade existing OZ accounts |
-| **Crossmint smart wallets v3** (per Stellar docs, unreleased) | Upgrade and migration path for custom accounts | In-place upgrade | Different account family (custom `__check_auth`) |
+| **Crossmint smart wallets** ([v3.0.0](https://github.com/crossmint/stellar-smart-account/releases/tag/v3.0.0), released 2026-12-14) | Own account contract with ML-DSA-65 and 87 signers, alone or in a multisig with a classic key; versioned migrations; policies for AI-agent signers | Hybrid signing, in-place upgrade, agent limits | Different account family (custom `__check_auth`), not OpenZeppelin |
 
-## What we think is new
+## Added 23 December 2026
 
-None of the parts is new on its own: hybrid signatures, in-place upgrades and spending limits all exist. To our knowledge, no public project combines them into reusable infrastructure for **existing** OZ smart accounts:
+From the projects' own READMEs, and Veil's verifier source. We ran none of them. A feature that is not mentioned here may still exist.
+
+| Project | What it describes | Overlap | Difference we see |
+|---|---|---|---|
+| [Veil](https://github.com/Miracle656/veil) (`a94545c`) | OpenZeppelin-based passkey wallet with ML-DSA-65; agent key with a daily limit and a recipient list; x402 | Hybrid owner, limited agent | A consumer wallet. A budget shared by several agents is not described |
+| [Latch](https://github.com/3K1-Labs/latch-contracts) (`c2c7285`) | OpenZeppelin-based accounts with an ML-DSA-65 verifier, session and spending-limit policies | Verifier and policies | Contracts for accounts, not an agent treasury |
+| [Halyard](https://github.com/devorun/halyard) (`933aa50`) | ML-DSA-65 owner, Ed25519 agent with a budget and approved recipients; MCP server; x402 | **Strong** | A budget shared by several agents and USD pricing are not described; ours has both |
+| [Kikko](https://github.com/FatihX1X/Kikko) (`548bb31`) | ML-DSA-65 vault; agent keys are ML-DSA too; Claude through MCP; recovery | **Strong** | Its agents are post-quantum and it has recovery. Ours are not and have none |
+| [Purq](https://github.com/Zireaelst/purq) (`50b4b52`) | ML-DSA-65 for owner and agent; pays through the public x402.org facilitator | **Strong** | Its agent payments settle through the public facilitator. Ours need our own |
+| [OrbitGuard](https://github.com/xoqoniy/orbitguard) (`9d6b55b`) | ML-DSA-44 owner, Ed25519 agent with limits, in one contract | **Strong** | Own contract, not an OpenZeppelin account |
+| [Quasar](https://github.com/gifarz/quasar) (`1e115c5`) | ML-DSA-65 guardian, passkey operators, limited agent keys, HTTP 402 channels | **Strong** | Own account contract; payment channels, which we lack |
+
+**A post-quantum owner key with a limited agent key is therefore not special to this project.** What we put forward is one budget that several agents share, enforced by the contract and [tested with simultaneous payments](full-orbit/REVIEW-PACKAGE.md#five-shared-budget-races). We did not find that described in the READMEs we read. That does not show that nobody has it.
+
+## What we added in Hybrid PQ Signer (as of 17 December 2026)
+
+None of the parts is new on its own: hybrid signatures, in-place upgrades and spending limits all exist. Our contribution was to combine them for **existing** OZ smart accounts. Many related projects have appeared since, and we have not checked whether one of them does the same:
 
 1. A **conservative scanner** that reports every authorization path still usable without ML-DSA, including threshold-policy and self-scoped admin bypasses, and never calls unknown setups secure.
 2. An **upgrade planner** that follows add → test → protect → tighten, derives progress from chain state, and refuses configurations it cannot reason about.

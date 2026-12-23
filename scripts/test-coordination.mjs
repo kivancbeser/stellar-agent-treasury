@@ -60,7 +60,7 @@ test('cancellation: when the asking agent\'s run ends, the waiting agent stops w
   assert.ok(Date.now() - t0 < 1_000, 'the wait ended with the run, not with its timeout'); assert.equal(g.state, 'not available to you'); assert.match(g.why, /closed/);
 });
 
-test('a shared dataset gives data, never payment authority: an agent the owner may not let read market data gets nothing and asks for itself', async () => {
+test('a shared dataset gives data, never payment authority: an agent the owner may not let read market data gets nothing', async () => {
   const t = team({ reg: { readers: { research: ['market', 'network'], operations: ['network'] } } }), n = counted(t.backend);
   const q = J(await t.r.call('ask_owner', { item: 'market-day', reason: 'x' })), own = J(await t.o.call('ask_owner', { item: 'market-day', reason: 'x' }));
   assert.equal(own.state, 'waiting', 'it does not wait for data it may not read: its own request reaches the owner'); await t.r.decide(q.id, 'approve');

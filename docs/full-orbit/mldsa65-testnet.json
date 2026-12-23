@@ -1,0 +1,186 @@
+{
+ "network": "Stellar testnet",
+ "started": "2026-12-23T22:48:49.468Z",
+ "source": {
+  "commit": "74227b1f07a7e2da8ea05a03cd07c6cccfd096b5",
+  "modified": false
+ },
+ "limits": {
+  "treasuries": 1,
+  "transactions": 20,
+  "feesXlm": 10
+ },
+ "owner": "throwaway software P-256 key + ML-DSA-65, both held by this script. Not a passkey, no person approved",
+ "refusals": [
+  {
+   "what": "one bit of the ML-DSA-65 signature changed",
+   "refused": true,
+   "codes": [],
+   "error": "Error(Auth, InvalidAction)",
+   "sent": false
+  },
+  {
+   "what": "first owner key alone",
+   "refused": true,
+   "codes": [
+    3002
+   ],
+   "error": "Error(Auth, InvalidAction)",
+   "sent": false
+  },
+  {
+   "what": "ML-DSA-44 key from the same seed",
+   "refused": true,
+   "codes": [
+    3002
+   ],
+   "error": "Error(Auth, InvalidAction)",
+   "sent": false
+  }
+ ],
+ "payment": {
+  "amount": "6",
+  "symbol": "USDC",
+  "to": "GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA",
+  "hash": "d9b4751d9e35f61263a5c5764c2707efa48c9eef6ba1d1cc5bb54451c2f80088",
+  "ledger": 6408505,
+  "feeChargedStroops": 25985,
+  "simulatedResourceFee": 31852,
+  "instructions": 8920204,
+  "envelopeBytes": 7332,
+  "before": {
+   "treasury": "400000000",
+   "payee": "2614500000"
+  },
+  "after": {
+   "treasury": "340000000",
+   "payee": "2674500000"
+  }
+ },
+ "outcome": "paid, treasury balance fell by exactly the amount",
+ "account": "CA4TQANF3CIVAYLT4G3KXYWKKEKC65NO6XRF6FGVR6PAAOKFL5XHDB3B",
+ "setup": [
+  {
+   "what": "created the smart account",
+   "hash": "8adc312cebccac09bf4be26734fec3e5752eae5f20b83b8b6893c2fb3255416f"
+  },
+  {
+   "what": "bought USDC with test XLM on the testnet exchange",
+   "hash": "4054de76233524eaec444936e5c434861abd901a28439d72a6eb6870b15ce9f4"
+  },
+  {
+   "what": "moved 50 test XLM into it",
+   "hash": "78b975533acdf7d1400762fc3a0623878b6ea72599ccabb9932a8f2aa7f35e5f"
+  },
+  {
+   "what": "enabled the stop switch",
+   "hash": "bfbff84acf1bff279561d8615ee7c7ff379331b64983efe2f163c8cf13cb5290"
+  },
+  {
+   "what": "moved 40 USDC into the treasury",
+   "hash": "7ee1b9fd238a4bcc922a48e33200b3026ccf0bb50064efa5dc35e37cf2d7806f"
+  },
+  {
+   "what": "added the research agent",
+   "hash": "ef8beef06298eebc5367893300242c6a1002113823da6e40f3ed1378f86a5a0a"
+  },
+  {
+   "what": "added the operations agent",
+   "hash": "8f03a0f26de65a037ed4c5e53ea81d6cbca77ca48c86639190901b05ade0b7c5"
+  },
+  {
+   "what": "kept the research agent's 10 records live (0.1220 XLM of rent, paid by the fee account)",
+   "hash": "7853ad8ca899ee32c749a2c88b8a958d842887a6ad651e8a14eac5b938057b0f"
+  },
+  {
+   "what": "kept the operations agent's 6 records live (0.1103 XLM of rent, paid by the fee account)",
+   "hash": "ac94f7159989665f598919f69af3c37ebde3969c67b01d05c649b37492671a89"
+  }
+ ],
+ "friendbotTransactions": 2,
+ "sent": [
+  {
+   "hash": "8adc312cebccac09bf4be26734fec3e5752eae5f20b83b8b6893c2fb3255416f",
+   "fee": 152438,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408496
+  },
+  {
+   "hash": "4054de76233524eaec444936e5c434861abd901a28439d72a6eb6870b15ce9f4",
+   "fee": 200,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408496
+  },
+  {
+   "hash": "78b975533acdf7d1400762fc3a0623878b6ea72599ccabb9932a8f2aa7f35e5f",
+   "fee": 100909,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408497
+  },
+  {
+   "hash": "bfbff84acf1bff279561d8615ee7c7ff379331b64983efe2f163c8cf13cb5290",
+   "fee": 379320,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408498
+  },
+  {
+   "hash": "7ee1b9fd238a4bcc922a48e33200b3026ccf0bb50064efa5dc35e37cf2d7806f",
+   "fee": 102040,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408499
+  },
+  {
+   "hash": "ef8beef06298eebc5367893300242c6a1002113823da6e40f3ed1378f86a5a0a",
+   "fee": 472531,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408500
+  },
+  {
+   "hash": "8f03a0f26de65a037ed4c5e53ea81d6cbca77ca48c86639190901b05ade0b7c5",
+   "fee": 370129,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408501
+  },
+  {
+   "hash": "7853ad8ca899ee32c749a2c88b8a958d842887a6ad651e8a14eac5b938057b0f",
+   "fee": 1056832,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408502
+  },
+  {
+   "hash": "ac94f7159989665f598919f69af3c37ebde3969c67b01d05c649b37492671a89",
+   "fee": 955060,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408503
+  },
+  {
+   "hash": "d9b4751d9e35f61263a5c5764c2707efa48c9eef6ba1d1cc5bb54451c2f80088",
+   "fee": 25985,
+   "charged": true,
+   "status": "SUCCESS",
+   "ledger": 6408505
+  }
+ ],
+ "feesXlm": 0.3615444,
+ "ownerRule": {
+  "signers": 2,
+  "policies": 0,
+  "verifier": "CBHSPKS2ILUUEDKWUQS3ZB2IGNIL774TY374SX7IMI7C2SUMZFJH6ZZF",
+  "keyHashMatches": true,
+  "keyAndSignatureBytes": 5261
+ },
+ "agentAlone": {
+  "outcome": "refused",
+  "name": "PerTxLimitExceeded"
+ },
+ "finished": "2026-12-23T22:49:44.723Z"
+}

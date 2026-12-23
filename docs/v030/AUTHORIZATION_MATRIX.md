@@ -54,5 +54,7 @@ Sizes and categories: [CAP-87](https://github.com/stellar/stellar-protocol/blob/
 
 - An account keeps the size it was created with. Sessions saved before the size was stored use ML-DSA-44. An unknown size is refused, never replaced.
 - The separate passkey account page still makes ML-DSA-44 keys.
-- **Tested offline:** the verifier's code accepts signatures made by our ML-DSA-65 signer. **Not done yet:** an account with ML-DSA-65 on testnet, and its network fee. All testnet evidence in this repository was made with ML-DSA-44.
+- **Tested on testnet once, 2026-12-23** ([record](../full-orbit/mldsa65-testnet.json)): a new treasury with an ML-DSA-65 owner key paid 6 USDC, above its agents' limit ([transaction](https://stellar.expert/explorer/testnet/tx/d9b4751d9e35f61263a5c5764c2707efa48c9eef6ba1d1cc5bb54451c2f80088)). In simulation, never sent, the account refused a signature with one changed bit, the first key alone, and an ML-DSA-44 key from the same seed. Both owner keys were software keys held by a script: no passkey, and no person approved.
+- **Fee of that payment:** 25,985 stroops (0.0026 XLM), envelope 7,332 bytes. With ML-DSA-44, 15 payments of 0.1 XLM on 2026-12-19 had a median of 22,218 stroops and 5,756 bytes. Different assets and days, and one payment against 15, so this is an indication, not a benchmark.
+- **All other testnet evidence** in this repository, including the genuine passkey run, was made with ML-DSA-44. A passkey together with ML-DSA-65 has not been tried on testnet.
 - Signing in the browser took 2.1 ms with ML-DSA-65 and 1.4 ms with ML-DSA-44 (median of 200, one run, headless Chromium 160 on an Apple M4 Pro, 2026-12-23).

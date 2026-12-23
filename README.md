@@ -89,7 +89,7 @@ The model picks an item and gives a reason. It never sees a key and cannot set a
 - The recorded passkey approval proves that a registered key signed exactly that payment. It does not prove a fingerprint or who the person was.
 - The new set-up window and the fix for the early report have not been used with a real device or in a live run yet.
 - **The system as a whole is not quantum-safe.** Only the owner rule needs a post-quantum signature. Payments inside an agent's limits, the stop switch and the account that pays network fees use classical signatures ([who can authorize what](docs/v030/AUTHORIZATION_MATRIX.md)).
-- New treasuries get an ML-DSA-65 owner key, the size the Stellar developer skill recommends as a minimum. This is tested offline only: **all our testnet evidence so far was made with ML-DSA-44** ([details](docs/v030/AUTHORIZATION_MATRIX.md#which-ml-dsa-size)).
+- New treasuries get an ML-DSA-65 owner key, the size the Stellar developer skill recommends as a minimum. It has made one testnet payment, with software keys. **All other testnet evidence was made with ML-DSA-44** ([details](docs/v030/AUTHORIZATION_MATRIX.md#which-ml-dsa-size)).
 - Prices come from the Reflector oracle. A missing or old price stops the payment.
 - 16 payments per agent and 64 per account in 24 hours. Testnet fees [change a lot](docs/full-orbit/V8-ECONOMICS.md).
 - Agent payments over x402 settle through our own facilitator. The public x402.org one refused them, because their network fee was above its ceiling. At today's lower fees it has not been tried again.

@@ -7,9 +7,9 @@ const PAID = ['confirmed', 'paid'], STOPPED = ['refused', 'failed-on-chain'], NE
 const STATE = {
   'received the task': 'working', 'approval request is waiting': 'waiting for the owner', 'waits for the other agent\'s owner request': 'waiting for shared data',
   'waits before the report: the other agent is still getting data': 'waiting for shared data', 'payment outcome is open': 'waiting for the ledger', 'waiting for the ledger': 'waiting for the ledger',
-  'approval cancelled: nothing was signed': 'waiting for the owner', 'ended without a result': 'ended without a result', finished: 'finished',
+  'approval cancelled: nothing was signed': 'waiting for the owner', 'ended without a result': 'ended without a result', finished: 'finished', 'finished without all the data it asked for': 'finished, data missing',
 };
-const ENDED = ['finished', 'ended without a result'];
+const ENDED = ['finished', 'finished, data missing', 'ended without a result'];
 const add = (o, symbol, amount) => { o[symbol] = formatAmount(parseAmount(o[symbol] ?? '0') + parseAmount(String(amount))); };
 
 /** The last decision in plain words: { kind: 'allowed' | 'blocked' | 'reused' | 'owner' | 'approved', text } or null. `why(name)` explains a refusal. */

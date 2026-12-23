@@ -92,3 +92,17 @@ test('an API key or a bearer token anywhere in the text is refused', async () =>
   const { r } = await recorded();
   for (const t of [`key ${['sk', 'xyz', 'abcdefgh12345'].join('-')}`, 'Authorization: Bearer abcdefghijklmnop']) { const x = JSON.parse(JSON.stringify(r)); x.runs[1].report = t; assert.throws(() => checkRecording(x), /not a recording/, t); }
 });
+
+test('a recorded run keeps its settings, the status of each item and a repeat purchase the owner was warned about', async () => {
+  const { runConfig } = await import('../web/agent/run-config.js'), backend = createSimulation({ snapshot }), registry = createRegistry({ treasury: backend.account(), task: 't', sharing: false, syncMs: 20 }), rec = createRecorder();
+  const runs = ['research', 'operations'].map((agent) => ({ agent, desk: createDesk({ backend, agent, registry, onEvent: rec.event, waitMs: 5 }) })), [r, o] = runs.map((x) => x.desk);
+  const config = runConfig({ agents: ['research', 'operations'], snapshot: await backend.snapshot(), sharing: registry.sharing, payments: 'simulated', planner: { kind: 'script', name: 's' } });
+  await r.call('buy', { item: 'market-hour', reason: 'x' }); const q = JSON.parse((await o.call('ask_owner', { item: 'market-hour', reason: 'x' })).content); await o.decide(q.id, 'approve'); await r.call('ask_owner', { item: 'market-day', reason: 'x' });
+  let n = 0; const turn = async () => ({ messages: [{ role: 'assistant', content: [{ type: 'tool_use', id: `c${++n}`, name: 'submit_report', input: { text: 'A report that is long enough to be accepted by the desk.' } }] }], provider: { kind: 'script', name: 's' } });
+  for (const x of runs) { x.out = await runTask({ turn, desk: x.desk, agent: x.agent, task: TASK }); x.econ = taskEconomics({ run: x.out, desk: x.desk, snapshot: await backend.snapshot(), agent: x.agent }); }
+  const meta = { task: TASK, sharing: registry.sharing, config, payments: 'simulated', planner: { kind: 'script', name: 's' }, owner: { by: 'test-script', note: 'x' }, treasury: {}, budgets: await backend.snapshot() };
+  const back = checkRecording(JSON.parse(JSON.stringify(buildRecording({ meta, events: rec.events(), runs, combined: combineTask({ registry, runs, task: TASK }) }))));
+  assert.equal(back.meta.config.sharing, false); assert.equal(back.meta.config.shared.leftUsd, '30', 'the budget before the run'); assert.notEqual(back.meta.budgets.shared.leftUsd, '30');
+  assert.deepEqual(back.runs[0].items.map((x) => [x.item, x.status]), [['market-hour', 'delivered'], ['market-day', 'no answer in time']]); assert.equal(back.combined.summary.duplicatePayments, 1);
+  assert.equal(back.events.find((e) => e.event === 'approved one exact payment').repeat, true); assert.ok(back.events.some((e) => e.event === 'this purchase would repeat an earlier one' && e.from === 'research'));
+});

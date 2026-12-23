@@ -28,11 +28,26 @@ Also refused: data older than 15 minutes (market) or 10 minutes (network) by its
 ## What may enter the registry
 Only a purchase that settled (`paid` or `confirmed`) and delivered data. Refused, failed, pending and open purchases never do. An entry records: item, kind, seller address and name, buying agent, agent or owner authorization, asset and amount, time, transaction hash, freshness (observed time and its basis), licence and its source, scope, and who reused it with when and how. The public view (`entries()`) holds no purchased data.
 
+## Who waits for whom
+An agent waits for the other agent's purchase or owner request **only if it could receive the data**: sharing is on, the seller's licence allows it, the owner lets this agent read this kind of data, and this kind of data may be reused at all. Otherwise each agent decides alone, and its own request reaches the owner. Until 23 December 2026 an agent also waited when sharing was off, and its request never reached the owner ([the run that showed it](PASSKEY-RUN-2026-12-23.md)).
+
+## Buying the same data again
+With sharing off, or where reuse is not allowed, a second purchase is possible and never automatic for the owner. The approval names the earlier purchase: item, agent, amount, time, why it is not reused, and the extra cost. It is not called a duplicate when the merchant or the licence differs, or when the earlier data is too old to reuse. The owner is also told when the other agent is paying for the item, asks for it too, or has a payment for it with an unknown outcome. The warning uses this task's records only, and shows no data.
+
+## What became of a request
+Every item has one status (`web/agent/status.js`), and the agent gets it with its accounts: not requested, being bought, waiting for the other agent, waiting for the owner, being paid by the owner, declined by the owner, cancelled, no answer in time, not available from the other agent, refused by the rules, payment failed, outcome not known, paid but data not delivered, delivered, reused. Only "declined by the owner" means that the owner said no. A report that says so without such a record is marked on the page. The check uses fixed patterns and can miss a sentence.
+
+## Settings of a run
+The page shows agents, limits, shared budget, sharing, owner approval, payments, model and fee limits before a run. They are copied when it starts, cannot be changed while it runs, and are kept in the recording (`meta.config`). The sharing choice is kept for the tab: a reload does not switch it back on.
+
 ## Single flight and failures
-An agent that asks for an item the other agent is buying waits for that purchase; the check and the start of a purchase happen with no `await` between them, so two agents cannot both start. If the first purchase:
+An agent that asks for an item the other agent is buying, and that it could receive, waits for that purchase; the check and the start of a purchase happen with no `await` between them, so two agents cannot both start. If the first purchase:
 - **settles**: the waiting agent reuses it;
 - **is refused or fails**: the waiting agent is told, pays nothing, and may decide to buy with a second, explicit call;
-- **has an open outcome**: no agent of the task sends it again.
+- **has an open outcome**: neither agent sends it again, if the data could have been shared. Where it could not, the other agent's purchase is a separate one, and the owner is told about the open payment.
+- **was paid but brought no data**: it is not called delivered, and the buyer does not pay again.
+
+If the answer is lost after the payment was signed, the outcome is "not known", never "not sent".
 
 ## Telling the other agent
 - The next tool result of the other agent carries `fromTheOtherAgent`, once: *"Research Agent purchased market-hour-usdc. This data is available for authorized reuse without another payment."*

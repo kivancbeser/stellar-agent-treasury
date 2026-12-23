@@ -16,6 +16,8 @@ It reads the site's recording (`agent-run-2.json`, or `agent-run.json` when ther
 ## The file (`agent-run/2`)
 Built field by field from an allowlist (`web/agent/recording.js`) and checked against the same allowlist when it is read: types, lengths, enumerations, at most 600 events within one hour and in time order, at most 1 MB. Unknown fields, unknown event types, Stellar secret seeds, API keys of the `sk-…-…` shape and bearer tokens are refused anywhere in the file. Keys, sessions, wallet state, the payment journal, signed authorizations and server settings are not in the allowlist. Text from the model or a merchant is shown as text.
 
+Since 23 December 2026 a recording also holds the settings at the start (`meta.config`, with the source version and the budgets before the run) and the status of each item per agent. Older recordings do not have them and still play.
+
 The owner field says who clicked Approve as far as the page can tell: `test-script` when the browser was automated (`navigator.webdriver` true), `person` otherwise, with a note that the page cannot prove who clicked and that the owner keys are software keys in that tab, not a passkey. `method` says how the approval was signed (`software-key` or `passkey`); for an automated browser the note adds that the passkey was a virtual test authenticator.
 
 ## Recording it: what is needed (needs approval)

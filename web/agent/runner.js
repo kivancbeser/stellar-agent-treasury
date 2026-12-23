@@ -1,5 +1,6 @@
 // The loop: one model turn, its tool calls through the desk, the results back. It ends in exactly one named state.
 import { callsOf, BOUNDS } from './tools.js';
+import { missingOf, missingText } from './status.js';
 export const END = {
   delivered: 'The report was delivered.', 'no-report': 'The model stopped without delivering a report.', 'model-refused': 'The model declined the task.', 'cut-off': 'The model\'s answer was cut off.',
   turns: 'The run reached its limit of steps.', time: 'The run reached its time limit.', stopped: 'You stopped the run.', error: 'The run failed.',
@@ -31,9 +32,9 @@ export async function runTask({ turn, desk, agent, task, maxTurns = 14, maxMs = 
       req = { agent, token: r.token, messages: r.messages, results }; state = 'turns';
     }
   } catch (e) { state = over() ?? 'error'; detail = state === 'error' ? { code: e.code ?? null, message: String(e.message).slice(0, 300) } : null; }
-  clearTimeout(timer); desk.close();
-  const out = { state, text: END[state], detail, turns, seconds: Math.round((now() - t0) / 1000), usage, provider, report: desk.report };
-  desk.say('model', state === 'delivered' ? 'finished' : 'ended without a result', { outcome: state, why: detail?.message ?? END[state] });
+  clearTimeout(timer); desk.close(state); const missing = missingOf(desk.items());
+  const out = { state, text: END[state], detail, turns, seconds: Math.round((now() - t0) / 1000), usage, provider, report: desk.report, missing };
+  desk.say('model', state !== 'delivered' ? 'ended without a result' : missing.length ? 'finished without all the data it asked for' : 'finished', { outcome: state, why: detail?.message ?? (missing.length && state === 'delivered' ? `Report delivered without ${missingText(missing)}.` : END[state]) });
   return out;
 }
 

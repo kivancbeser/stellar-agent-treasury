@@ -288,9 +288,10 @@
   <div id="tr-live" hidden>
     <article class="card"><header><h2>Give the agents a task</h2><span id="tr-model" class="pill">checking the model</span></header>
       <div id="tr-off" class="notice" hidden><p id="tr-off-why"></p><div class="row"><button class="secondary" data-tr="replay">Watch the recorded model run</button><button class="secondary" data-tr="script">Run the walkthrough without AI</button></div></div>
-      <form id="tr-form">
-        <fieldset class="tr-who"><legend>Who does it</legend><label class="chk"><input type="radio" name="who" value="research" checked> Research Agent</label><label class="chk"><input type="radio" name="who" value="operations"> Operations Agent</label><label class="chk"><input type="radio" name="who" value="both"> Both, at the same time</label><label class="chk tr-share"><input type="checkbox" name="share" checked> When both work: an agent may reuse what the other bought (this treasury and task only, if the seller allows it)</label></fieldset>
+      <form id="tr-form" autocomplete="off">
+        <fieldset class="tr-who" id="tr-choices"><legend>Who does it</legend><label class="chk"><input type="radio" name="who" value="research" checked> Research Agent</label><label class="chk"><input type="radio" name="who" value="operations"> Operations Agent</label><label class="chk"><input type="radio" name="who" value="both"> Both, at the same time</label><label class="chk tr-share"><input type="checkbox" name="share" checked> When both work, an agent may reuse what the other bought</label></fieldset>
         <label>Task<textarea id="tr-task" rows="3" maxlength="300">Which of XLM, BTC, ETH and SOL moved most in the last hour, and is that unusual compared with the last day?</textarea></label>
+        <section id="tr-review" class="tr-review" aria-labelledby="tr-review-h"><h3 id="tr-review-h">Settings of this run</h3><div id="tr-review-rows" aria-live="polite"><p class="fine">Reading the settings…</p></div></section>
         <div class="row"><button class="primary" id="tr-run" type="submit" disabled>Run with the live model</button><button class="secondary" id="tr-stop" type="button" hidden>Stop</button><button class="secondary" id="tr-save" type="button" hidden>Save this run as a recording</button></div>
       </form>
     </article>

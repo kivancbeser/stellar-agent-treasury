@@ -3,6 +3,7 @@
 // missing is named. Text that a seller wrote is not copied in, apart from fields read as numbers or as a short status word.
 import { formatAmount, parseAmount } from '../../sdk/src/index.js';
 import { isPaid } from './desk.js';
+import { missingOf, missingText } from './status.js';
 import { measure } from './measure.js';
 import { AGENTS } from './tools.js';
 import { categoryOf } from './registry.js';
@@ -31,9 +32,13 @@ function network(e, d) {
     sorobanInclusionFeeP50: /^\d{1,12}$/.test(String(d.sorobanInclusionFeeP50)) ? String(d.sorobanInclusionFeeP50) : null, observedAt: Number.isFinite(t) ? new Date(t).toISOString() : null, savedSnapshot: !!d.savedSnapshot };
 }
 /** Why nothing usable of this kind exists: an open payment, a refusal, or no attempt. */
-function missing(category, runs) {
+function missing(category, runs, otherwise = null) {
+  const wanted = runs.flatMap((r) => missingOf(r.desk.items?.() ?? []).filter((x) => categoryOf(x.item) === category).map((x) => ({ ...x, who: name(r.agent) })));
+  const by = (s) => wanted.find((x) => x.status === s), said = [['declined by the owner', (x) => `the owner declined ${x.item}`], ['no answer in time', (x) => `${x.who}'s request for ${x.item} got no answer from the owner before the run ended`], ['cancelled', (x) => `the run was stopped while ${x.who}'s request for ${x.item} waited for the owner`], ['paid, data not delivered', (x) => `${x.item} was paid, but its data was not delivered`]];
   const tried = runs.flatMap((r) => r.desk.results.filter((x) => categoryOf(x.item) === category).map((x) => ({ ...x, agent: r.agent })));
   const open = tried.find((x) => OPEN.includes(x.outcome)); if (open) return `the outcome of ${name(open.agent)}'s payment for ${open.item} is not known yet; check it on the ledger before paying again`;
+  for (const [s, f] of said) if (by(s)) return f(by(s));
+  if (otherwise) return otherwise;
   const no = tried.find((x) => x.outcome === 'refused'); if (no) return `the purchase of ${no.item} was refused by the rules (${no.name})`;
   return tried.length ? 'the purchase did not deliver data' : 'no agent bought it';
 }
@@ -44,7 +49,7 @@ export function taskSummary({ registry, runs, snapshot = null }) {
   const reuses = entries.flatMap((e) => e.reusedBy.map((x) => ({ ...x, item: e.item, from: e.agent })));
   const models = runs.map((r) => r.econ?.model).filter((x) => x && x.text === undefined); // runs that called a model
   return {
-    productsPurchased: Object.keys(counts).length, payments: paid.length, duplicatePayments: Object.values(counts).reduce((n, c) => n + c - 1, 0), reuses: reuses.length, reuseList: reuses,
+    productsPurchased: Object.keys(counts).length, payments: paid.length, duplicatePayments: Object.values(counts).reduce((n, c) => n + c - 1, 0) - (registry?.purchases?.() ?? []).filter((e) => e.different).length, reuses: reuses.length, reuseList: reuses,
     avoided: add(reuses.filter((x) => x.avoided).map((x) => x.avoided)), ownerRequestsAvoided: reuses.filter((x) => x.ownerRequestAvoided).length,
     paidBy: Object.fromEntries(runs.map((r) => [r.agent, add(paid.filter((p) => p.agent === r.agent && p.authorizedBy === 'agent'))])), ownerAuthorized: add(paid.filter((p) => p.authorizedBy === 'owner')),
     networkFees: runs.map((r) => ({ agent: r.agent, text: r.econ?.networkFees?.text ?? null })), modelCalled: models.length > 0, modelUsd: models.length && models.every((x) => typeof x.costUsd === 'number') ? Number(models.reduce((n, x) => n + x.costUsd, 0).toFixed(6)) : null,
@@ -56,7 +61,7 @@ export function taskSummary({ registry, runs, snapshot = null }) {
  * costs and reuse. `task` is the task text; complete means every need read from it is covered by purchased evidence. Without
  * a task, market data and network health are both needed (the rule before 22 December 2026). */
 export function combineTask({ registry, runs, snapshot = null, writer = null, task = null }) {
-  const entries = registry?.entries() ?? [], req = task == null ? { needs: ['market', 'network'], basis: 'no task text was given, so both datasets are required' } : requirementsOf(task);
+  const entries = registry?.entries() ?? [], all = registry?.purchases?.() ?? entries, req = task == null ? { needs: ['market', 'network'], basis: 'no task text was given, so both datasets are required' } : requirementsOf(task);
   const pick = (cat) => entries.find((e) => e.category === cat && /hour|report|health/.test(e.item)) ?? entries.find((e) => e.category === cat);
   const section = (e, cat, f) => { if (!e) return { available: false, why: missing(cat, runs) }; const s = f(e, registry.dataOf(e.item)); return s.available ? { ...s, source: e } : { ...s, why: s.why }; };
   // Every market purchase, read as prices, with the window its own data covers.
@@ -64,8 +69,8 @@ export function combineTask({ registry, runs, snapshot = null, writer = null, ta
   const windowed = req.needs.filter((k) => k.startsWith('market-')), m = section(pick('market'), 'market', market), n = section(pick('network'), 'network', network);
   const have = (k) => (k === 'network' ? n.available : k === 'market' ? markets.some((x) => x.available) : markets.some((x) => x.available && x.window === k));
   const lacking = req.needs.filter((k) => !have(k)), complete = !lacking.length, summary = taskSummary({ registry, runs, snapshot });
-  const shown = windowed.length ? windowed.map((k) => markets.find((x) => x.available && x.window === k) ?? { available: false, need: k, why: markets.some((x) => x.available) ? 'no purchase covers this window' : missing('market', runs) }) : [m];
-  const contributions = runs.map((r) => ({ agent: r.agent, bought: r.desk.purchases(), reused: r.desk.received?.() ?? [], report: r.out?.state === 'delivered' ? 'delivered' : r.out?.state ?? 'not finished', openPayments: r.desk.results.filter((x) => OPEN.includes(x.outcome)).length }));
+  const shown = windowed.length ? windowed.map((k) => markets.find((x) => x.available && x.window === k) ?? { available: false, need: k, why: missing('market', runs, markets.some((x) => x.available) ? 'no purchase covers this window' : null) }) : [m];
+  const contributions = runs.map((r) => ({ agent: r.agent, bought: r.desk.purchases(), reused: r.desk.received?.() ?? [], report: r.out?.state === 'delivered' ? 'delivered' : r.out?.state ?? 'not finished', missing: missingOf(r.desk.items?.() ?? []), openPayments: r.desk.results.filter((x) => OPEN.includes(x.outcome)).length }));
   const src = (e) => `${e.item}, bought by ${name(e.agent)}${e.authorizedBy === 'owner' ? ' on the owner\'s approval' : ''} for ${e.amount} ${e.asset}${e.merchant.name ? ` from ${e.merchant.name}` : ''}${e.transaction ? `, transaction ${e.transaction}` : ', simulated'}; observed ${e.freshness.observedAt ?? 'at an unknown time'} (${e.freshness.basis}); reuse licence: ${e.sharing.license}${e.reusedBy.length ? `; reused by ${e.reusedBy.map((x) => name(x.agent)).join(', ')}` : ''}`;
   const needsMarket = req.needs.some((k) => k.startsWith('market')), needsNetwork = req.needs.includes('network');
   const L = [];
@@ -84,8 +89,8 @@ export function combineTask({ registry, runs, snapshot = null, writer = null, ta
   L.push('', 'Network health:');
   if (n.available) L.push(`- Status ${n.status}; latest ledger ${n.latestLedger ?? 'not stated'}; average ledger time ${n.averageLedgerSeconds ?? '?'} s over ${n.ledgersSampled ?? '?'} ledgers; Soroban inclusion fee p50 ${n.sorobanInclusionFeeP50 ?? '?'} stroops. Observed ${n.observedAt ?? 'at an unknown time'}${n.savedSnapshot ? ' (saved snapshot)' : ''}.`);
   else L.push(needsNetwork ? `- Network health: not available: ${n.why}.` : '- Network health: not requested by the task.');
-  L.push('', 'Data sources and timestamps:'); if (entries.length) for (const e of entries) L.push(`- ${src(e)}.`); else L.push('- None: nothing was bought.');
-  L.push('', 'Contributions:'); for (const c of contributions) L.push(`- ${name(c.agent)}: bought ${c.bought.join(', ') || 'nothing'}; reused ${c.reused.join(', ') || 'nothing'}; its report ${c.report}${c.openPayments ? `; ${c.openPayments} payment(s) with an open outcome` : ''}.`);
+  L.push('', 'Data sources and timestamps:'); if (all.length) for (const e of all) L.push(`- ${src(e)}${entries.some((x) => x.item === e.item && x.agent === e.agent) ? '' : e.different ? `; bought again: ${e.different}` : '; a second purchase of the same data'}.`); else L.push('- None: nothing was bought.');
+  L.push('', 'Contributions:'); for (const c of contributions) L.push(`- ${name(c.agent)}: bought ${c.bought.join(', ') || 'nothing'}; reused ${c.reused.join(', ') || 'nothing'}; its report ${c.report}${c.missing.length ? `, without ${missingText(c.missing)}` : ''}${c.openPayments ? `; ${c.openPayments} payment(s) with an open outcome` : ''}.`);
   L.push('', 'Costs:', `- ${summary.productsPurchased} data products purchased, ${summary.reuses} authorized reuses, ${summary.duplicatePayments} duplicate payments.`);
   for (const r of runs) L.push(`- ${name(r.agent)} paid ${money(summary.paidBy[r.agent])}.`);
   L.push(`- Paid on the owner's approval: ${money(summary.ownerAuthorized)}.`);

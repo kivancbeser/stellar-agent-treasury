@@ -28,6 +28,8 @@ export function createTestnetBackend({ session, rules, items = TESTNET_ITEMS, se
     return { kind: 'testnet', suspended: one.suspended, balances: { XLM, USDC }, shared: { limitUsd: one.pool.limitUsd, spentUsd: one.pool.spentUsd24h, leftUsd: left(one.pool.limitUsd, one.pool.spentUsd24h) },
       agents: Object.fromEntries(st.map(([k, x]) => [k, { perPaymentUsd: x.agent.maxPerTxUsd, dailyUsd: x.agent.dailyLimitUsd, spentUsd: x.agent.spentUsd24h, leftUsd: left(x.agent.dailyLimitUsd, x.agent.spentUsd24h), payees: x.agent.recipients, revoked: x.agent.revoked }])) };
   }
+  /** The budgets after a payment. When they cannot be read the payment still stands: it must not be reported as failed or not sent. */
+  const afterwards = () => snapshot().catch(() => null);
   /** Who pays the fee of an x402 payment: the shop's facilitator, not the treasury. Read from the ledger, or left out. */
   const feeOf = async (hash) => { try { return { stroops: Number((await session.client.server.getTransaction(hash)).resultXdr.feeCharged()), paidBy: 'the shop\'s facilitator' }; } catch { return null; } };
   async function go(item, o, note = () => {}, progress = () => {}) {
@@ -40,7 +42,7 @@ export function createTestnetBackend({ session, rules, items = TESTNET_ITEMS, se
     } catch (e) { throw Object.assign(e, { maybeSent: sent }); }
     if (p.outcome === 'declined') p = await resolveDeclined(session, p, { known: known(), onWait: (why) => progress('waiting for the ledger', { why }), ...settleWait });
     const t = p.offer, paid = isPaid(p);
-    return { simulated: false, evidence: evidenceOf(p), outcome: p.outcome, name: p.name ?? null, code: p.code ?? null, why: p.why ?? p.message ?? null, symbol: t.symbol, amount: t.amount, to: t.requirement.payTo, hash: p.hash ?? null, networkFee: paid ? await feeOf(p.hash) : null, feeEstimate: p.fee ?? null, fundsMoved: moved(p), before, after: await snapshot(), data: p.data, x402: p.x402 };
+    return { simulated: false, evidence: evidenceOf(p), outcome: p.outcome, name: p.name ?? null, code: p.code ?? null, why: p.why ?? p.message ?? null, symbol: t.symbol, amount: t.amount, to: t.requirement.payTo, hash: p.hash ?? null, networkFee: paid ? await feeOf(p.hash) : null, feeEstimate: p.fee ?? null, fundsMoved: moved(p), before, after: await afterwards(), data: p.data, x402: p.x402 };
   }
 
   // ---- direct payments (no shop), used by the policy challenge
@@ -53,7 +55,7 @@ export function createTestnetBackend({ session, rules, items = TESTNET_ITEMS, se
   async function pay(agent, p) {
     const before = await snapshot();
     const r = await once('pay', agent, p, async (note) => result(p, await sendPrepared(await session.prepareAgentPay(rules[agent], p), note), before));
-    return { ...r, after: await snapshot() };
+    return { ...r, after: await afterwards() };
   }
   /**
    * Two agents ask at the same moment. Both payments are signed and accepted by the contracts in a simulation first, against the same
@@ -70,7 +72,7 @@ export function createTestnetBackend({ session, rules, items = TESTNET_ITEMS, se
     const before = await snapshot(), p = { symbol: q.symbol, to: q.to, amount: q.amount };
     const request = session.requestApproval({ ruleId: rules[q.agent], ...p, reason: q.refusedBecause });
     const r = await once('owner', q.agent, p, async (note) => result(p, await sendPrepared(await session.prepareApproval(request), note), before), q.id);
-    return { ...r, authorizedBy: 'owner', after: await snapshot() };
+    return { ...r, authorizedBy: 'owner', after: await afterwards() };
   }
   /** Looks at the ledger for one open journal entry. Sends nothing. Throws when the ledger cannot be read. */
   const settle = (key) => journal.settle(key, async (e) => {
@@ -83,6 +85,8 @@ export function createTestnetBackend({ session, rules, items = TESTNET_ITEMS, se
     payeeName: (to) => ({ [TESTNET_PAYEES.shop]: 'Data shop', [TESTNET_PAYEES.ops]: 'Network health service' }[to] ?? null),
     /** The seller's licence for reuse, read from its offer (no payment). No licence stated: no reuse. */
     license: async (item) => { if (!items.includes(item)) return null; const b = await (await fetchImpl(shopUrl(item))).json().catch(() => ({})); const reuse = b?.extensions?.dataLicense?.reuse; return { reuse: typeof reuse === 'string' ? reuse.slice(0, 40) : 'none', source: 'merchant' }; },
+    /** The highest network fee the shop pays for one payment, as its offer states it (stroops), or null. A free request. */
+    feeLimit: async () => (await offer(items[0])).feeLimitStroops ?? null,
     offers: () => Promise.all(items.map(async (item) => { const r = await fetchImpl(shopUrl(item)), o = await readPaymentRequired(r.clone(), session.contracts); const b = await r.json().catch(() => ({})); return { item, merchantDescription: String(b.resource?.description ?? '').slice(0, 200), price: `${o.amount} ${o.symbol}`, payTo: o.requirement.payTo }; })),
     evaluate: async (agent, item) => { const t = await terms(item), r = simulateAgentPayment(await session.readAgent(rules[agent]), { token: t.token, to: t.to, amount: t.amount }); return { decision: r.decision, name: r.error ?? null, why: r.why }; },
     buy: (agent, item, note, progress) => go(item, { by: rules[agent] }, note, progress),

@@ -90,4 +90,35 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
   posts = 0; failAt = 2; await p.check('input[value=research]'); await p.click('#tr-run'); await p.waitForFunction(() => /No result/.test(document.getElementById('tr-report').innerText)); const f = await p.innerText('#tr-work');
   ok('live path: a failed model ends the run with the reason and nothing takes over', /overloaded/.test(f) && posts === 3 && !/script/i.test(f), `${posts} ${f}`); ok('live path: another run can be started', await p.isEnabled('#tr-run'));
 }
+// The settings before a run, the owner's sharing choice, and the warning before the same data is bought again (fixed steps, no model).
+for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mobile', { width: 390, height: 844 }]]) {
+  const ctx = await b.newContext({ viewport, colorScheme: 'dark' }), p = await ctx.newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message)); const who = { kind: 'model', name: 'stand-in' };
+  const STEPS = { research: [['buy', { item: 'market-hour', reason: 'the hour' }], ['ask_owner', { item: 'market-day', reason: 'the day' }], ['submit_report', { text: 'The day is missing because the owner did not approve the purchase of the daily data.' }]],
+    operations: [['task_status', {}], ['ask_owner', { item: 'market-hour', reason: 'I need the hourly prices too' }], ['approval_status', null], ['submit_report', { text: 'The hourly prices were bought on the owner approval. This is a fixed test text.' }]] };
+  await p.route('**/api/agent', async (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ json: { available: true, provider: who, limits: { runUsd: 0.5, maxTurns: 14 } } });
+    const q = r.request().postDataJSON(), n = Number(q.token ?? 0), [name, input] = STEPS[q.agent][n]; if (q.agent === 'operations' && n < 2) await new Promise((ok) => setTimeout(ok, 900));
+    const id = input ?? { id: JSON.parse(q.results.at(-1).content).id };
+    return r.fulfill({ json: { token: String(n + 1), messages: [{ role: 'user', content: 'x' }, { role: 'assistant', content: [{ type: 'tool_use', id: `c${n}`, name, input: id }] }], stop: 'tool_use', usage: { inputTokens: 1, outputTokens: 1, costUsd: 0.001 }, provider: who } });
+  });
+  const live = async () => { await p.goto(`${BASE}/#treasury`, { waitUntil: 'networkidle' }); await p.click('[data-mode=live]'); await p.waitForSelector('#tr-run:not([disabled])'); await p.check('input[value=both]'); await p.waitForSelector('.tr-sharing'); };
+  const share = 'input[name=share]', review = () => p.innerText('#tr-review'); await live();
+  const r1 = await review(); ok(`${label}: before a run the page names agents, limits, budget, sharing, approval, payments, model and fees`, [/Data sharing: On/, /Research Agent/, /Operations Agent/, /Shared budget/, /\$5 a payment/, /Owner approval/, /Simulated in this page/, /stand-in/, /Network fee limit/].every((x) => x.test(r1)), r1);
+  await p.locator('.tr-share').scrollIntoViewIfNeeded(); await p.waitForTimeout(400); const g = await p.evaluate(() => { const l = document.querySelector('.tr-share').getBoundingClientRect(), f = document.getElementById('tr-choices').getBoundingClientRect(); return { x: f.right - 4, y: l.top + l.height / 2, free: f.right - l.right }; });
+  if (g.free > 8) { await p.mouse.click(g.x, g.y); ok(`${label}: a click beside the words does not change sharing`, await p.isChecked(share)); }
+  await p.uncheck(share); await p.waitForSelector('.tr-sharing.warn'); ok(`${label}: sharing off is marked and explained`, /Data sharing: Off/.test(await review()) && /each buy the same data/.test(await review())); if (OUT) await p.locator('#tr-live').screenshot({ path: `${OUT}/${label}-8-settings-off.png` });
+  for (const m of ['replay', 'challenge', 'live']) { await p.click(`[data-mode=${m}]`); await p.waitForTimeout(150); } await p.click('[data-env=testnet]'); await p.waitForTimeout(200); await p.click('[data-env]:not([data-env=testnet])'); await p.waitForTimeout(200);
+  ok(`${label}: the choice survives mode and environment changes`, !(await p.isChecked(share))); await p.reload({ waitUntil: 'networkidle' }); ok(`${label}: a reload does not switch sharing back on`, !(await p.isChecked(share)));
+  await live(); await p.click('#tr-run'); await p.waitForFunction(() => /fixed when it started/i.test(document.getElementById('tr-review-h').textContent));
+  ok(`${label}: during a run the settings are shown as fixed and cannot be changed`, await p.isDisabled(share) && await p.isDisabled('#tr-task') && /data sharing off/.test(await p.innerText('#tr-run-kind')));
+  await p.waitForSelector('.tr-repeat', { timeout: 20_000 }); const card = await p.innerText('#tr-inbox li:has(.tr-repeat)');
+  ok(`${label}: the owner is warned before the same data is bought again`, /Research Agent already purchased market-hour for 2 USDC/.test(card) && /switched off/.test(card) && /Extra cost if you approve\s+2 USDC/.test(card) && /Approve and buy it again/.test(card) && /UTC/.test(card), card);
+  if (OUT) await p.locator('#tr-inbox-card').screenshot({ path: `${OUT}/${label}-9-repeat-warning.png` });
+  ok(`${label}: nothing is approved by itself`, !/You, the owner/.test(await p.innerText('#tr-receipts'))); await p.click('#tr-inbox li:has(.tr-repeat) [data-ok]');
+  await p.waitForSelector('#tr-save:not([hidden])', { timeout: 40_000 }); const t = await p.innerText('#tr-work');
+  ok(`${label}: an unanswered request is not shown as a decline, and the report that blames the owner is contradicted`, /market-day: no answer in time/.test(t) && /says the owner said no/.test(t) && /did not get all the data/.test(t) && /1 without an answer/.test(t), t.slice(-1500)); if (OUT) await p.locator('#tr-result').screenshot({ path: `${OUT}/${label}-10-result.png` });
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#tr-save')]), f = checkRecording(JSON.parse(readFileSync(await dl.path(), 'utf8')));
+  ok(`${label}: the recording keeps the settings the run started with`, f.meta.config.sharing === false && f.meta.config.shared.leftUsd === '30' && f.meta.config.fees.modelRunUsd === 0.5 && f.combined.summary.duplicatePayments === 1 && !f.combined.complete, JSON.stringify(f.meta.config));
+  ok(`${label}: afterwards the choice is still off and can be changed`, !(await p.isChecked(share)) && await p.isEnabled(share)); ok(`${label}: settings and warning: no script errors, no sideways scrolling`, !errors.length && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), errors.join()); await ctx.close();
+}
 await b.close(); const bad = checks.filter((x) => !x).length; console.log(`${checks.length - bad} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

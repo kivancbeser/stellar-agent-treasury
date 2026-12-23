@@ -9,38 +9,25 @@
 
 Built for Stellar Hacks: Full Orbit. Powered by [Hybrid PQ Signer](https://github.com/kivancbeser/hybrid-pq-signer). Version v0.4.0-alpha.1 ([notes](docs/full-orbit/RELEASE_NOTES_v0.4.0-alpha.1.md)). <!-- release -->
 
-> **Experimental, Stellar testnet only, not audited. Never use real funds.** There are no users yet.
+> **Experimental. Stellar testnet only, not audited. Never use real funds.**
 
-![The first page: one treasury, two agents, and a preview that says whether a payment would go through](docs/img/v040-overview.jpg)
+![The first page: one treasury, two agents, and a simulation that says whether a payment would go through](docs/img/v040-overview.jpg)
 
-## The problem
-A team lets several AI agents buy data and services. Give each agent its own limit, and together they can still spend more than the team meant to. Add up their spending inside the app, and the check is gone when the app is wrong, the model is fooled or a key is stolen. Two agents that pay at the same moment make it worse: each one sees money that is still there.
+**For teams whose AI agents pay for data and services.** Give AI agents permission to buy while Stellar enforces individual limits and a shared team budget.
 
-## What Stellar enforces
-The agents pay from one OpenZeppelin smart account. A Soroban contract checks every payment before money moves:
+**The problem.** Give each agent its own limit, and together they can still spend more than the team meant to. Two agents that pay at the same moment make it worse: each one sees money that is still there.
 
-- the amount, the recipient and the expiry of the permission,
-- the agent's own budget over any 24 hours,
-- **the budget all agents share.**
+**Why Stellar.** The agents pay from one smart account, and a Soroban contract checks every payment before money moves: amount, recipient, expiry, the agent's own budget and **the budget all agents share**. A check inside the app is gone when the app is wrong, the model is fooled or a key is stolen. This one is not.
 
-A payment above an agent's limit needs both owner keys, a passkey and a post-quantum ML-DSA key. It approves that one payment and changes no limit. One owner key stops every agent.
-
-## What is different here
-- **The shared budget is a rule on the ledger.** In five recorded races two agents asked for the last dollar at the same moment. Each time one was paid and the other was refused in the same ledger ([ten transactions](docs/full-orbit/REVIEW-PACKAGE.md#five-shared-budget-races)).
-- **Agents reuse what the team already bought.** In the recorded run one agent paid 2 USDC for prices, and the other got the same data without a second payment.
-- **Every screen says what it is:** recorded, simulated or live; decided by a model or a script; approved by a person or a test.
-
-The app, not the contract, stops a second payment for the same item ([who guarantees what](docs/full-orbit/GUARANTEES.md)).
-
-## See it in two minutes
+## Try it in two minutes
 **Not online yet.** Start it with the two commands under the table, then open these links. <!-- local -->
 
 | | |
 |---|---|
-| **[Judge tour](http://localhost:5191/#judge)**, 90 seconds | Seven steps from recorded testnet payments. Nothing is sent |
-| **[Agent treasury](http://localhost:5191/#treasury)** | Give two agents a task. Starts as a simulation |
+| **[90-second tour](http://localhost:5191/#judge)** | Seven steps from recorded testnet payments. Nothing is sent |
+| **[Agent treasury](http://localhost:5191/#treasury)** | Try to break the limits. Starts as a simulation |
 | **[The recorded run](http://localhost:5191/#treasury/replay)** | Two agents driven by a real AI model, event by event |
-| **[The race for the last dollar](http://localhost:5191/#treasury/races)** | Five recorded contests |
+| **[The race for the last dollar](http://localhost:5191/#treasury/races)** | Five recorded races, ten transactions |
 | **[Evidence map](docs/full-orbit/EVIDENCE-MAP.md)** | Every claim and its source, with the transactions |
 
 To run it on your computer (Node 22, no wallet, no key), then open http://localhost:5191:
@@ -51,6 +38,14 @@ node scripts/build-site.mjs && node scripts/serve-local.mjs 5191
 
 **In the recorded run a test script clicked Approve, with a virtual passkey.** No person approved that payment and no physical device signed it.
 
+## What the recordings show
+| | |
+|---|---|
+| **Two agents, one task** | One agent paid 2 USDC within its limit. The owner's keys paid 6 USDC. Both purchases were reused by the other agent, with no duplicate payment in this run, and the combined report was completed. $10.00 of the $12 shared budget was left |
+| **The last dollar** | $1.05 left, two agents ask for 1 USDC each at the same moment. One is paid, the other refused in the same ledger, $0.05 remains. Five races, each with a new treasury, the same result every time ([ten transactions](docs/full-orbit/REVIEW-PACKAGE.md#five-shared-budget-races)). A script made these requests, no AI |
+
+A payment above an agent's limit needs both owner keys, a passkey and a post-quantum ML-DSA key. It approves that one payment and changes no limit. One owner key stops every agent. The app, not the contract, stops a second payment for the same item ([who guarantees what](docs/full-orbit/GUARANTEES.md)).
+
 ## Build with it
 ```bash
 node examples/agent-treasury-starter/team.mjs   # two agents, one purchase, one reuse, one owner request. Offline
@@ -60,7 +55,14 @@ const agent = await session.addAgent('buyer', { symbols: ['USDC'], maxPerTxUnits
   dailyLimitUsd: '5', poolLimitUsd: '12', recipients: [shop], lifetimeSeconds: 3600 });
 const r = await session.agentPay(agent.ruleId, { to: shop, amount: '2', symbol: 'USDC' });   // 'confirmed' | 'refused' | 'failed-on-chain'
 ```
-[Developer guide](docs/full-orbit/DEVELOPERS.md): the JavaScript SDK, an MCP server with a budget, and an app with several agents.
+| | |
+|---|---|
+| [JavaScript SDK](docs/full-orbit/DEVELOPERS.md) | Create agents, set limits, pay, ask the owner, revoke |
+| [x402 payments](x402/README.md) | Agents pay for data over HTTP inside their limits |
+| [Read-only policy MCP server](docs/v030/MCP.md) | AI tools inspect permissions and evaluate a proposed payment. No signing key |
+| [Budget MCP server](integrations/mcp-budget/README.md), experimental | An AI tool pays with a restricted agent key. The owner keys stay in a separate file that the server never opens |
+
+The MCP servers have not been tested with Claude Desktop or Claude Code.
 
 ## How it works
 ```mermaid
@@ -82,6 +84,7 @@ The model picks an item and gives a reason. It never sees a key and cannot set a
 | SDK, MCP servers, examples | | yes, from a clone. Not on npm |
 
 ## Known limits
+- No users or customers yet, and nothing about demand is validated ([market validation](docs/full-orbit/MARKET-VALIDATION.md)).
 - Not audited. The tests are our own, and AI-assisted reviews are not an audit.
 - One complete run is recorded. That is not a success rate; [all model runs](docs/full-orbit/model-runs.jsonl) are listed, failures included.
 - No payment approved by a person with a real device has been recorded in the agent treasury yet.

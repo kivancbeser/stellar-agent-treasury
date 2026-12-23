@@ -1,5 +1,12 @@
 # Progress log
 
+## 23 December 2026: a simpler first page
+No contract, limit, signature or accounting changed. No testnet transaction and no model call.
+- First page: the simulator, the recorded two-agent run, one race for the last dollar, how it works, ways to connect, foundations, documents. Two main actions instead of six.
+- The payments and tools of v0.3 are folded away under "Technical foundations" and in the More menu. Nothing was removed.
+- The two MCP servers are described separately: one only reads, one pays with a restricted agent key and is experimental.
+- The last step of the tour links to all five races. README in the same order as the page.
+
 ## 23 December 2026: release candidate under the name Stellar Agent Treasury
 Local only. Nothing was pushed, deployed, paid or sent to the network, and no model was called.
 - New name on the site, in the link preview and in the documents. Package, contract and record names stay.

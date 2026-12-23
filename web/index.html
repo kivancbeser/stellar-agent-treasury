@@ -49,11 +49,9 @@
   <nav id="nav" aria-label="Main">
     <button id="tabbtn-home" data-tab="home" aria-current="page">Overview</button>
     <button id="tabbtn-treasury" data-tab="treasury">Agent treasury</button>
-    <button id="tabbtn-playground" data-tab="playground">Testnet playground</button>
-    <button id="tabbtn-upgrade" data-tab="upgrade">Upgrade an account</button>
     <button id="tabbtn-developers" data-tab="developers">Developers</button>
     <div class="more"><button id="more-btn" type="button" aria-expanded="false" aria-controls="more-menu">More</button>
-      <div id="more-menu"><button id="tabbtn-dashboard" data-tab="dashboard">Passkey account</button><button id="tabbtn-demo" data-tab="demo">Passkey scenarios</button><button id="tabbtn-console" data-tab="console">Security console</button><button id="tabbtn-about" data-tab="about">About and limits</button><a href="https://github.com/kivancbeser/stellar-agent-treasury" target="_blank" rel="noopener">GitHub ↗</a><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/DEVELOPERS.md" target="_blank" rel="noopener">Documentation ↗</a></div></div>
+      <div id="more-menu"><button id="tabbtn-playground" data-tab="playground">Testnet playground</button><button id="tabbtn-upgrade" data-tab="upgrade">Upgrade an account</button><button id="tabbtn-dashboard" data-tab="dashboard">Passkey account</button><button id="tabbtn-demo" data-tab="demo">Passkey scenarios</button><button id="tabbtn-console" data-tab="console">Security console</button><button id="tabbtn-about" data-tab="about">About and limits</button><a href="https://github.com/kivancbeser/stellar-agent-treasury" target="_blank" rel="noopener">GitHub ↗</a><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/DEVELOPERS.md" target="_blank" rel="noopener">Documentation ↗</a></div></div>
     <button id="tabbtn-judge" data-tab="judge">Judge tour</button>
   </nav>
 </header>
@@ -65,13 +63,12 @@
     <div class="pitch">
       <p class="eyebrow">For teams whose AI agents pay for data and services</p>
       <h1 id="home-h">One treasury. Multiple AI agents. <em>One enforceable budget.</em></h1>
-      <p class="lede">Give each agent its own limit and together they can still overspend. Here they pay from one stablecoin treasury, and a contract on Stellar holds their combined spending to one budget, even when two of them pay at the same moment.</p>
-      <div class="cta"><button class="primary lg" data-goto="judge">Judge tour (90 s)</button><button class="secondary lg" data-goto="treasury">Open the agent treasury</button></div>
-      <p class="alt"><a class="link" href="#treasury/replay">Watch the two-agent run</a> <a class="link" href="#treasury/races">See the race for the last dollar</a> <a class="link" href="#judge/7">Check the transactions</a> <button class="link" data-tour="live">Start the testnet demo</button></p>
-      <p class="fine">No login, no wallet. The tour, the run and the race are recordings. The treasury opens as a simulation. The testnet demo sends real testnet transactions.</p>
+      <p class="lede">Give AI agents permission to buy data and services while Stellar enforces individual limits and a shared team budget.</p>
+      <div class="cta"><button class="primary lg" data-goto="judge">Take the 90-second tour</button><button class="secondary lg" data-goto="treasury">Explore the treasury</button></div>
+      <p class="fine">No login, no wallet, no API key. The tour is a recording; the treasury opens as a simulation.</p>
     </div>
     <section id="gate" class="gate" aria-labelledby="gate-h">
-    <header><h2 id="gate-h">Would this payment go through?</h2><p>Interactive policy preview. Example data, nothing is sent.</p></header>
+    <header><h2 id="gate-h">Would this payment go through?</h2><p>Simulation with example data. Nothing is sent.</p></header>
     <div class="scn" role="group" aria-label="Example scenarios"><button data-scenario="approved" aria-pressed="false">Approved</button><button data-scenario="recipient" aria-pressed="false">Unknown recipient</button><button data-scenario="budget" aria-pressed="false">Over budget</button><button data-scenario="suspended" aria-pressed="false">Suspended</button><button data-scenario="owner" aria-pressed="false">Owner approval</button></div>
     <div id="gate-flow" class="flow"><svg id="gate-line" aria-hidden="true"></svg>
       <div class="who" role="group" aria-label="Agent"><button data-agent="research" aria-pressed="false"><b>Research agent</b><span class="left"></span><span class="bar"><i></i></span></button><button data-agent="ops" aria-pressed="false"><b>Operations agent</b><span class="left"></span><span class="bar"><i></i></span></button></div>
@@ -86,42 +83,66 @@
     <div class="say"><div id="gate-res" role="status" aria-live="polite"></div><div id="gate-act" class="row"></div></div>
     <footer><p id="gate-about">Select any part of the preview to see what it does.</p><label class="chk"><input type="checkbox" id="gate-stop"> Stop all agents</label><button class="link" data-gate="reset">Reset</button><button class="link go" data-goto="playground">Try this on Stellar testnet</button></footer>
   </section>
-    <dl class="whys"><div><dt>What Stellar enforces</dt><dd>Amount, recipient, expiry, each agent's budget and the shared budget. A fooled model or a stolen agent key cannot skip the check.</dd></div><div><dt>What is different here</dt><dd>The shared budget is a rule on the ledger, not a check in an app. In five recorded races, two agents asked for the last dollar at once and one was paid each time.</dd></div><div><dt>What stays with you</dt><dd>A larger payment needs both owner keys and changes no limit. One key stops every agent.</dd></div></dl>
   </div>
 
   <section class="band" aria-labelledby="run-h">
-    <header><h2 id="run-h">Two AI agents, one task, one treasury</h2><p>Recorded on Stellar testnet on 22 December 2026. Both agents were driven by a real AI model.</p></header>
+    <header><h2 id="run-h">Two AI agents, one task, one treasury</h2><p>Recorded on Stellar testnet on 22 December 2026. A real AI model made the agents' decisions.</p></header>
     <div id="run-facts" class="run-facts"><p class="fine">Loading the recording…</p></div>
-    <p class="fine">A test script clicked Approve, with a virtual passkey. No person approved and no physical device signed. Test money only.</p>
-    <p class="row"><a class="link" href="#treasury/replay">Replay it event by event</a></p>
+    <p class="notice"><b>No person approved the 6 USDC payment.</b> A test script clicked Approve, with a virtual passkey. No physical device signed.</p>
+    <div class="row"><a class="button secondary" href="#treasury/replay">Replay the run</a><a class="button secondary" href="#judge/7">Inspect the transactions</a></div>
   </section>
 
-  <section class="band" aria-labelledby="ev-h">
-    <header><h2 id="ev-h">Earlier payments, verified on Stellar</h2><p>From version 0.3, recorded on 19 December 2026. Not a live feed. Open a row for its receipt.</p></header>
-    <ol id="ledger" class="ledger"><li class="fine">Loading the recorded list…</li></ol>
-    <p class="fine">Amounts were compared with the ledger. The payments come from our own scripted and recorded tests, not from customers. Testnet is reset from time to time; old links can then stop working.</p>
+  <section class="band" aria-labelledby="last-h">
+    <header><h2 id="last-h">Who gets the last dollar?</h2><p>Two agents ask at the same moment. Each request fits its agent's own limit, but the shared budget covers only one.</p></header>
+    <div id="last-dollar"><p class="fine">Loading the record…</p></div>
+    <div class="row"><a class="button secondary" href="#treasury/races">See all five races</a></div>
+  </section>
+
+  <section class="band" aria-labelledby="how-h">
+    <header><h2 id="how-h">How it works</h2></header>
+    <ol class="how">
+      <li><b>You set the limits</b><p>Who each agent may pay, how much per payment and per day, and one budget for all of them.</p></li>
+      <li><b>Stellar checks every payment</b><p>The check runs in a contract, before money moves. A fooled model or a stolen agent key cannot skip it.</p></li>
+      <li><b>You decide the exceptions</b><p>A larger payment needs both owner keys and changes no limit. One key stops every agent.</p></li>
+    </ol>
   </section>
 
   <section class="band split" aria-labelledby="do-h">
-    <header><h2 id="do-h">What you can do here</h2><p>Everything runs on testnet with throwaway money.</p></header>
+    <header><h2 id="do-h">Add it to your product</h2><p>Open source, on testnet. <a href="#developers" data-goto="developers">Install and code examples</a></p></header>
     <ul class="todo">
-      <li><a href="#playground" data-goto="playground"><b>Try to overspend as an agent</b><span>Two agents, one shared budget, four attacks.</span></a></li>
-      <li><a href="#upgrade" data-goto="upgrade"><b>Upgrade an account, keep its address</b><span>Adds a post-quantum key to an OpenZeppelin smart account.</span></a></li>
-      <li><a href="#dashboard" data-goto="dashboard"><b>Pay with your own passkey</b><span>Small payments need the passkey; larger ones need both keys.</span></a></li>
-      <li><a href="#developers" data-goto="developers"><b>Add limits to your own product</b><span>SDK, read-only MCP server, x402 payments.</span></a></li>
+      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/DEVELOPERS.md" target="_blank" rel="noopener"><b>JavaScript SDK ↗</b><span>Create agents, set limits, pay and revoke from your own app.</span></a></li>
+      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/x402/README.md" target="_blank" rel="noopener"><b>x402 payments ↗</b><span>Agents pay for data over HTTP, inside their limits. Needs our own facilitator for now.</span></a></li>
+      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/v030/MCP.md" target="_blank" rel="noopener"><b>Read-only policy MCP server ↗</b><span>AI tools inspect permissions and ask "may I pay this?". It holds no signing key.</span></a></li>
+      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/integrations/mcp-budget/README.md" target="_blank" rel="noopener"><b>Budget MCP server, experimental ↗</b><span>An AI tool pays with a restricted agent key. The owner keys stay in a separate file that the server never opens. Not yet tested with Claude Desktop or Claude Code.</span></a></li>
     </ul>
   </section>
 
   <section class="band split" aria-labelledby="integ-h">
-    <header><h2 id="integ-h">What it is built on</h2><p>And how far each part has been tested.</p></header>
+    <header><h2 id="integ-h">Technical foundations</h2><p>What it is built on, and how far each part has been tested. We are not partners of the outside projects.</p></header>
+    <div>
     <dl class="stack">
+      <div><dt>Hybrid PQ Signer</dt><dd>Our earlier project. The contracts and most of the SDK come from it.</dd><dd class="st-ok">Testnet</dd></div>
       <div><dt>Stellar</dt><dd>Our policy contracts run on Soroban and check every payment.</dd><dd class="st-ok">Testnet</dd></div>
       <div><dt>OpenZeppelin</dt><dd>Works with its smart accounts, version 0.8.0, unchanged.</dd><dd class="st-ok">Testnet</dd></div>
       <div><dt>Reflector</dt><dd>Prices for the USD limits. No fresh price, no payment.</dd><dd class="st-ok">Testnet</dd></div>
-      <div><dt>x402</dt><dd>Agents pay for data over HTTP. Agent payments need our own facilitator for now.</dd><dd class="st-ok">Testnet</dd></div>
-      <div><dt>MCP</dt><dd>AI tools can ask "may I pay this?". The server is read-only and holds no key.</dd><dd class="st-ok">Local</dd></div>
-      <div><dt>Fystack</dt><dd>Split agent keys with its open-source engine, and a hosted wallet for the shop.</dd><dd class="st-wait">Sandbox, withdrawal pending</dd></div>
+      <div><dt>Fystack</dt><dd>An agent key split with its open-source MPC engine, and a cloud sandbox wallet that received a shop's sale.</dd><dd class="st-wait">Sandbox, withdrawal waiting for approval</dd></div>
     </dl>
+    <details id="earlier"><summary>Earlier payments, version 0.3</summary>
+      <p class="fine">Recorded on 19 December 2026 by our own scripts and tests, not by customers. Amounts were compared with the ledger. Open a row for its receipt.</p>
+      <ol id="ledger" class="ledger"><li class="fine">Loading the recorded list…</li></ol>
+      <p class="fine">The tools of that version still work: <a href="#playground" data-goto="playground">testnet playground, with its recorded run</a>, <a href="#upgrade" data-goto="upgrade">upgrade an account</a>, <a href="#dashboard" data-goto="dashboard">passkey account</a>.</p>
+    </details>
+    </div>
+  </section>
+
+  <section class="band split" aria-labelledby="docs-h">
+    <header><h2 id="docs-h">Documentation and feedback</h2><p>Check the claims, or tell us what you would need before trying it.</p></header>
+    <ul class="todo">
+      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/EVIDENCE-MAP.md" target="_blank" rel="noopener"><b>Evidence map ↗</b><span>Every claim and its source.</span></a></li>
+      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/ARCHITECTURE.md" target="_blank" rel="noopener"><b>Architecture ↗</b><span>What the contract guarantees and what the app does.</span></a></li>
+      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/SECURITY.md" target="_blank" rel="noopener"><b>Security and limits ↗</b><span>Testnet only, not audited.</span></a></li>
+      <li><a href="https://forms.gle/zYRVpjUY15624eWM7" target="_blank" rel="noopener"><b>Give feedback ↗</b><span>A short Google Forms survey.</span></a></li>
+    </ul>
   </section>
 </section>
 
@@ -225,7 +246,7 @@
 <section id="tab-treasury" aria-labelledby="tabbtn-treasury" class="tab">
   <div class="hero sm">
     <h1>Agent treasury</h1>
-    <p>Two AI agents buy data and services from one stablecoin treasury. They may ask for anything. Your limits decide what gets paid, and you approve the exceptions.</p>
+    <p>Two AI agents buy from one stablecoin treasury. Your limits decide what gets paid. You approve the exceptions.</p>
   </div>
   <div class="tr-modes" role="group" aria-label="Mode">
     <button data-mode="live" aria-pressed="false"><b>Live AI</b><small>Give a model a task</small></button>
@@ -237,7 +258,7 @@
   <article class="card" id="tr-treasury"><header><h2>Shared treasury</h2><span id="tr-kind" class="pill"></span></header>
     <div class="tr-env" role="group" aria-label="Where payments happen"><button data-env="simulation" aria-pressed="true">Simulated payments</button><button data-env="testnet" aria-pressed="false">Real payments on testnet</button></div>
     <div id="tr-setup" hidden>
-      <p>You get your own throwaway treasury on Stellar testnet: one smart account, 40 test USDC and two agents. No wallet, no install. It takes about a minute and sends about eleven transactions, paid with free test money. Two of them keep the agents' records for 30 days, so their first payments do not carry that rent (hundreds of free test XLM while testnet storage is expensive).</p>
+      <p>You get your own throwaway treasury on Stellar testnet: one smart account, 40 test USDC and two agents. No wallet, no install. Set-up takes about a minute and sends about eleven transactions, paid with free test money.</p>
       <fieldset class="tr-who tr-owner"><legend>Owner key (the second owner key is always an ML-DSA-44 key in this tab)</legend>
         <label class="chk"><input type="radio" name="owner" value="software" checked> A disposable key in this tab: no prompt, not a passkey</label>
         <label class="chk"><input type="radio" name="owner" value="passkey"> Your passkey: Touch ID or your device lock, asked for every owner signature</label>
@@ -277,12 +298,12 @@
 
   <div id="tr-challenge">
     <article class="card tr-flag"><header><h2>Who gets the last dollar?</h2><span class="pill" id="tr-flag-kind">simulation</span></header>
-      <p>Each agent has a budget of its own, but both draw on one shared budget. The agents first spend until about $1 of it is left. Then both ask for 1 USDC at the same moment.</p>
+      <p>Both agents draw on one shared budget. They spend until about $1 is left, then both ask for 1 USDC at the same moment.</p>
       <div class="row"><button class="primary" id="tr-last">Run it</button></div>
       <div id="tr-last-out" aria-live="polite"></div>
     </article>
-    <article class="card" id="tr-races-card"><header><h2>The same contest, on the ledger</h2><span class="pill">recorded · Stellar testnet</span></header>
-      <p>Two agents, one shared budget, about one dollar left, two requests at the same moment. These are real transactions from earlier runs, not the simulation above.</p>
+    <article class="card" id="tr-races-card"><header><h2>The same race, on the ledger</h2><span class="pill">recorded · Stellar testnet</span></header>
+      <p>Real testnet transactions from earlier runs, made by a script. Not the simulation above.</p>
       <div id="tr-races" aria-live="polite"><p class="fine">Loading the record…</p></div>
     </article>
     <article class="card"><header><h2>Make an agent do something it may not</h2></header>
@@ -618,6 +639,16 @@ npm install ./stellar-agent-treasury/sdk</pre><button class="ghost xs" data-copy
       <ul class="plain"><li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/DEVELOPERS.md" target="_blank" rel="noopener">Quick start ↗</a></li><li><a href="https://github.com/kivancbeser/stellar-agent-treasury/tree/main/sdk/examples" target="_blank" rel="noopener">Complete examples ↗</a></li><li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/INTEGRATION.md" target="_blank" rel="noopener">Integration guide ↗</a></li><li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/sdk/index.d.ts" target="_blank" rel="noopener">TypeScript types ↗</a></li><li><a href="https://github.com/kivancbeser/stellar-agent-treasury/tree/main/sdk/src" target="_blank" rel="noopener">SDK source ↗</a></li></ul></div>
     <div class="dev-code"><div role="tablist" aria-label="What you build" class="aud"><button role="tab" id="aud-agents" data-aud="agents" aria-controls="dev-examples" aria-selected="false">AI agents</button><button role="tab" id="aud-wallets" data-aud="wallets" aria-controls="dev-examples" aria-selected="false">Wallets</button><button role="tab" id="aud-treasuries" data-aud="treasuries" aria-controls="dev-examples" aria-selected="false">Treasury tools</button></div><div id="dev-examples" role="tabpanel"></div></div>
   </section>
+  <section class="ways" aria-labelledby="ways-h">
+    <h2 id="ways-h">Ways to connect</h2>
+    <div class="uses">
+      <div><h3>JavaScript SDK</h3><p><code>AgentSession</code> creates agents, pays, asks for approval and revokes. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/examples/agent-treasury-starter/README.md" target="_blank" rel="noopener">Two-agent example ↗</a> · <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/sdk/index.d.ts" target="_blank" rel="noopener">Types ↗</a></p></div>
+      <div><h3>x402 payments</h3><p>Agents buy over HTTP 402 inside their limits, with the official libraries. Agent payments need a self-hosted facilitator for now. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/x402/README.md" target="_blank" rel="noopener">Guide ↗</a></p></div>
+      <div><h3>Read-only policy MCP server</h3><p>Eight tools that inspect permissions, read what is left and evaluate a proposed payment. It holds no signing key and cannot send anything. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/v030/MCP.md" target="_blank" rel="noopener">Set-up ↗</a></p></div>
+      <div><h3>Budget MCP server <span class="src exp">experimental</span></h3><p>Five tools that let an AI tool pay with a restricted agent key and ask the owner for more. The server never opens the file with the owner keys. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/integrations/mcp-budget/README.md" target="_blank" rel="noopener">Set-up and test records ↗</a></p></div>
+    </div>
+    <p class="fine">Both MCP servers speak the standard protocol over stdio. They have not been tested with Claude Desktop or Claude Code.</p>
+  </section>
   <section class="bench" id="bench" aria-labelledby="bench-h">
     <header><h2 id="bench-h">Making agent payments cheaper</h2><p>Most of an agent's network fee is storage rent. An experimental contract, v8, stores the same limits differently. We measured both on testnet.</p></header>
     <div id="bench-groups" class="bn"></div>
@@ -629,18 +660,11 @@ npm install ./stellar-agent-treasury/sdk</pre><button class="ghost xs" data-copy
   <div class="section-h"><h2>Reference</h2><p>Architecture, contract calls and testnet addresses.</p></div>
   <div class="grid">
     <article class="card span2">
-      <h2>AI agents, x402, MCP and MPC keys <span class="src exp">v0.3 preview</span></h2>
+      <h2>Earlier integrations <span class="src exp">v0.3</span></h2>
       <div class="uses">
-        <div><h3>x402 payments</h3><p>Agents buy over HTTP 402 inside on-chain limits. Official libraries, real testnet settlement. Agent payments need a self-hosted facilitator for now. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/x402/README.md" target="_blank" rel="noopener">Guide ↗</a></p></div>
-        <div><h3>MCP server</h3><p>Eight read-only tools for Claude and other assistants: inspect, simulate, prepare. It holds no keys. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/v030/MCP.md" target="_blank" rel="noopener">Set-up ↗</a></p></div>
         <div><h3>Threshold agent keys</h3><p>An agent key split over three nodes of Fystack's open-source MPC engine. Works with the same contract. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/integrations/fystack-mpc/README.md" target="_blank" rel="noopener">Guide ↗</a></p></div>
-        <div><h3>Fystack Cloud treasury</h3><p>A shop's x402 revenue goes to a hosted MPC wallet; payouts need a person's approval. Verified in the sandbox. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/integrations/fystack-cloud/README.md" target="_blank" rel="noopener">Guide ↗</a></p></div>
-        <div><h3>SDK</h3><p><code>AgentSession</code> creates agents, pays, asks for approval and revokes. This playground runs on it. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/sdk/index.d.ts" target="_blank" rel="noopener">Types ↗</a></p></div>
+        <div><h3>Fystack Cloud sandbox</h3><p>A shop's x402 sale went to a hosted MPC wallet. The withdrawal from it is still waiting for a person's approval. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/integrations/fystack-cloud/README.md" target="_blank" rel="noopener">Guide ↗</a></p></div>
       </div>
-<pre>const a = await session.addAgent('buyer', { symbols: ['XLM'], maxPerTxUnits: 2, maxPerTxUsd: '0.5',
-  dailyLimitUsd: '1', poolLimitUsd: '1.5', recipients: [shop], lifetimeSeconds: 86400 });
-const r = await payX402(session, url, { by: a.ruleId });
-// r.outcome: 'paid' | 'refused' (nothing sent) | 'declined'</pre>
     </article>
     <article class="card span2">
       <h2>Architecture</h2>
@@ -710,8 +734,8 @@ planPolicyMigration(acct, { passkey, mldsa, token: xlm.token, toPolicy: v2, para
 
 <!-- ============================================================ ABOUT -->
 <section id="tab-about" aria-labelledby="tabbtn-about" class="tab">
-  <div class="hero sm"><h1>Security infrastructure, not another wallet</h1>
-  <p>Post-quantum signatures are large and costly. Requiring them for every coffee makes wallets slow; never requiring them leaves treasuries exposed. This module lets an account decide by value: what matters gets the extra signature.</p></div>
+  <div class="hero sm"><h1>About and limits</h1>
+  <p>Stellar Agent Treasury is built on Hybrid PQ Signer: smart accounts that ask for a second, post-quantum signature when a payment is large or a rule changes. This page describes that foundation.</p></div>
   <div class="grid">
     <article class="card span2">
       <h2>Where it fits</h2>
@@ -742,6 +766,7 @@ planPolicyMigration(acct, { passkey, mldsa, token: xlm.token, toPolicy: v2, para
         <li>The oracle is trusted: a wrong low price raises the effective allowance.</li>
         <li>At most 64 passkey-only payments per 24h.</li>
         <li>The demo keeps the ML-DSA key in browser storage. Real wallets need separate custody and recovery.</li>
+        <li>There are no users or customers yet.</li>
         <li>Testnet only, unaudited. AI-assisted reviews (not independent, not an audit) found no open critical issues.</li>
       </ul>
     </article>
@@ -753,7 +778,7 @@ planPolicyMigration(acct, { passkey, mldsa, token: xlm.token, toPolicy: v2, para
 </section>
 </main>
 
-<footer class="foot">Stellar Agent Treasury · powered by <a href="https://github.com/kivancbeser/hybrid-pq-signer" target="_blank" rel="noopener">Hybrid PQ Signer</a> · open source (MIT) · Stellar testnet preview · unaudited · <a href="https://github.com/kivancbeser/stellar-agent-treasury" target="_blank" rel="noopener">Source</a> · <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/DEVELOPERS.md" target="_blank" rel="noopener">For developers</a> · <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/INTEGRATION.md" target="_blank" rel="noopener">Integration guide</a> · <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/EVIDENCE-MAP.md" target="_blank" rel="noopener">Evidence map</a> · <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/SECURITY.md" target="_blank" rel="noopener">Security &amp; limitations</a> · <a href="https://forms.gle/zYRVpjUY15624eWM7" target="_blank" rel="noopener">Tell us what is missing (Google Forms)</a></footer>
+<footer class="foot">Stellar Agent Treasury · powered by <a href="https://github.com/kivancbeser/hybrid-pq-signer" target="_blank" rel="noopener">Hybrid PQ Signer</a> · MIT · Stellar testnet only, unaudited · <a href="https://github.com/kivancbeser/stellar-agent-treasury" target="_blank" rel="noopener">Source</a> · <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/SECURITY.md" target="_blank" rel="noopener">Security &amp; limits</a> · <a href="https://forms.gle/zYRVpjUY15624eWM7" target="_blank" rel="noopener">Feedback (Google Forms)</a></footer>
 <dialog id="receipt" aria-labelledby="rc-h"><div id="rc-body" class="rc"></div><div class="row rc-act"><button class="secondary" data-rc="copy">Copy</button><button class="secondary" data-rc="save">Download</button><button class="primary" data-rc="close">Close</button><span id="rc-say" role="status"></span></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="early.js"></script>

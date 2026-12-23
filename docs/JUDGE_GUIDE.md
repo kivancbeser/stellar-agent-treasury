@@ -2,14 +2,14 @@
 
 **One treasury. Multiple AI agents. One enforceable budget.** Version v0.4.0-alpha.1. Testnet only, not audited. <!-- release -->
 
-**Not online yet.** Start it as the [README](../README.md#see-it-in-two-minutes) shows, then open these links. <!-- local -->
+**Not online yet.** Start it as the [README](../README.md#try-it-in-two-minutes) shows, then open these links. <!-- local -->
 
 ## Two minutes
 | Time | Open | You see |
 |---|---|---|
-| 0:00 | [First page](http://localhost:5191/) | The problem in one sentence, and a preview: change the amount or the recipient and see which rule answers |
+| 0:00 | [First page](http://localhost:5191/) | What it does in one sentence, and a simulation: change the amount or the recipient and see which rule answers |
 | 0:20 | [Judge tour](http://localhost:5191/#judge) | Seven steps: the last dollar, a shared task, buy once and reuse, an owner approval, the accounts, the transactions |
-| 1:50 | [Step 7](http://localhost:5191/#judge/7) | The four transactions, on a public explorer |
+| 1:50 | [Step 7](http://localhost:5191/#judge/7) | Four transactions on a public explorer, and the way to all five races |
 
 Nothing in the tour is live. Every step says what it is: recorded, decided by a model or by a script, approved by whom.
 
@@ -17,7 +17,7 @@ Nothing in the tour is live. Every step says what it is: recorded, decided by a 
 | Open | What it shows | Kind |
 |---|---|---|
 | [The recorded run](http://localhost:5191/#treasury/replay) | Two agents, a real AI model, 2 USDC paid by an agent, 6 USDC with the owner's keys, two reuses, one report | Recorded. **A test script approved, with a virtual passkey. No person did** |
-| [The race for the last dollar](http://localhost:5191/#treasury/races) | Five contests, ten transactions | Recorded. A script made the requests |
+| [The race for the last dollar](http://localhost:5191/#treasury/races) | Five races, ten transactions | Recorded. A script made the requests |
 | [Agent treasury](http://localhost:5191/#treasury) | Give both agents a task; approve or decline | Simulation without AI. Switch to testnet for real test payments |
 | [Testnet playground](http://localhost:5191/#playground) | A throwaway treasury, attacks and their refusals | Live testnet transactions, from v0.3 |
 

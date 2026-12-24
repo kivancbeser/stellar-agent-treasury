@@ -73,7 +73,7 @@ for c in ml-dsa-verifier usd-tier-policy dual-limit-policy agent-policy agent-br
 | **Last dollar, blocked by the limit.** `PoolLimitExceeded` #5216 in the same ledger | [`4715e839…`](https://stellar.expert/explorer/testnet/tx/4715e839452685d720dacf0daeff26118d5500a90bcc163d145e4fb6677e16a6), ledger 6353541 | A script |
 | **The same race four more times**, each with a new treasury | [all ten transactions](docs/full-orbit/REVIEW-PACKAGE.md#five-shared-budget-races) | A script |
 
-A payment that is already over a limit is normally refused before it is sent, so it has no transaction. The races are different: both requests looked fine when they were sent, and the ledger decided. If the explorer is slow, `node --test scripts/test-races.mjs` checks the saved signed transactions without a network. Every other claim: [evidence map](docs/full-orbit/EVIDENCE-MAP.md).
+A payment that is already over a limit is normally refused before it is sent, so it has no transaction. The races are different: both requests looked fine when they were sent, and the ledger decided. If the explorer is slow, `npm ci --prefix scripts --ignore-scripts && node --test scripts/test-races.mjs` checks the saved signed transactions. Only the install needs a network. Every other claim: [evidence map](docs/full-orbit/EVIDENCE-MAP.md).
 
 ## Prior Work Boundary
 **The contracts are prior work. The treasury product is new.** Hybrid PQ Signer was entered in Build Your Bridge on 19 December 2026. We present only the right column as Full Orbit work.
@@ -155,7 +155,7 @@ A public site has no AI model key: there the agents run as a recording, a simula
 | Post-quantum | Owner approvals and rule changes only. **The system as a whole is not quantum-safe.** New treasuries get ML-DSA-65, which has made one testnet payment with software keys; **all other testnet evidence was made with ML-DSA-44** ([details](docs/v030/AUTHORIZATION_MATRIX.md#which-ml-dsa-size)) |
 | Last-dollar races | Real testnet transactions. A script made the requests, no AI |
 | Recorded AI run | One complete run, 23 December 2026, commit `085d53e`. Not a success rate; [all model runs](docs/full-orbit/model-runs.jsonl) are listed, failures included. One agent sent its own report too early, without the 20-hour data. Fixed since |
-| Later changes | Coordination, the set-up window and the fix for that report were tested offline, not in a live run or with a real device |
+| Later changes | The set-up window was used on 24 December on the public site, with the author's own passkey and no AI model ([record](docs/full-orbit/PASSKEY.md#not-done)). Coordination, the fix for that report and the window that locks the page during a payment or an approval were tested offline only |
 | Passkey approval | Proves that a registered key signed exactly that payment. It does not prove a fingerprint or who the person was ([what was checked](docs/full-orbit/PASSKEY-SHARING-RUN-2026-12-23.md)) |
 | MCP servers | Not tested with Claude Desktop or Claude Code |
 | x402 | v7 payments settle through our own facilitator; the public x402.org one refused their network fee. One v8 payment [settled there](https://stellar.expert/explorer/testnet/tx/2d480cc8337a15ebc7da255c8648c2b9fa94119f6b2a1785e617dd1132b18573) ([record](docs/full-orbit/v8-public-facilitator.json)) |

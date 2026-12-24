@@ -27,7 +27,7 @@ A live AI model runs only on your own computer with your own credential ([how](f
 - [Evidence map](full-orbit/EVIDENCE-MAP.md): each claim, its kind and its source.
 - [What is new for Full Orbit, and what was submitted to Build Your Bridge](full-orbit/PROVENANCE.md). No contract was written or deployed for Full Orbit.
 - [Contract addresses and the main transactions](../README.md#deployed-testnet-contracts--proof-transactions), and [every offline command](../README.md#how-to-run-local--offline-verification).
-- `node scripts/check-races.mjs` reads the ten race transactions from the ledger, until about 27 December. `node --test scripts/test-races.mjs` checks the saved ones without a network. `node scripts/verify.mjs --clean` tests the commit in a temporary copy.
+- `node scripts/check-races.mjs` reads the ten race transactions from the ledger, until about 27 December. `npm ci --prefix scripts --ignore-scripts && node --test scripts/test-races.mjs` checks the saved ones. Only the install needs a network. `node scripts/verify.mjs --clean` tests the commit in a temporary copy.
 
 ## What it does not do
 - The contract does not know that the same item was bought before. The app does ([guarantees](full-orbit/GUARANTEES.md)).

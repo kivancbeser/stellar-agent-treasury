@@ -65,7 +65,7 @@ The recording shown before, of 22 December, stays in the repository: [agent-run-
 
 ## Reproduce it
 ```bash
-npm ci --prefix sdk --ignore-scripts && npm ci --prefix x402 --ignore-scripts
+npm ci --prefix sdk --ignore-scripts && npm ci --prefix x402 --ignore-scripts && npm ci --prefix scripts --ignore-scripts
 node scripts/build-site.mjs && node scripts/serve-local.mjs 5191   # http://localhost:5191
 node --test scripts/test-coordination.mjs scripts/test-sharing.mjs scripts/test-treasury.mjs scripts/test-examples.mjs
 node --test scripts/test-races.mjs                                  # the saved signed transactions, no network

@@ -18,6 +18,8 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
   ok(`${label}: the list of contests and the own payment open on request`, !(await p.isVisible('#tr-races table')) && !(await p.isVisible('#tr-force')) && await p.click('#tr-races summary').then(() => p.click('#tr-own > summary')).then(async () => await p.isVisible('#tr-races table') && p.isVisible('#tr-force')));
   await p.click('#tr-races tbody tr:nth-child(2) button'); ok(`${label}: the list stays open when another contest is chosen`, await p.isVisible('#tr-races table'));
   ok(`${label}: starts in the challenge, labelled as a simulation`, /Simulation, no AI and no transactions/.test(await p.innerText('#tr-note'))); await shot('1-challenge');
+  ok(`${label}: the treasury and the race carry the badge SIMULATION, the ledger record RECORDED REPLAY`, /^SIMULATION/.test(await p.innerText('#tr-kind')) && /^SIMULATION/.test(await p.innerText('#tr-flag-kind')) && /^RECORDED REPLAY/.test(await p.innerText('#tr-races-card .mode')));
+  ok(`${label}: what works without a key comes first`, (await p.$$eval('.tr-modes button', (l) => l.map((x) => x.dataset.mode))).join() === 'challenge,replay,live');
   await p.click('#tr-last'); await p.waitForSelector('#tr-last-out .tr-two', { timeout: 30_000 });
   const t = await p.innerText('#tr-last-out'), rows = await p.$$eval('#tr-last-out tbody tr', (r) => r.map((x) => [...x.children].map((c) => c.innerText)));
   ok(`${label}: $1 was left, then $0`, rows[0][1] === '$1' && rows[0][2] === '$0', JSON.stringify(rows)); ok(`${label}: one agent was paid, one was refused by the shared limit`, (t.match(/: paid/g) ?? []).length === 1 && (t.match(/: refused/g) ?? []).length === 1 && /PoolLimitExceeded/.test(t), t);

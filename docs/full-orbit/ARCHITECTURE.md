@@ -60,6 +60,18 @@ flowchart LR
 
 If the app is wrong or taken over, the contracts still hold each agent to its limits. They do not protect the owner keys in the page: whoever controls the page while an owner key is unlocked could ask it to sign. That is why testnet treasuries use throwaway keys.
 
+## Smart account or vault
+Other projects enforce a shared budget too, in a contract that holds the money. We attach the limits to the account that already holds it. We read AgentVault's source and README on 24 December 2026 and did not run it.
+
+| | Vault contract, for example [AgentVault](https://github.com/forfito10/stellar-agent-vault) (`37d3b53`) | Stellar Agent Treasury |
+|---|---|---|
+| Money | In the vault contract, after a deposit | In the smart account itself |
+| Shared budget | Yes, per task, on-chain | Yes, per account, in USD over any 24 hours, on-chain |
+| Two requests at once | Decided by its contract. Its README shows refusals from simulation | Decided by our contract. [Five recorded races](REVIEW-PACKAGE.md#five-shared-budget-races) with the refusal on the ledger |
+| Above the limit | No single-payment exception in its contract | The owner approves one payment with a passkey and ML-DSA. This protects that approval, not the whole system |
+| Same invoice twice | **Refused by the contract** | Stopped by our app only |
+| Live demo | **One command** | In the browser |
+
 ## The model cannot
 Ask for a limit, recipient, policy, key, suspension or approval change: no such tool exists, and unknown tools and fields are rejected. It cannot name an amount or a payee. Purchased data reaches it marked as third-party text.
 
@@ -82,7 +94,7 @@ One request is one model turn. The server stores no conversation. It returns the
 |---|---|---|
 | Live AI | A real model, or an explicit "not possible here" | Simulated, or real on testnet: the visitor chooses |
 | Policy challenge | You | Simulated, or real on testnet: the visitor chooses |
-| Recorded replay | Claude, on 22 December 2026; a test script approved for the owner | Real testnet transactions, with links |
+| Recorded replay | Claude, on 23 December 2026; a person approved for the owner, with a passkey | Real testnet transactions, with links |
 
 ## Simulated or real payments
 The switch on the treasury card is separate from the mode. The page starts with the simulation, because it needs no waiting.

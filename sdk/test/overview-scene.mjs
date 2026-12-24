@@ -15,7 +15,7 @@ try {
   for (let i = 0; i < 40; i++) { if (await fetch(URL_).then((r) => r.ok).catch(() => false)) break; await new Promise((r) => setTimeout(r, 250)); }
   await Promise.all([['desktop', { viewport: { width: 1280, height: 800 } }], ['mobile', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]].map(async ([l, o]) => {
     const { c, p, errs } = await open(o); await p.locator('#scene').scrollIntoViewIfNeeded();
-    ok(`${l}: says that it is an example`, /Example, not live/.test(await p.innerText('#scene')));
+    ok(`${l}: says that it is an example`, /SIMULATION/.test(await p.innerText('#scene')));
     for (const [i, [out, words, left]] of ENDS.entries()) {
       await p.click(`#scene [data-scene="${i}"]`); await p.waitForFunction((x) => document.getElementById('scene').dataset.out === x, out);
       ok(`${l}: situation ${i + 1} ends "${out}"`, words.test(await p.innerText('#scene-res')) && (await p.textContent('#sc-left')) === left && await p.getAttribute(`#scene [data-scene="${i}"]`, 'aria-pressed') === 'true', `${await p.innerText('#scene-res')} ${await p.textContent('#sc-left')}`);
@@ -23,11 +23,14 @@ try {
     await p.click('#scene [data-scene="0"]'); await p.waitForTimeout(500); await p.click('#scene-play'); const s = await p.getAttribute('#scene', 'data-step'); await p.waitForTimeout(700);
     ok(`${l}: pause stops every movement`, await running(p) === 0 && await p.innerText('#scene-play') === 'Play' && await p.getAttribute('#scene', 'data-step') === s);
     await p.click('#scene-play'); ok(`${l}: play goes on`, await p.waitForFunction(() => document.getElementById('scene').dataset.out === 'paid').then(() => true, () => false));
+    await p.waitForSelector('#last-dollar .tr-race'); await p.click('#watch-race'); await p.waitForFunction(() => document.getElementById('last-dollar').dataset.at === '1'); const hid = await p.innerText('#last-dollar'); await p.waitForFunction(() => document.getElementById('last-dollar').dataset.at === '3');
+    ok(`${l}: the race does not tell its end before it happens`, !/Paid|refused|PoolLimit/i.test(hid) && /Not paid/.test(await p.innerText('#last-dollar')), hid);
     await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(500); ok(`${l}: rests when it is off the screen`, await running(p) === 0);
     ok(`${l}: no script errors`, !errs.length, errs.join()); await c.close();
   }));
   const { c, p, errs } = await open({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }); await p.waitForFunction(() => document.getElementById('scene').dataset.out === 'paid'); await p.waitForTimeout(400);
   ok('less motion: a still picture with its answer, nothing moves by itself', await p.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length) === 0 && !(await p.isVisible('#scene-play')));
+  await p.click('#watch-race'); ok('less motion: the recorded race stands at its end', await p.getAttribute('#last-dollar', 'data-at') === '3'); await p.locator('#scene').scrollIntoViewIfNeeded();
   await p.click('#scene [data-scene="2"]'); ok('less motion: the situations can still be opened', await p.waitForFunction(() => document.getElementById('scene').dataset.out === 'owner').then(() => !errs.length, () => false)); await c.close();
 } finally { await b.close(); server.kill(); }
 console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);

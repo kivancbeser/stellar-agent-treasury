@@ -9,6 +9,20 @@ What changed since Hybrid PQ Signer `v0.3.0-alpha.6`: `git diff 87e4a94..HEAD`.
 4. **Testnet set-up and keys.** `web/agent/testnet-setup.js`, `sdk/src/testnet-usdc.js`, `sdk/src/agent-session.js` (`prepareAgentPay`, `prepareApproval`).
 5. **Contracts.** Unchanged and not redeployed. New test only: `contracts/agent-policy-compare/src/compare.rs`, `staggered_spends_expire_one_by_one_...`.
 
+## How it compares
+A shared on-chain budget for several agents is not unique to this project. The nearest one we found:
+
+| | Vault contract, for example [AgentVault](https://github.com/forfito10/stellar-agent-vault) (`37d3b53`) | Stellar Agent Treasury |
+|---|---|---|
+| Money | In the vault contract, after a deposit | In the smart account itself |
+| Shared budget | Yes, per task, on-chain | Yes, per account, in USD over any 24 hours, on-chain |
+| Two requests at once | Decided by its contract. Its README shows refusals from simulation | Decided by our contract. [Five recorded races](REVIEW-PACKAGE.md#five-shared-budget-races) with the refusal on the ledger |
+| Above the limit | No single-payment exception in its contract | The owner approves one payment with a passkey and ML-DSA. This protects that approval, not the whole system |
+| Same invoice twice | **Refused by the contract** | Stopped by our app only |
+| Live demo | **One command** | In the browser |
+
+More: [PRIOR_ART.md](../PRIOR_ART.md).
+
 ## Commands
 Offline, no network, no cost:
 ```
@@ -64,7 +78,7 @@ Each time both final requests were accepted alone by the contracts in a simulati
 ## Known limits
 - The browser journal covers one browser profile. Another device, a private window, cleared storage, or the agent key used outside this page are not covered. The contract has no purchase id; budgets still cap the damage.
 - In the live treasury the owner can choose a passkey or a throwaway software key. One 6 USDC testnet payment was approved with a passkey, by a test script with a virtual authenticator; on 23 December a person approved three more with their own passkey ([first run](PASSKEY-RUN-2026-12-23.md), [second run](PASSKEY-SHARING-RUN-2026-12-23.md)).
-- The shared contracts are live until about 21 January 2027 and must be extended again after that ([record](ttl-extensions.json)).
+- The contracts the treasury uses are live until about 21 January 2027 and must be extended again after that ([record](ttl-extensions.json)).
 - The testnet's storage price changes a lot, and with it every fee ([V8-ECONOMICS.md](V8-ECONOMICS.md)).
 - After one race the shared budget is used for 24 hours; a new test treasury is needed. Set-up takes about 40 seconds.
 - The recorded replay is one run of 23 December with a real model and real testnet payments. One agent's own report in it is incomplete, and the page says so. One run is not a success rate; earlier passes, failures included, are in [LIVE-EVAL-SHARING.md](LIVE-EVAL-SHARING.md) and [model-runs.jsonl](model-runs.jsonl).

@@ -9,13 +9,15 @@ import { TESTNET_PAYEES } from './agent/testnet-backend.js';
 import { agentRefusalAdvice } from '../sdk/src/index.js';
 const $ = (id) => document.getElementById(id), get = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error('missing'); return r.json(); });
 let at = 0, run = null, contests = null, build = null;
-const theRun = async () => (run ??= checkRecording(await get('agent-run-2.json')));
-const theContests = async () => (contests ??= (await get('races.json')).races.filter((r) => !raceProblems(r).length));
-const name = (a) => esc(AGENTS[a].name), usd = (v) => `$${(Math.floor(Number(v) * 100 + 1e-6) / 100).toFixed(2)}`, xlm = (stroops) => `${(stroops / 1e7).toFixed(7).replace(/0+$/, '')} XLM`;
-const tx = (h, t = `Transaction ${h.slice(0, 8)}…`) => `<a href="${esc(txUrl(h))}" target="_blank" rel="noopener">${t} ↗</a>`;
+export const theRun = async () => (run ??= checkRecording(await get('agent-run-2.json')));
+export const theContests = async () => (contests ??= (await get('races.json')).races.filter((r) => !raceProblems(r).length));
+const name = (a) => esc(AGENTS[a].name);
+export const usd = (v) => `$${(Math.floor(Number(v) * 100 + 1e-6) / 100).toFixed(2)}`;
+const xlm = (stroops) => `${(stroops / 1e7).toFixed(7).replace(/0+$/, '')} XLM`;
+export const tx = (h, t = `Transaction ${h.slice(0, 8)}…`) => `<a href="${esc(txUrl(h))}" target="_blank" rel="noopener">${t} ↗</a>`;
 const act = (cls, title, text, more = '') => `<div class="jd-act ${cls}"><b>${title}</b><p>${text}</p>${more}</div>`;
 const paidBy = (r, who) => r.events.filter((e) => e.outcome === 'paid' && e.authorizedBy === who), need = (x) => { if (!x) throw new Error('the recording does not hold this step'); return x; };
-const label = { sent: 'Recorded on Stellar testnet', script: 'Requests by a script, no AI', model: 'Decisions by a real AI model' };
+const label = { sent: 'Stellar testnet', script: 'Requests by a script, no AI', model: 'Decisions by a real AI model' };
 const labelOf = async (m) => (m === 'owner' ? theRun().then((r) => ownerWords(r.meta.owner).short, () => '') : label[m]);
 /** A document of this repository. Linked only when this build knows the public address of its own source; named as a path otherwise. */
 async function doc(path, text) { build ??= await get('build.json').catch(() => ({})); const own = build.commit && build.docsRef === build.commit; return own ? `<a href="${esc(build.sourceUrl.replace('/tree/', '/blob/'))}/${path}" target="_blank" rel="noopener">${text} ↗</a>` : `${text}: <code>${path}</code>`; }
@@ -25,7 +27,7 @@ export function totalsOf(r) {
   const fee = r.events.filter((e) => e.outcome === 'paid').reduce((n, e) => n + (e.networkFee?.stroops ?? NaN), 0), s = r.combined.summary;
   return { agent: paidBy(r, 'agent'), owner: paidBy(r, 'owner'), reuses: r.events.filter((e) => e.event === 'reused a purchase of the other agent'), feeStroops: fee, modelUsd: s.modelUsd, calls: r.runs.reduce((n, x) => n + (x.econ.model.turns ?? NaN), 0), shared: r.meta.budgets.shared, complete: r.combined.complete, duplicates: s.duplicatePayments };
 }
-const notesHtml = (r) => runNotes(r).map((n) => `<p class="notice">${esc(n)}</p>`).join('');
+export const notesHtml = (r) => runNotes(r).map((n) => `<p class="notice">${esc(n)}</p>`).join('');
 const known = (v, f) => (Number.isFinite(v) ? f(v) : 'not recorded');
 
 const STEPS = [
@@ -62,7 +64,7 @@ const STEPS = [
 ];
 $('jd-dots').innerHTML = STEPS.map((s, i) => `<li><button data-step="${i}"><span>${i + 1}</span><b>${s.s}</b></button></li>`).join('');
 async function draw(focus) {
-  const s = STEPS[at], me = at; $('jd-n').textContent = `Step ${at + 1} of ${STEPS.length}`; $('jd-t').textContent = s.t; $('jd-why').textContent = s.why; $('jd-b').textContent = s.b; $('jd-mode').innerHTML = ''; Promise.all(s.mode.map(labelOf)).then((l) => { if (me === at) $('jd-mode').innerHTML = l.filter(Boolean).map((x) => `<span>${x}</span>`).join(''); });
+  const s = STEPS[at], me = at; $('jd-n').textContent = `Step ${at + 1} of ${STEPS.length}`; $('jd-t').textContent = s.t; $('jd-why').textContent = s.why; $('jd-b').textContent = s.b; $('jd-mode').innerHTML = ''; Promise.all(s.mode.map(labelOf)).then((l) => { if (me === at) $('jd-mode').innerHTML = `<span class="mode rec">RECORDED REPLAY</span>${l.filter(Boolean).map((x) => `<span>${x}</span>`).join('')}`; });
   for (const b of $('jd-dots').querySelectorAll('button')) { const i = Number(b.dataset.step); b.classList.toggle('past', i < at); if (i === at) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }
   $('jd-prev').disabled = at === 0; $('jd-next').hidden = at === STEPS.length - 1; $('jd-restart').hidden = at === 0; if (focus) $('jd-t').focus({ preventScroll: true });
   // the content of the last step never stays under the new title. The text appears at once, but a cached step replaces it before it is painted
@@ -74,12 +76,3 @@ const go = (n, push = true) => { at = Math.min(STEPS.length - 1, Math.max(0, n))
 $('tab-judge').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.step) go(Number(b.dataset.step)); else if (b.id === 'jd-next') go(at + 1); else if (b.id === 'jd-prev') go(at - 1); else if (b.id === 'jd-restart') go(0); else if (b.id === 'jd-exit') document.querySelector('nav button[data-tab=home]').click(); });
 document.addEventListener('keydown', (e) => { if (!$('tab-judge').classList.contains('active') || document.querySelector('dialog[open]') || /INPUT|SELECT|TEXTAREA|PRE/.test(e.target.tagName) || e.altKey || e.metaKey || e.ctrlKey) return; if (e.key === 'ArrowRight' && at < STEPS.length - 1) go(at + 1); if (e.key === 'ArrowLeft' && at > 0) go(at - 1); });
 addEventListener('view', (e) => { if (e.detail !== 'judge') return; const n = Number(location.hash.split('/')[1]); go(Number.isInteger(n) && n > 0 ? n - 1 : 0, false); });
-
-// The overview page shows the same two records.
-theRun().then((r) => { const t = totalsOf(r), one = (k, v, s) => `<div><dt>${k}</dt><dd>${v}<small>${s}</small></dd></div>`, sum = (l) => l.map((e) => `${esc(e.amount)} ${esc(e.symbol)}`).join(' + '), links = (l) => l.map((e) => tx(e.hash, 'Transaction')).join(' ');
-  $('run-facts').innerHTML = `<dl>${one('Paid by an agent', sum(t.agent), `within its own limit. ${links(t.agent)}`)}${one('Paid with the owner\'s keys', sum(t.owner), `above the agent limit. ${links(t.owner)}`)}${one('Purchases reused', String(t.reuses.length), `${t.duplicates} duplicate payments in this run`)}</dl><p class="fine">Driven by ${esc(r.meta.planner.name)}. ${usd(t.shared.leftUsd)} of the shared ${usd(t.shared.limitUsd)} was left.${t.complete ? '' : ' The combined report is incomplete.'}${runNotes(r).length ? ' One agent\'s own report was incomplete.' : ''}</p>`;
-  const w = ownerWords(r.meta.owner), d = new Date(r.events[0].at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-  $('run-when').textContent = `Recorded on Stellar testnet on ${d}. A real AI model decided.`; $('run-owner').innerHTML = `<b>${w.lead.replace('this payment', `the ${sum(t.owner)} payment`)}</b> ${w.notice}`; $('run-owner').hidden = false; $('run-notes').innerHTML = `${notesHtml(r)}<p class="fine">${esc(sourceNote(r))}</p>`;
-}).catch(() => { $('run-facts').innerHTML = '<p class="fine">The recording could not be loaded.</p>'; });
-theContests().then((all) => { const r = need(all[0]); $('last-dollar').innerHTML = `${contestHtml(r)}<p class="fine">Recorded on Stellar testnet. A script made the requests; no AI took part. We ran it ${all.length} times: always one paid, one refused.</p>`; })
-  .catch(() => { $('last-dollar').innerHTML = '<p class="fine">The record could not be loaded.</p>'; });

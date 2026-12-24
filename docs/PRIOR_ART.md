@@ -1,6 +1,6 @@
 # Prior art and how this project differs
 
-First review 2026-12-17, additions 2026-12-23. From public repositories and documentation. Rows other than OpenZeppelin's spending-limit policy and Manatee's verifier, which we read in source, are summaries of what those projects describe publicly. They may be incomplete or out of date. Corrections welcome.
+First review 2026-12-17, additions 2026-12-23 and 2026-12-24. From public repositories and documentation. Rows other than OpenZeppelin's spending-limit policy and Manatee's verifier, which we read in source, are summaries of what those projects describe publicly. They may be incomplete or out of date. Corrections welcome.
 
 | Project | What it does | Overlap with this project | Difference |
 |---|---|---|---|
@@ -29,7 +29,19 @@ From the projects' own READMEs, and Veil's verifier source. We ran none of them.
 | [OrbitGuard](https://github.com/xoqoniy/orbitguard) (`9d6b55b`) | ML-DSA-44 owner, Ed25519 agent with limits, in one contract | **Strong** | Own contract, not an OpenZeppelin account |
 | [Quasar](https://github.com/gifarz/quasar) (`1e115c5`) | ML-DSA-65 guardian, passkey operators, limited agent keys, HTTP 402 channels | **Strong** | Own account contract; payment channels, which we lack |
 
-**A post-quantum owner key with a limited agent key is therefore not special to this project.** What we put forward is one budget that several agents share, enforced by the contract and [tested with simultaneous payments](full-orbit/REVIEW-PACKAGE.md#five-shared-budget-races). We did not find that described in the READMEs we read. That does not show that nobody has it.
+**A post-quantum owner key with a limited agent key is therefore not special to this project.** What we put forward is one budget that several agents share, enforced by the contract and [tested with simultaneous payments](full-orbit/REVIEW-PACKAGE.md#five-shared-budget-races). **That is not unique either**: see AgentVault below.
+
+## Added 24 December 2026: shared budgets
+
+From READMEs, and the contract source of the first three. We ran none of them.
+
+| Project | What it has | Difference we see |
+|---|---|---|
+| [AgentVault](https://github.com/forfito10/stellar-agent-vault) (`37d3b53`) | **One on-chain budget per task, shared by several agents.** Limits per agent and UTC day, a list of merchants. **Refuses the same invoice twice on-chain, and has a one-command live demo. We have neither** | The money sits in its own vault contract. Ours stays in the smart account, counts USD over any 24 hours, lets the owner approve one payment above a limit, and shows the last-dollar refusal on a ledger, not only in simulation |
+| [Leash](https://github.com/xenon231tech/leash) | "One vault, many agents", x402 | Limits per agent. A total for all agents is not described |
+| [Bridle](https://github.com/Hoya1203/bridle) | Vault with rolling limits | Totals per agent and per agent and payee, not for all agents together |
+| [AgentLeash](https://github.com/jayhahn1/agentleash) | Several agents compete for one payment | One payment, not a shared budget |
+| [Kendali](https://github.com/0xyudz/kendali) | Treasury for agents | A shared daily budget is on its roadmap |
 
 ## What we added in Hybrid PQ Signer (as of 17 December 2026)
 

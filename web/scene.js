@@ -62,6 +62,6 @@ $('scene-play').hidden = calm.matches; calm.addEventListener('change', () => { $
 new IntersectionObserver((x) => { seen = x.at(-1).isIntersecting; turn(); }, { threshold: 0.2 }).observe(root);
 play(0);
 
-// Pictures further down the page move once, when they are first seen.
+// The race further down the page moves once, when it is first seen.
 const once = new IntersectionObserver((x) => { for (const i of x) if (i.isIntersecting) { i.target.classList.add('in'); once.unobserve(i.target); } }, { threshold: 0.35 });
-for (const el of document.querySelectorAll('.how li, #last-dollar')) once.observe(el);
+for (const el of document.querySelectorAll('#last-dollar')) once.observe(el);

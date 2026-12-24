@@ -35,3 +35,15 @@ test('links between the documents point to files that exist', () => {
   }
   assert.deepEqual(broken, []);
 });
+test('README: its offline commands are the ones CI runs, never the testnet job', () => {
+  const block = read('README.md').match(/<!-- same as ci\.yml -->\n```bash\n([\s\S]*?)```/)?.[1]; assert.ok(block, 'the block of CI commands is missing');
+  const js = read('.github/workflows/ci.yml').match(/\n {2}js:[\s\S]*?(?=\n {2}testnet:)/)[0], wanted = js.match(/node (--test )?(scripts|x402)\/[^\n]*/g);
+  assert.ok(wanted.length >= 11); for (const c of wanted) assert.ok(block.split('\n').includes(c), `not in the README: ${c}`);
+  for (const c of ['npm run typecheck', 'npm audit --omit=dev', 'cargo test --locked', 'vendor-web.sh']) assert.ok(block.includes(c), c);
+  assert.doesNotMatch(block, /E2E_TESTNET_WRITE|testnet\.mjs|node --test *$/m);
+});
+test('README: the contract addresses are the ones the SDK uses', () => {
+  const t = read('README.md'), a = sdk.AGENT_TESTNET, s = sdk.SESSION_TESTNET;
+  for (const id of [a.agentPolicy, a.agentBrake, a.agentPolicyV8, s.mldsaVerifier, s.p256Verifier]) assert.ok(t.includes(id), id);
+  assert.match(t.split('\n').find((l) => l.includes(a.agentPolicyV8)), /experimental/i);
+});

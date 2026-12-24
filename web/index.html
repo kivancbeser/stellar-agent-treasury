@@ -63,9 +63,10 @@
     <div class="pitch">
       <p class="eyebrow">For teams whose AI agents pay for data and services</p>
       <h1 id="home-h">One treasury. Multiple AI agents. <em>One enforceable budget.</em></h1>
-      <p class="lede">Agents buy what they need. Stellar enforces every limit.</p>
-      <div class="cta"><button class="primary lg" data-goto="judge">Take the 90-second tour</button><button class="secondary lg" data-goto="treasury">Explore the treasury</button></div>
-      <p class="fine">No login, no wallet.</p>
+      <p class="lede">Multiple AI agents spend from one Stellar smart account. On&#8209;chain limits enforce every dollar they spend, even during a race for the last one.</p>
+      <ul class="trust"><li>Stellar testnet (v7 default)</li><li>Atomic shared budget</li><li>Recorded proofs + live set-up</li></ul>
+      <div class="cta"><button class="primary lg" id="watch-race" type="button">Watch last-dollar race replay</button><a class="button secondary lg" href="#judge/7">Verify on-chain proofs</a></div>
+      <p class="fine">No login, no wallet. <button class="link" data-goto="judge">Or take the 90-second tour</button></p>
     </div>
     <div id="scene" class="scene" role="group" aria-label="Animated example: four payments and what the contracts answer">
       <svg viewBox="0 0 600 420" aria-hidden="true">
@@ -83,22 +84,40 @@
       </svg>
       <p class="cap"><span id="scene-say">The research agent buys data for $2.</span> <b id="scene-res"></b></p>
       <div class="acts"><button data-scene="0" aria-pressed="true">Paid</button><button data-scene="1" aria-pressed="false">Stranger</button><button data-scene="2" aria-pressed="false">Too large</button><button data-scene="3" aria-pressed="false">Last dollar</button><button id="scene-play" class="link">Pause</button></div>
-      <p class="tag-ex">Example, not live</p>
+      <p class="tag-ex"><span class="mode sim">SIMULATION</span></p>
     </div>
   </div>
 
-  <section class="band" aria-labelledby="how-h">
-    <header><h2 id="how-h">How it works</h2></header>
-    <ol class="how">
-      <li><svg class="pic" viewBox="0 0 120 80" aria-hidden="true"><path class="rail" d="M20 20h80M20 40h80M20 60h80"/><circle class="k k1" cx="42" cy="20" r="9"/><circle class="k k2" cx="74" cy="40" r="9"/><circle class="k k3" cx="54" cy="60" r="9"/></svg><b>You set the limits</b><p>Whom each agent may pay, and how much.</p></li>
-      <li><svg class="pic" viewBox="0 0 120 80" aria-hidden="true"><path class="shield" d="M60 8c10 7 20 10 30 10 0 26-8 44-30 54C38 62 30 44 30 18c10 0 20-3 30-10z"/><path class="tick" pathLength="1" d="m47 40 10 10 18-20"/></svg><b>Stellar checks every payment</b><p>A fooled model or a stolen agent key cannot skip it.</p></li>
-      <li><svg class="pic" viewBox="0 0 120 80" aria-hidden="true"><g class="turn"><circle class="ring" cx="36" cy="40" r="17"/><circle class="hole" cx="36" cy="40" r="6"/><path class="ring" d="M53 34h50v12h-7v9h-9v-9h-7v7h-9v-7H53z"/></g></svg><b>You decide the exceptions</b><p>Larger payments need both owner keys. One key stops every agent.</p></li>
-    </ol>
+  <section class="band" id="race" aria-labelledby="last-h">
+    <header><span class="mode rec" id="race-kind">RECORDED REPLAY</span><h2 id="last-h" tabindex="-1">Who gets the last dollar?</h2></header>
+    <div class="race-bar"><p id="race-say" role="status">Two agents ask at once. The shared budget covers only one.</p>
+      <div id="race-ctl" hidden><button class="primary" id="race-play" type="button">Play again</button><button class="secondary" id="race-prev" type="button" aria-label="Previous race">‹</button><span id="race-n"></span><button class="secondary" id="race-next" type="button" aria-label="Next race">›</button></div></div>
+    <div id="last-dollar"><p class="fine">Loading the record…</p></div>
+    <div class="row"><a class="button secondary" href="#treasury/races">See all five races</a></div>
+  </section>
+
+  <section class="band" aria-labelledby="run-h">
+    <header><span class="mode rec" id="run-when">RECORDED REPLAY</span><h2 id="run-h">Where did the money go?</h2><p>Two agents, one real AI model, one task, on Stellar testnet.</p></header>
+    <div id="run-facts" class="run-facts"><p class="fine">Loading the recording…</p></div>
+    <details class="fold" id="run-about"><summary>What this proves, and what not</summary><p class="notice" id="run-owner" hidden></p><div id="run-notes"></div></details>
+    <div class="row"><a class="button secondary" href="#treasury/replay">Replay the run</a><a class="button secondary" href="#judge/7">Inspect the transactions</a></div>
+  </section>
+
+  <section class="band" id="compare" aria-labelledby="cmp-h">
+    <header><h2 id="cmp-h">Why not a vault?</h2><p>The money stays in the account, and the limits sit on the account.</p></header>
+    <ol class="strip" aria-label="How a payment travels"><li><b>AI agents</b><span>Each has its own key</span></li><li><b>Policy contract v7</b><span>Own limits + shared budget</span></li><li class="us"><b>Smart account</b><span>The money stays here</span></li><li><b>Data shop</b><span>Paid in USDC</span></li></ol>
+    <p class="strip-own"><b>Owner</b> Passkey + post-quantum key approve one exception at a time. One key stops every agent.</p>
+    <div class="versus">
+      <section class="us"><h3>Stellar Agent Treasury</h3><dl><div><dt>Money</dt><dd>In the account itself</dd></div><div><dt>Shared agent budget</dt><dd>All agents, any 24 hours</dd></div><div><dt>Last-dollar race</dt><dd>Recorded 5 times: one paid, one refused</dd></div><div><dt>Above the limit</dt><dd>Owner approves that one payment</dd></div></dl></section>
+      <section><h3>Separate vault contract</h3><dl><div><dt>Money</dt><dd>Moved into a second contract</dd></div><div><dt>Shared agent budget</dt><dd>Some have it. AgentVault does, per task</dd></div><div><dt>Last-dollar race</dt><dd>Depends on the contract</dd></div><div><dt>Above the limit</dt><dd>Depends on the contract</dd></div></dl></section>
+      <section><h3>Standard smart account</h3><dl><div><dt>Money</dt><dd>In the account itself</dd></div><div><dt>Shared agent budget</dt><dd>No, one limit per rule</dd></div><div><dt>Last-dollar race</dt><dd>No shared budget to protect</dd></div><div><dt>Above the limit</dt><dd>Depends on its rules</dd></div></dl></section>
+    </div>
+    <p class="fine"><a href="https://github.com/forfito10/stellar-agent-vault" target="_blank" rel="noopener">AgentVault ↗</a> also refuses a repeated invoice on-chain. Here only the app does. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/PRIOR_ART.md" target="_blank" rel="noopener">Full comparison ↗</a></p>
   </section>
 
   <section class="band" aria-labelledby="gate-h">
     <div id="gate" class="gate">
-    <header><h2 id="gate-h">Try it yourself</h2><p>Example data, nothing is sent.</p></header>
+    <header><span class="mode sim">SIMULATION</span><h2 id="gate-h">Try it yourself</h2><p>Example data, nothing is sent.</p></header>
     <div class="scn" role="group" aria-label="Example scenarios"><button data-scenario="approved" aria-pressed="false">Approved</button><button data-scenario="recipient" aria-pressed="false">Unknown recipient</button><button data-scenario="budget" aria-pressed="false">Over budget</button><button data-scenario="suspended" aria-pressed="false">Suspended</button><button data-scenario="owner" aria-pressed="false">Owner approval</button></div>
     <div id="gate-flow" class="flow"><svg id="gate-line" aria-hidden="true"></svg>
       <div class="who" role="group" aria-label="Agent"><button data-agent="research" aria-pressed="false"><b>Research agent</b><span class="left"></span><span class="bar"><i></i></span></button><button data-agent="ops" aria-pressed="false"><b>Operations agent</b><span class="left"></span><span class="bar"><i></i></span></button></div>
@@ -113,31 +132,26 @@
       <div class="outs"><button data-node="paid"><svg class="mk" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h10M8.5 4.5 12 8l-3.5 3.5"/></svg>Would be allowed</button><button data-node="owner"><svg class="mk" viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="8" r="3"/><path d="M8.5 8H14M12 8v3"/></svg>Ask the owner</button><button data-node="refused"><svg class="mk" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>Would be refused</button></div>
     </div>
     <div class="say"><div id="gate-res" role="status" aria-live="polite"></div><div id="gate-act" class="row"></div></div>
-    <footer><p id="gate-about" hidden></p><label class="chk"><input type="checkbox" id="gate-stop"> Stop all agents</label><button class="link" data-gate="reset">Reset</button><button class="link go" data-goto="playground">Try this on Stellar testnet</button></footer>
+    <footer><p id="gate-about" hidden></p><label class="chk"><input type="checkbox" id="gate-stop"> Stop all agents</label><button class="link" data-gate="reset">Reset</button><button class="link go" data-goto="playground">Try it on live testnet</button></footer>
     </div>
   </section>
 
-  <section class="band" aria-labelledby="run-h">
-    <header><h2 id="run-h">Two AI agents, one task, one treasury</h2><p id="run-when">Recorded on Stellar testnet. A real AI model decided.</p></header>
-    <div id="run-facts" class="run-facts"><p class="fine">Loading the recording…</p></div>
-    <details class="fold" id="run-about"><summary>What this proves, and what not</summary><p class="notice" id="run-owner" hidden></p><div id="run-notes"></div></details>
-    <div class="row"><a class="button secondary" href="#treasury/replay">Replay the run</a><a class="button secondary" href="#judge/7">Inspect the transactions</a></div>
-  </section>
-
-  <section class="band" aria-labelledby="last-h">
-    <header><h2 id="last-h">Who gets the last dollar?</h2><p>Two agents ask at once. The shared budget covers only one.</p></header>
-    <div id="last-dollar"><p class="fine">Loading the record…</p></div>
-    <div class="row"><a class="button secondary" href="#treasury/races">See all five races</a></div>
+  <section class="band" aria-labelledby="who-h">
+    <header><h2 id="who-h">Who needs this first?</h2><p>Our hypothesis. There are no customers yet.</p></header>
+    <ul class="first-use"><li><b>Who buys first</b><span>Crypto-native teams whose support, research or operations agents pay small API and data bills in USDC.</span></li><li><b>Their problem</b><span>A hot wallet for every agent splits the money. One shared key has no limits.</span></li><li><b>Why now</b><span>Agents are moving from reading to paying, often at the same time.</span></li></ul>
+    <!-- [INSERT_SURVEY_DATA_HERE] Real survey counts and quotes go here. Stays invisible until it is replaced. -->
   </section>
 
   <section class="band" aria-labelledby="do-h">
     <header><h2 id="do-h">Build with it</h2><p>Open source, on testnet. <a href="#developers" data-goto="developers">Install and code examples</a></p></header>
+    <details class="fold"><summary>SDK, x402 and MCP servers</summary>
     <ul class="todo two">
       <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/DEVELOPERS.md" target="_blank" rel="noopener"><b>JavaScript SDK ↗</b><span>Create agents, set limits, pay and revoke.</span></a></li>
       <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/x402/README.md" target="_blank" rel="noopener"><b>x402 payments ↗</b><span>Agents pay over HTTP, inside their limits. Needs our own facilitator.</span></a></li>
       <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/v030/MCP.md" target="_blank" rel="noopener"><b>Read-only policy MCP server ↗</b><span>Answers "may I pay this?". Holds no signing key.</span></a></li>
       <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/integrations/mcp-budget/README.md" target="_blank" rel="noopener"><b>Budget MCP server, experimental ↗</b><span>Pays with a restricted agent key. Not yet tested with Claude Desktop or Claude Code.</span></a></li>
     </ul>
+    </details>
     <details class="fold" id="integ"><summary>Technical foundations</summary>
     <p class="fine">What it is built on, and how far each part is tested. We are not partners of the outside projects.</p>
     <dl class="stack">
@@ -154,6 +168,19 @@
     </details>
     </details>
     <p class="more-links"><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/EVIDENCE-MAP.md" target="_blank" rel="noopener">Evidence for every claim ↗</a><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture ↗</a></p>
+  </section>
+
+  <section class="band" id="scope" aria-labelledby="scope-h">
+    <header><h2 id="scope-h">Scope &amp; Verification Status</h2></header>
+    <dl class="scope">
+      <div><dt>Network</dt><dd>Stellar testnet only. Not audited.</dd></div>
+      <div><dt>Post-quantum</dt><dd>Protects owner approvals and rule changes, not the whole system.</dd></div>
+      <div><dt>Policy</dt><dd>v7 is the default. v8 is experimental.</dd></div>
+      <div><dt>Races</dt><dd>Real transactions, requested by a script, not by AI.</dd></div>
+      <div><dt>AI run</dt><dd>One recording, made with commit 085d53e. Later changes were tested offline.</dd></div>
+      <div><dt>MCP servers</dt><dd>Not tested with Claude Desktop or Claude Code.</dd></div>
+    </dl>
+    <ul class="key"><li><span class="mode live">LIVE TESTNET</span> Real test transactions</li><li><span class="mode rec">RECORDED REPLAY</span> They happened earlier</li><li><span class="mode sim">SIMULATION</span> Only in this page</li></ul>
   </section>
 </section>
 
@@ -173,7 +200,7 @@
 
 <!-- ============================================================ PASSKEY ACCOUNT -->
 <section id="tab-dashboard" aria-labelledby="tabbtn-dashboard" class="tab">
-  <div class="hero sm"><h1>Passkey account</h1><p>Your own testnet smart account. Small payments need your passkey. Larger ones also need a post-quantum key. <a href="#demo" data-goto="demo">Run the five passkey scenarios</a></p></div>
+  <div class="hero sm"><span class="mode live">LIVE TESTNET</span><h1>Passkey account</h1><p>Your own testnet smart account. Small payments need your passkey. Larger ones also need a post-quantum key. <a href="#demo" data-goto="demo">Run the five passkey scenarios</a></p></div>
   <div id="onboard" class="card onboard">
     <div>
       <h2>Create a smart account with your passkey</h2>
@@ -230,7 +257,7 @@
     </article>
 
     <article class="card span2" id="card-pay">
-      <header><h2>Send payment</h2><span class="pill">testnet</span></header>
+      <header><h2>Send payment</h2><span class="mode live">LIVE TESTNET</span></header>
       <form id="form-pay" class="pay">
         <label>Recipient<input id="to" placeholder="G… or C… (default: demo fee payer)" autocomplete="off" spellcheck="false"></label>
         <label>Amount<span class="amt"><input id="amount" type="number" value="5" min="0.0000001" step="any" inputmode="decimal"><select id="asset" aria-label="Asset"><option value="XLM">XLM</option><option value="USDC">USDC</option></select></span></label>
@@ -260,15 +287,15 @@
     <p>Two AI agents buy from one stablecoin treasury. Your limits decide what gets paid. You approve the exceptions.</p>
   </div>
   <div class="tr-modes" role="group" aria-label="Mode">
-    <button data-mode="live" aria-pressed="false"><b>Live AI</b><small>Give a model a task</small></button>
     <button data-mode="challenge" aria-pressed="true"><b>Policy challenge</b><small>Try to break the limits</small></button>
     <button data-mode="replay" aria-pressed="false"><b>Recorded replay</b><small>A real run on testnet</small></button>
+    <button data-mode="live" aria-pressed="false"><b>Live AI</b><small>Needs your own model key</small></button>
   </div>
   <p id="tr-note" class="tr-note" role="status"></p>
   <div id="tr-guide" class="tr-guide" hidden><ol id="tr-guide-steps"></ol><p id="tr-guide-line" role="status"></p><button class="primary xs" id="tr-guide-go" type="button" hidden>Review it</button></div>
 
-  <article class="card" id="tr-treasury"><header><h2>Shared treasury</h2><span id="tr-kind" class="pill"></span></header>
-    <div class="tr-env" role="group" aria-label="Where payments happen"><button data-env="simulation" aria-pressed="true">Simulated payments</button><button data-env="testnet" aria-pressed="false">Real payments on testnet</button></div>
+  <article class="card" id="tr-treasury"><header><h2>Shared treasury</h2><span id="tr-kind" class="mode sim">SIMULATION</span></header>
+    <div class="tr-env" role="group" aria-label="Where payments happen"><button data-env="simulation" aria-pressed="true">Simulated payments</button><button data-env="testnet" aria-pressed="false">Live testnet payments</button></div>
     <div id="tr-setup" hidden>
       <p>You get your own throwaway treasury on Stellar testnet: one smart account, 40 test USDC and two agents. No wallet, no install. Set-up takes about a minute and sends about eleven transactions, paid with free test money.</p>
       <fieldset class="tr-who tr-owner"><legend>Owner key (the second owner key is always an ML-DSA-65 key in this tab)</legend>
@@ -303,12 +330,12 @@
   </div>
 
   <div id="tr-challenge">
-    <article class="card tr-flag"><header><h2>Who gets the last dollar?</h2><span class="pill" id="tr-flag-kind">simulation</span></header>
+    <article class="card tr-flag"><header><h2>Who gets the last dollar?</h2><span class="mode sim" id="tr-flag-kind">SIMULATION</span></header>
       <p>Both agents draw on one shared budget. They spend until about $1 is left, then both ask for 1 USDC at the same moment.</p>
       <div class="row"><button class="primary" id="tr-last">Run it</button></div>
       <div id="tr-last-out" aria-live="polite"></div>
     </article>
-    <article class="card" id="tr-races-card"><header><h2>The same race, on the ledger</h2><span class="pill">recorded · Stellar testnet</span></header>
+    <article class="card" id="tr-races-card"><header><h2>The same race, on the ledger</h2><span class="mode rec">RECORDED REPLAY · 20 December 2026</span></header>
       <p>Real testnet transactions from earlier runs, made by a script. Not the simulation above.</p>
       <div id="tr-races" aria-live="polite"><p class="fine">Loading the record…</p></div>
     </article>
@@ -323,7 +350,7 @@
   </div>
 
   <div id="tr-replay" hidden>
-    <article class="card"><header><h2>Recording of an earlier run</h2><span class="pill">recorded · nothing is sent</span></header>
+    <article class="card"><header><h2>Recording of an earlier run</h2><span class="mode rec">RECORDED REPLAY</span></header>
       <div id="tr-rp-head"><p class="fine" role="status">Loading the recording…</p></div>
       <div id="tr-rp-ctl" class="tr-rp-ctl" hidden><div class="row"><button class="primary" id="tr-rp-play" type="button">Play</button><button class="secondary" id="tr-rp-restart" type="button" disabled>Restart</button><button class="secondary" id="tr-rp-skip" type="button">Show every event now</button><label class="tr-rp-speed">Speed <select id="tr-rp-speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div>
         <div class="tr-rp-pos"><progress id="tr-rp-progress" value="0" max="1"></progress><span id="tr-rp-pos" class="fine" aria-live="polite"></span></div></div>
@@ -371,6 +398,7 @@
 <!-- ============================================================ AGENT PLAYGROUND -->
 <section id="tab-playground" aria-labelledby="tabbtn-playground" class="tab">
   <div class="hero sm">
+    <span class="mode live">LIVE TESTNET</span>
     <h1>Testnet playground</h1>
     <p>You get a throwaway treasury on Stellar testnet and play its two agents. Press a button and see what the contracts answer.</p>
   </div>
@@ -419,7 +447,7 @@
         <div id="pg-pay-res" class="res" aria-live="polite"></div>
       </article>
       <article class="card span2" id="pg-sec-x402">
-        <header><h2>x402: an agent buys data over HTTP</h2><span><span class="src exp">Testnet</span> <span id="pg-shop-state" class="pill"></span></span></header>
+        <header><h2>x402: an agent buys data over HTTP</h2><span><span class="mode live">LIVE TESTNET</span> <span id="pg-shop-state" class="pill"></span></span></header>
         <p>The shop answers <code>402 Payment Required</code>. The agent reads the price, signs one transfer, and the official x402 library verifies and settles it before any data is sent. Prices and network health are real testnet readings; the sample and the full dataset are synthetic. Try the wrong buyer too: each agent may pay only its own supplier.</p>
         <div class="row shoprow"><label>Buyer<select id="pg-shop-agent"></select></label><button class="primary" data-buy="market-hour">Prices, last hour · 1.5 XLM</button><button class="primary" data-buy="network-health">Network health · 0.8 XLM</button><button class="secondary" data-buy="sample">Sample · 0.5 XLM</button><button class="secondary" data-buy="premium">Full dataset · 6 XLM (above the limit)</button><button class="secondary" data-buy="untrusted">From an unknown merchant · 0.5 XLM</button></div>
         <ol id="pg-x402" class="x402steps" aria-live="polite"></ol><div id="pg-goods"></div>
@@ -431,7 +459,7 @@
     </div>
   </div>
   <div class="section-h" id="pg-recorded"><h2>Recorded evidence</h2><p>Earlier runs on testnet. Nothing in this part is sent now.</p></div>
-  <article class="card" id="pg-model" hidden><header><h2>A real AI model buys market data</h2><span class="src exp">Recorded · <span id="md-date"></span></span></header>
+  <article class="card" id="pg-model" hidden><header><h2>A real AI model buys market data</h2><span class="mode rec">RECORDED REPLAY · <span id="md-date"></span></span></header>
     <p>The model got one task and four offers. It chose what to buy. It never held a key: a separate program signed, and the contracts checked every payment.</p>
     <blockquote id="md-goal" class="goal"></blockquote>
     <div class="scrollx"><table class="support"><thead><tr><th>Offer</th><th>Price and payee</th><th>What the model did</th></tr></thead><tbody id="md-offers"></tbody></table></div>
@@ -440,7 +468,7 @@
     <p class="fine">Model: <span id="md-who"></span>. Owner: <span id="md-owner"></span>. The links open the real testnet transactions.</p>
     <p class="note2"><b>Scripted or human?</b> In this recorded run a script stood in for the owner; no person decided. In the live demo on this page, you are the owner: nothing above the limit is paid until you press Approve.</p>
   </article>
-  <article class="card" id="pg-usdc"><header><h2>The same limits in USDC</h2><span class="src exp">Recorded · 2026-12-19</span></header>
+  <article class="card" id="pg-usdc"><header><h2>The same limits in USDC</h2><span class="mode rec">RECORDED REPLAY · 19 December 2026</span></header>
     <p>An agent allowed to spend at most 1 USDC per payment and 2 USDC a day, with Circle's official testnet USDC. The live treasury uses test XLM.</p>
     <div class="scrollx"><table class="support"><thead><tr><th>Payment</th><th>Answer</th></tr></thead><tbody>
       <tr><td>Agent pays 0.7500001 USDC to the approved supplier</td><td><a href="https://stellar.expert/explorer/testnet/tx/c8944a09471bbf9c64cab28499c020e726f250b33a0a29113de62fae59e639c8" target="_blank" rel="noopener">Paid ↗</a></td></tr>
@@ -450,7 +478,7 @@
     <p class="fine">Scripted run with disposable software keys. Testnet USDC has no value. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/v030/usdc-testnet.json" target="_blank" rel="noopener">Full record ↗</a></p>
   </article>
       <article class="card" id="pg-sec-fystack">
-        <header><h2>Where the shop keeps its money: Fystack</h2><span><span class="src exp">Recorded sandbox run</span> <span id="fy-when" class="pill"></span></span></header>
+        <header><h2>Where the shop keeps its money: Fystack</h2><span><span class="mode rec">RECORDED REPLAY · sandbox</span> <span id="fy-when" class="pill"></span></span></header>
         <p>The agent's limits control what goes <b>in</b> to the shop. A Fystack MPC wallet controls what goes <b>out</b>: the shop's API key asks for a payout, and a person approves it in Fystack.</p>
         <ol id="fy-steps" class="x402steps"></ol>
         <div class="row"><button class="secondary xs" id="fy-check" hidden>Check these on Stellar now</button> <span id="fy-live" class="fine" aria-live="polite"></span></div>
@@ -465,6 +493,7 @@
 <!-- ============================================================ GUIDED DEMO -->
 <section id="tab-demo" aria-labelledby="tabbtn-demo" class="tab">
   <div class="hero sm">
+    <span class="mode live">LIVE TESTNET</span>
     <h1>Passkey scenarios</h1>
     <p>Five scenarios on Stellar testnet with your real passkey. Amounts are computed from the live Reflector price and your remaining allowance. Each scenario asks for Touch ID; scenarios that should fail are stopped by the contracts during signed simulation and are never submitted.</p>
   </div>
@@ -477,7 +506,7 @@
   <div class="hero sm"><h1>Same address. Stronger account.</h1>
   <p>Add a post-quantum key and a spending limit to a compatible OpenZeppelin smart account. Keep your existing account address. No balance migration is required.</p></div>
   <section class="ba" aria-labelledby="ba-h">
-    <header><h2 id="ba-h">Before and after</h2><p>A recorded testnet account, upgraded with real Touch ID on 18 December 2026 (v0.1.1). Not your account.</p></header>
+    <header><h2 id="ba-h">Before and after</h2><span class="mode rec">RECORDED REPLAY · 18 December 2026</span><p>A recorded testnet account, upgraded with real Touch ID on 18 December 2026 (v0.1.1). Not your account.</p></header>
     <div class="ba-id"><span>Account address</span><code>CDKZRRNAVLQPAQWT7HVRSJTQ75DH6MXLAONWU5B37MYPSEIW5CUDVZR5</code><b>unchanged</b></div>
     <div class="scrollx"><table class="ba-t"><thead><tr><th scope="col">What it takes to</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody>
       <tr><th scope="row">Pay a small amount</th><td>Passkey</td><td>Passkey, up to 2 USD in 24 hours</td></tr>
@@ -490,7 +519,7 @@
   </section>
   <div class="grid">
     <article class="card span2">
-      <header><h2>Security scanner</h2><span class="pill">read-only · testnet</span></header>
+      <header><h2>Security scanner</h2><span class="mode live">LIVE TESTNET · read-only</span></header>
       <form id="form-inspect" class="inline"><label>Smart account address<input id="inspect-addr" placeholder="C…" autocomplete="off" spellcheck="false"></label><button class="secondary" id="btn-inspect" type="submit" title="Rules, code identity and policy configuration (about 1 s). Does not search token approvals.">Quick scan</button><button class="secondary" id="btn-deep" type="submit" title="Also searches recent token approvals (a few seconds).">Deep scan</button></form>
       <div id="inspect-out" class="inspect"></div>
       <p class="fine">Two separate questions. <b>1 · Authorization rules</b>: does every active rule of this account need ML-DSA or stay within an on-chain allowance, on tested OpenZeppelin code, with reviewed verifier, policy and oracle code and a valid policy configuration? <b>2 · External token approvals</b>: a spender approved earlier can move tokens with <i>no signature from this account</i>, so the rules above never see it. A <b>quick scan</b> answers only question 1. A <b>deep scan</b> also searches approvals, but only in recent RPC history (about 7 days), so the result is at best <b>“rules protected · approvals not fully checked”</b> — never full account security. Anything the scanner cannot establish is <b>review required</b>. It does not audit those contracts themselves. The authorization preview is an estimate; the chain decides.</p>
@@ -505,7 +534,7 @@
       </tbody></table>
     </article>
     <article class="card span2">
-      <header><h2>Account upgrade · live demo</h2><span class="pill" id="legacy-state">not started</span></header>
+      <header><h2>Account upgrade</h2><span><span class="mode live">LIVE TESTNET</span> <span class="pill" id="legacy-state">not started</span></span></header>
       <p>Creates an account that only knows your passkey — standing in for a wallet you already have — and pays 20 XLM with the passkey alone. Then upgrades the <b>same account</b> the way Stellar's upgrade guide recommends — <i>add first, test, then tighten</i> — so the ML-DSA key is proven on-chain before the old path is removed. Each step reads the account's state from the chain, so an interrupted upgrade resumes where it stopped.</p>
       <ol class="steps" id="legacy-steps">
         <li data-k="create"><span class="st">Existing wallet: create a passkey-only account and pay 20 XLM with the passkey alone <small>1 Touch ID</small></span><button class="secondary" data-legacy="create">Create</button></li>
@@ -540,6 +569,7 @@ await getAllowance(client, policy, account);                              // rem
 <!-- ============================================================ DEVELOPERS -->
 <section id="tab-console" aria-labelledby="tabbtn-console" class="tab">
   <div class="hero">
+    <span class="mode live">LIVE TESTNET · read-only</span> <span class="mode sim">SIMULATION</span>
     <h1>Security console</h1>
     <p>Read-only view of a smart account's security, plus a simulator for delegated AI-agent spending. This page never signs or sends anything. Every panel says where its data comes from:
       <span class="src chain">On-chain</span> read from Stellar testnet just now ·
@@ -815,6 +845,7 @@ planPolicyMigration(acct, { passkey, mldsa, token: xlm.token, toPolicy: v2, para
 <script type="module" src="scene.js"></script>
 <script type="module" src="verified.js"></script>
 <script type="module" src="judge.js"></script>
+<script type="module" src="home.js"></script>
 <script type="module" src="developers.js"></script>
 <script type="module" src="bench.js"></script>
 <script type="module" src="router.js"></script>

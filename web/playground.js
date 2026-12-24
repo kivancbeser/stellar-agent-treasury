@@ -388,7 +388,7 @@ const TOUR = [['Give the agent a budget', 'A new treasury. The agent gets its ow
 let tour = null;
 const tourDraw = () => {
   $('tour-steps').innerHTML = TOUR.map(([t, d], i) => { const r = tour?.done[i], now = tour && tour.at === i; return `<li class="${r ? 'done' : now ? 'now' : ''}"><span class="n">${r ? '✓' : i + 1}</span><div><b>${t}</b><div class="fine">${d}</div><div class="res">${r ?? (now ? tour.wait ?? '<span data-doing>Working…</span> <span class="fine" data-elapsed></span>' : '')}</div></div></li>`; }).join('');
-  $('tour-mode').textContent = !tour ? 'not started' : tour.kind === 'live' ? 'live on testnet' : 'recorded · nothing is sent now'; $('tour-mode').className = `pill ${!tour ? '' : tour.kind === 'live' ? 'on' : 'warn'}`;
+  $('tour-mode').textContent = !tour ? 'not started' : tour.kind === 'live' ? 'LIVE TESTNET' : 'RECORDED REPLAY'; $('tour-mode').className = !tour ? 'pill' : `mode ${tour.kind === 'live' ? 'live' : 'rec'}`;
 };
 const goods = (p) => ` <span class="fine">The agent received its data: ${p} rows.</span>`;
 function tourEnd(text) { tour.at = -1; tourDraw(); $('tour-note').textContent = text; }

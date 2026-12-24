@@ -14,6 +14,15 @@ How to read "Kind": **ledger** = transactions anybody can open, **test** = our o
 | New: two model-driven agents on one treasury, owner requests, reuse of purchases, combined report, recording and replay, a passkey bound to one exact call, an MCP server with a budget | code | the table in [PROVENANCE.md](PROVENANCE.md), with commits |
 | Not decided by us: how the rules treat work that was already submitted elsewhere | | [PROVENANCE.md, Dates and the rules](PROVENANCE.md#dates-and-the-rules) |
 
+## Compared with similar projects
+| Claim | Kind | Source |
+|---|---|---|
+| **A shared on-chain budget for several agents is not unique to us.** AgentVault, also in Full Orbit, has one per task | code, theirs | [its contract](https://github.com/forfito10/stellar-agent-vault), read at `37d3b53`, not run by us |
+| Ours keeps the money in the smart account, and checks the limits there on every agent payment | code | [ARCHITECTURE.md](ARCHITECTURE.md#smart-account-or-vault) |
+| Ours shows the refusal of the last dollar on the ledger, five times | ledger | below |
+| The owner can approve one payment above a limit, with a passkey and ML-DSA. This protects that approval, **not the whole system** | ledger | below |
+| AgentVault refuses a repeated invoice in its contract, and has a one-command live demo. We have neither | code, theirs | the same repository |
+
 ## The recorded run, 23 December 2026
 Two agents, one task, driven by `claude-haiku-5-5`. **A person clicked Approve and signed with a passkey, by the operator's account.** The page and the ledger cannot prove who that was. Everything about this run: [PASSKEY-SHARING-RUN-2026-12-23.md](PASSKEY-SHARING-RUN-2026-12-23.md). It was made with commit `085d53e`. **The coordination and set-up changes made after it were tested offline, not in a live run.**
 
@@ -22,7 +31,7 @@ Two agents, one task, driven by `claude-haiku-5-5`. **A person clicked Approve a
 | An agent paid 2 USDC with its own key, ledger 6399544 | ledger | [3eeca8ce…](https://stellar.expert/explorer/testnet/tx/3eeca8ceed4e8729c3019b3852efb650b3d1699e80f7ed28d685c811b13682ea) |
 | 6 USDC were paid with both owner keys, once, ledger 6399571 | ledger | [651b7f1c…](https://stellar.expert/explorer/testnet/tx/651b7f1c2729310c17cdc19d9c7b5742cd978391a512bb1c14d0b22cf7d01ed9) |
 | Each agent reused the other's purchase; no third payment left the treasury | ledger, code | [the treasury](https://stellar.expert/explorer/testnet/contract/CD5RWBPJU2QTHIMS6VR5NYNJZCOIB2XHTQGXPOYYHNLD3ZKDSIFWF2O4): 40 to 32 USDC |
-| Shared budget: $1.9995208 used of $12. The owner's payment used none of it | read | `scripts/read-treasury.mjs` |
+| Shared budget: $1.9995208 used of $12. The owner's payment used none of it | recording, read | `meta.budgets` in [agent-run-v6.json](agent-run-v6.json). `scripts/read-treasury.mjs` showed the same that day; the window is 24 hours, so it shows $0 used now |
 | Network fees 0.0194234 XLM, paid by the shop's facilitator | ledger | the two transactions |
 | Model: 19 calls, 0.006179 USD at list price | server log | [model-runs.jsonl](model-runs.jsonl), last two lines |
 | **The Operations Agent's own report is incomplete:** it was sent before the 20-hour data arrived. The combined report is complete. Fixed after the run, tested offline only | recording, test | [the run](PASSKEY-SHARING-RUN-2026-12-23.md#what-went-wrong), `scripts/test-lifecycle.mjs` |
@@ -59,7 +68,8 @@ The recording shown before, of 22 December, stays in the repository: [agent-run-
 npm ci --prefix sdk --ignore-scripts && npm ci --prefix x402 --ignore-scripts
 node scripts/build-site.mjs && node scripts/serve-local.mjs 5191   # http://localhost:5191
 node --test scripts/test-coordination.mjs scripts/test-sharing.mjs scripts/test-treasury.mjs scripts/test-examples.mjs
-node scripts/check-races.mjs                                       # reads testnet, sends nothing
+node --test scripts/test-races.mjs                                  # the saved signed transactions, no network
+node scripts/check-races.mjs                                       # reads testnet, sends nothing. Until about 27 December
 ```
 Everything offline from a clean clone: `node scripts/verify.mjs --clean`. For developers: [DEVELOPERS.md](DEVELOPERS.md).
 
@@ -69,5 +79,5 @@ Everything offline from a clean clone: `node scripts/verify.mjs --clean`. For de
 - Our own facilitator settles these payments. The public x402.org one refused them, because their network fee was above its ceiling ([record](LIVE-EVAL-SHARING.md)). These are agent-policy v7 payments. One payment with the experimental v8 settled at the public one on 23 December ([record](v8-public-facilitator.json)).
 - The MCP server has not been tested with Claude Desktop or Claude Code.
 - No users, no customers, no pilot ([MARKET-VALIDATION.md](MARKET-VALIDATION.md)).
-- The shared contracts are live until 21 January 2027 (nine confirmed extensions, [record](ttl-extensions.json), read again on 23 December 2026: `node scripts/contract-lifetimes.mjs`). After that, somebody has to extend or restore them.
+- The contracts the treasury uses are live until 21 January 2027 or later (nine confirmed extensions, [record](ttl-extensions.json), read again on 23 December 2026: `node scripts/contract-lifetimes.mjs`). After that, somebody has to extend or restore them.
 - **When the network forgets.** The RPC keeps a transaction for about seven days: from about 27 December (races) and 30 December (the recorded run) it no longer answers for them, and `check-evidence-testnet.mjs` then says "unverifiable", not "passed". Horizon and the explorer keep them longer, until testnet is reset. For that day [ledger-records.json](ledger-records.json) keeps ledger number, time and result of every cited transaction, and the signed envelope, result, metadata and events of the fourteen that matter most. `node --test scripts/test-races.mjs` checks these fourteen without a network: each envelope hashes to its transaction. That proves what was signed; result, metadata and events are the RPC's answer of 23 December.

@@ -67,7 +67,7 @@ function asOwner(purpose, call, fn) {
 const doing = (html = '') => { $('tr-doing').innerHTML = html; $('tr-doing').hidden = !html; if (dlg.open && html) dlgLine(html); };
 
 // ------------------------------------------------------------------ the one dialog, and the guide above the page
-// dlg.kind: 'setup' | 'start' | 'decide' | null. A locked dialog cannot be closed: something is being signed or sent, and a click elsewhere would only disturb it.
+// dlg.kind: 'setup' | 'start' | 'decide' | 'work' | null. A locked dialog cannot be closed: something is being signed or sent, and a click elsewhere would only disturb it.
 const dlg = { kind: null, locked: false, get open() { return $('tr-dlg').open; } };
 let dlgSince = 0; setInterval(() => { if (dlg.open && dlg.locked) $('tr-dlg-time').textContent = `${Math.round((Date.now() - dlgSince) / 1000)} s`; }, 1000);
 function dlgLine(html) { $('tr-dlg-line').innerHTML = html; $('tr-dlg-now').hidden = !html; }
@@ -86,7 +86,7 @@ let shownAsk = new Set();
 function bringDecision(again = false) {
   const open = busy ? waitingNow() : [];
   if (!open.length) { if (dlg.kind === 'decide') closeDlg(); return; }
-  if (dlg.kind !== 'decide' && (again || open.some((q) => !shownAsk.has(q.id)))) { openDlg('decide', 'Your decision is needed', { actions: '<button class="ghost" id="tr-later" type="button">Decide later</button>' }); $('tr-dlg-body').append($('tr-inbox-card')); }
+  if (dlg.kind !== 'decide' && (again || open.some((q) => !shownAsk.has(q.id) || (real() && q.state === 'signing')))) { openDlg('decide', 'Your decision is needed', { actions: '<button class="ghost" id="tr-later" type="button">Decide later</button>' }); $('tr-dlg-body').append($('tr-inbox-card')); }
   for (const q of open) shownAsk.add(q.id);
   if (dlg.kind === 'decide') { const signing = open.some((q) => q.state === 'signing'); if (signing !== dlg.locked) { dlgLock(signing); if (signing && !$('tr-dlg-line').textContent) dlgLine('Paying what you approved. Nothing to do.'); if (!signing) dlgLine(''); } }
 }
@@ -254,22 +254,28 @@ function onEvent(script, recorder = null) {
 }
 function drawInbox() {
   drawNow();
-  const open = [...runs.flatMap((r) => r.desk.requests().filter((q) => ['waiting', 'signing'].includes(q.state)).map((q) => ({ ...q, live: true, again: r.desk.repeatOf(q.id) }))), ...loose];
+  const open = [...runs.flatMap((r) => r.desk.requests().filter((q) => ['waiting', 'signing'].includes(q.state)).map((q) => ({ ...q, live: true, again: r.desk.repeatOf(q.id) }))), ...loose], signing = open.some((q) => q.state === 'signing'); // one at a time: the others wait
   $('tr-inbox-n').textContent = open.length ? `${open.length} waiting` : 'empty'; $('tr-inbox-n').className = `pill ${open.length ? 'warn' : ''}`;
   $('tr-inbox').innerHTML = open.length ? open.map((q) => `<li class="approval"><div class="kv"><span>Asked by</span><b>${esc(AGENTS[q.agent].name)}</b><span>Pay</span><b>${esc(q.amount)} ${esc(q.symbol)}${q.item ? ` for ${esc(q.item)}` : ''}</b><span>To</span><b>${esc(who(q.to))} <code>${esc(short(q.to))}</code></b><span>Why it needs you</span><b>${esc(reason({ name: q.refusedBecause }))}</b></div>
     ${q.refusedBecause === 'RecipientNotAllowed' ? '<p class="notice">You never approved this recipient. Pay it only if you know whose address it is.</p>' : ''}${q.modelSays ? `<p class="fine">The agent says: “${esc(q.modelSays)}”</p>` : ''}${repeatHtml(q.again, q.item)}<p class="fine">Approving pays this once. It does not use the agents' budget and does not raise a limit.</p>
-    ${usesPasskey() ? '<p class="fine">Approve opens your passkey prompt (Touch ID or your device lock). It signs exactly this payment, once. If you close the prompt, nothing is signed and the request waits.</p>' : real() ? '<p class="fine">Approve signs with the disposable owner keys in this tab: no passkey, no prompt.</p>' : ''}<div class="row"><button class="primary" data-ok="${esc(q.id)}" ${q.state === 'signing' ? 'disabled' : ''}>${q.again?.duplicate ? 'Approve and buy it again' : 'Approve this payment'}</button><button class="secondary" data-no="${esc(q.id)}" ${q.state === 'signing' ? 'disabled' : ''}>Decline</button></div></li>`).join('') : '<li class="empty">When an agent needs more than its limits allow, the exact payment waits here.</li>';
+    ${usesPasskey() ? '<p class="fine">Approve opens your passkey prompt (Touch ID or your device lock). It signs exactly this payment, once. If you close the prompt, nothing is signed and the request waits.</p>' : real() ? '<p class="fine">Approve signs with the disposable owner keys in this tab: no passkey, no prompt.</p>' : ''}<div class="row"><button class="primary" data-ok="${esc(q.id)}" ${signing ? 'disabled' : ''}>${q.again?.duplicate ? 'Approve and buy it again' : 'Approve this payment'}</button><button class="secondary" data-no="${esc(q.id)}" ${signing ? 'disabled' : ''}>Decline</button></div></li>`).join('') : '<li class="empty">When an agent needs more than its limits allow, the exact payment waits here.</li>';
   bringDecision(); drawGuide();
 }
+const CANCELLED = 'Approval cancelled: nothing was signed. The request is waiting again.';
 async function decide(id, what) {
   const r = runs.find((x) => x.desk.requests().some((q) => q.id === id));
   const q0 = r?.desk.requests().find((q) => q.id === id), terms = q0 ? `pay ${q0.amount} ${q0.symbol} to ${who(q0.to)} for ${q0.item}, once` : 'this exact payment, once';
-  if (r) { const p = what === 'approve' ? asOwner(terms, () => ownerCall(saved.state.session, 'pay', q0), () => r.desk.decide(id, what, { method: ownerMethod() })) : r.desk.decide(id, what); drawInbox(); const x = await p; if (x?.cancelled) doing('Approval cancelled: nothing was signed. The request is waiting again.'); drawInbox(); } else {
+  if (r) { const p = what === 'approve' ? asOwner(terms, () => ownerCall(saved.state.session, 'pay', q0), () => r.desk.decide(id, what, { method: ownerMethod() })) : r.desk.decide(id, what); drawInbox(); const x = await p; if (x?.cancelled) doing(CANCELLED); drawInbox(); } else {
     const q = loose.find((x) => x.id === id); if (!q) return; loose = loose.filter((x) => x !== q); // taken out first: a second click finds nothing
-    if (what === 'approve') { let x; if (real()) doing('Signing with both owner keys and sending…'); try { x = { ...await asOwner(`pay ${q.amount} ${q.symbol} to ${who(q.to)}, once`, () => ownerCall(saved.state.session, 'pay', q), () => bank.ownerPay(q)), agent: q.agent, authorizedBy: 'owner' }; } catch (e) { doing(); addLine('owner', `Not sent: ${String(e.message).slice(0, 200)}`, { cls: 'no' }); drawInbox(); return drawOpen(); } doing(); keep(x); addLine('settlement', isPaid(x) ? `You paid ${x.amount} ${x.symbol} to ${who(x.to)}. The agents' budgets did not change.` : x.fundsMoved === null ? 'Sent, and the outcome is not known yet. It is not sent again.' : `Not paid: ${reason(x)}`, { cls: isPaid(x) ? 'ok' : 'no', hash: x.hash }); } else addLine('owner', `You declined ${q.amount} ${q.symbol}. Nothing was paid.`);
-    await drawTreasury();
+    if (what === 'approve') { let x; try { x = { ...await asOwner(`pay ${q.amount} ${q.symbol} to ${who(q.to)}, once`, () => ownerCall(saved.state.session, 'pay', q), () => bank.ownerPay(q)), agent: q.agent, authorizedBy: 'owner' }; } catch (e) { if (e.code === 'passkey-cancelled') { loose.push(q); drawInbox(); return doing(CANCELLED); } doing(); addLine('owner', `Not sent: ${String(e.message).slice(0, 200)}`, { cls: 'no' }); drawInbox(); return drawOpen(); } doing(); keep(x); addLine('settlement', isPaid(x) ? `You paid ${x.amount} ${x.symbol} to ${who(x.to)}. The agents' budgets did not change.` : x.fundsMoved === null ? 'Sent, and the outcome is not known yet. It is not sent again.' : `Not paid: ${reason(x)}`, { cls: isPaid(x) ? 'ok' : 'no', hash: x.hash }); } else addLine('owner', `You declined ${q.amount} ${q.symbol}. Nothing was paid.`);
+    await drawTreasury(); if (what === 'approve') $('tr-line').lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   drawInbox(); drawOpen();
+}
+/** Approve: during a run the decision window locks itself. A payment from the challenge gets the same lock here. */
+function approve(id, b) {
+  const q = loose.find((x) => x.id === id); if (!q) return decide(id, 'approve');
+  return guard(b, () => decide(id, 'approve'), `Paying ${q.amount} ${q.symbol} to ${who(q.to)}`, `${usesPasskey() ? 'Preparing the exact payment. Your passkey asks you in a moment.' : 'Signing with both owner keys and sending.'} Keep this tab open.`);
 }
 const pairs = (o) => Object.entries(o).map(([k, v]) => `${v} ${k}`).join(' and ') || 'nothing';
 const econ = (title, e, you = true) => `${title ? `<h3>${esc(title)}</h3>` : ''}<div class="kv"><span>Purchases</span><b>${e.purchases}</b><span>Paid from its own budget</span><b>${esc(pairs(e.spentByAgent))}</b><span>Paid on ${you ? 'your' : 'the owner\'s'} approval</span><b>${esc(pairs(e.spentByOwner))}${Object.keys(e.spentByOwner).length ? '<br><small>not from the agent\'s or the shared budget</small>' : ''}</b><span>Network fees</span><b>${esc(e.networkFees.text)}</b>
@@ -377,7 +383,12 @@ async function control(what, agent) {
   if (real()) doing('Signing as the owner. Waiting for Stellar testnet…'); let r; try { const b = need(); r = usesPasskey() ? await asOwner({ suspend: 'suspend all agents', resume: 'let the agents pay again', revoke: `revoke ${AGENTS[agent]?.name} for good` }[what], () => ownerCall(saved.state.session, what, agent), () => b[what](agent)) : await b[what](agent); } catch (e) { doing(`Not done: ${esc(String(e.message).slice(0, 160))}`); throw e; }
   doing(r?.hash ? `${{ suspend: 'All agents are suspended.', resume: 'The agents may pay again.', revoke: `${esc(AGENTS[agent]?.name)} is revoked for good.` }[what]} ${link(r.hash, 'See the transaction')}` : ''); await drawTreasury();
 }
-async function guard(btn, fn) { if (busy) return; busy = true; drawGuide(); btn.classList.add('busy'); try { await fn(); } catch (e) { doing(esc(String(e.message).slice(0, 300))); $('tr-doing').scrollIntoView({ behavior: 'smooth', block: 'center' }); } busy = false; drawGuide(); btn.classList.remove('busy'); drawOpen(); }
+/** One action at a time. On testnet a locked window covers the page from the click until the answer: signing and sending take a while, and a click elsewhere would disturb them. */
+async function guard(btn, fn, title = 'Working on Stellar testnet', line = 'Preparing the request. Keep this tab open.') {
+  if (busy) return; busy = true; drawGuide(); btn.classList.add('busy'); if (real()) openDlg('work', title, { locked: true, line }); let failed = null;
+  try { await fn(); } catch (e) { failed = e; } busy = false; if (dlg.kind === 'work') closeDlg();
+  if (failed) { doing(esc(String(failed.message).slice(0, 300))); $('tr-doing').scrollIntoView({ behavior: 'smooth', block: 'center' }); } drawGuide(); btn.classList.remove('busy'); drawOpen();
+}
 
 // ------------------------------------------------------------------ saving a run
 let lastRecording = null;
@@ -488,7 +499,7 @@ root.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled || !sim) return; const d = b.dataset;
   if (d.mode) return setMode(d.mode); if (d.env) return setEnv(d.env); if (d.settle) return settle(d.settle, b); if (b.id === 'tr-create') return create(b); if (b.id === 'tr-confirm-yes' || b.id === 'tr-confirm-no') return answerSetup?.(b.id === 'tr-confirm-yes'); if (b.id === 'tr-go') { if (dlg.kind !== 'start') return; closeDlg(); return start(remoteTurn(), false); } if (['tr-go-no', 'tr-dlg-x', 'tr-later'].includes(b.id)) return closeDlg(); if (b.id === 'tr-guide-go') return bringDecision(true); if (b.id === 'tr-again') return create($('tr-create'));
   if (b.id === 'tr-to-task') { closeDlg(); if (mode !== 'live') await setMode('live'); $('tr-live').scrollIntoView({ behavior: 'smooth', block: 'start' }); return $('tr-task').focus({ preventScroll: true }); } if (d.tr === 'replay') return setMode('replay'); if (d.tr === 'script') return start(localTurn(scriptProvider), true);
-  if (d.ok) return decide(d.ok, 'approve'); if (d.no) return decide(d.no, 'decline'); if (d.offer) { b.disabled = true; offer(receipts[Number(d.offer)]); return $('tr-inbox-card').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  if (d.ok) return approve(d.ok, b); if (d.no) return decide(d.no, 'decline'); if (d.offer) { b.disabled = true; offer(receipts[Number(d.offer)]); return $('tr-inbox-card').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   if (d.revoke) return guard(b, () => control('revoke', d.revoke)); if (d.try) return guard(b, async () => show(await TRY[d.try][1]()));
   if (d.race) return drawRaces(Number(d.race)); if (b.id === 'tr-last') return guard(b, lastDollar); if (b.id === 'tr-stop') return stopper?.abort(); if (b.id === 'tr-rp-play') return player && (player.playing ? player.pause() : player.play()); if (b.id === 'tr-rp-skip') return player?.skip(); if (b.id === 'tr-rp-restart') return restart(); if (b.id === 'tr-save') return save(); if (b.id === 'tr-reset') { if (!real()) return setMode(mode); if (busy || bank?.open().length || !confirm('Forget this test treasury and make a new one? Its keys are deleted from this tab.')) return drawOpen(); saved = { env: 'testnet', ...(typeof saved.sharing === 'boolean' ? { sharing: saved.sharing } : {}) }; store(); connect(); return setMode(mode); }
   if (b.id === 'tr-suspend') return guard(b, async () => control((await need().snapshot()).suspended ? 'resume' : 'suspend'));

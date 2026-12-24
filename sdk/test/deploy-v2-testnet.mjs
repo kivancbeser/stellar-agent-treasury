@@ -1,6 +1,7 @@
 // Deploys the dual-limit policy v2 (and the TEST-ONLY settable oracle fixture) to NEW testnet addresses.
 // Existing deployments are not touched. A throwaway Friendbot deployer is used; its key is never stored.
-//   node test/deploy-v2-testnet.mjs   -> writes ../deployments/testnet-v2.json
+//   E2E_TESTNET_WRITE=1 node test/deploy-v2-testnet.mjs   -> writes ../deployments/testnet-v2.json
+import './lib/testnet-gate.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Operation, Address, xdr, scValToNative, hash } from '@stellar/stellar-sdk';
 import { hex } from '../src/index.js';

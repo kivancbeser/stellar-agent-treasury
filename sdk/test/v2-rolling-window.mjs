@@ -1,13 +1,14 @@
 // Rolling-window verification for the dual-limit policy v2 on testnet: a REAL passkey-only payment after 24 h.
 // Test keys (software passkey secret + ML-DSA seed, testnet only) live in the macOS Keychain, never in files.
 //
-//   node test/v2-rolling-window.mjs prepare   # today: account, v2 rule (cap 5 XLM), spend 4.5 XLM, prove 1 more is refused
+//   E2E_TESTNET_WRITE=1 node test/v2-rolling-window.mjs prepare   # today: account, v2 rule (cap 5 XLM), spend 4.5 XLM, prove 1 more is refused
 //   node test/v2-rolling-window.mjs status    # when it becomes eligible (UTC and CET)
 //   node test/v2-rolling-window.mjs verify    # after the eligibility time: resumable, appends results, never edits earlier evidence
 //
 // verify passes only if (1) the policy view reports nothing spent, (2) a passkey-only 4.5 XLM payment SUCCEEDS
 // (it would be refused with #5114 if the old 4.5 XLM still counted: 4.5 + 4.5 > 5), and (3) a further 1 XLM is refused
 // with #5114 (the new window is enforced). Before the eligibility time it changes nothing and exits 2.
+import './lib/testnet-gate.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { Address, nativeToScVal, scValToNative } from '@stellar/stellar-sdk';

@@ -1,7 +1,8 @@
 // Testnet: XLM + Circle testnet USDC under ONE shared USD allowance (dual-limit v2), each with its own unit cap.
 // Parts that move USDC need a real testnet USDC balance (holder from test/usdc-holder.mjs: `buy`, or
 // https://faucet.circle.com). Without it they are recorded as DEFERRED, never as passed.
-//   node test/multi-asset-testnet.mjs      REPORT=path.json to save
+//   E2E_TESTNET_WRITE=1 node test/multi-asset-testnet.mjs      REPORT=path.json to save
+import './lib/testnet-gate.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { xdr, Address, nativeToScVal, Operation, scValToNative } from '@stellar/stellar-sdk';
 import { TESTNET_CONTRACTS as C, V2_ASSETS, signerScVal, u32, dualLimitParams, allowanceRuleArgs, getAllowance, getUnitAllowance, inspectAccount } from '../src/index.js';

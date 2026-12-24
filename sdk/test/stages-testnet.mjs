@@ -1,5 +1,6 @@
 // Testnet: configuration changes between upgrade stages and misuse of test evidence must be refused.
-//   node test/stages-testnet.mjs      REPORT=path.json to save
+//   E2E_TESTNET_WRITE=1 node test/stages-testnet.mjs      REPORT=path.json to save
+import './lib/testnet-gate.mjs';
 import { writeFileSync } from 'node:fs';
 import { xdr, Address } from '@stellar/stellar-sdk';
 import { TESTNET_CONTRACTS as C, inspectAccount, planUpgrade, usdPolicyParams, testEvidence, verifyTestEvidence, assertPlanCurrent, signerScVal, u32 } from '../src/index.js';

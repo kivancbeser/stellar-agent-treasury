@@ -2,6 +2,7 @@
 // Passkey = Chrome DevTools WebAuthn virtual authenticator (software), NOT a device. Test funds only.
 //   (cd ../hybrid-pq-signer-media && node ../hybrid-pq-signer/sdk/test/web-v2-lifecycle.mjs)   [needs playwright]
 //   DEMO_URL=http://localhost:5175/  REPORT=docs/web-v2-lifecycle-<date>.json  SHOTS=docs/img
+import './lib/testnet-gate.mjs';
 import { createRequire } from 'node:module';
 import { visit } from './visit.mjs';
 import { writeFileSync, mkdirSync } from 'node:fs';

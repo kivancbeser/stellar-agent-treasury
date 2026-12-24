@@ -3,7 +3,8 @@
 //   - Reflector (real feed) for the normal flows;
 //   - the TEST-ONLY settable oracle fixture (deployments/testnet-v2.json) to force wrong, stale,
 //     missing and out-of-band prices. Accounts using it are never trusted by the scanner.
-//   node test/v2-testnet.mjs      REPORT=path.json to save
+//   E2E_TESTNET_WRITE=1 node test/v2-testnet.mjs      REPORT=path.json to save
+import './lib/testnet-gate.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { xdr, Address, nativeToScVal, Keypair } from '@stellar/stellar-sdk';
 import { TESTNET_CONTRACTS as C, signerScVal, u32, dualLimitParams, usdPolicyParams, allowanceRuleArgs, getAllowance, getUnitAllowance,

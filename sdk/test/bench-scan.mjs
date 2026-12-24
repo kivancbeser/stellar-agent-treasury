@@ -1,5 +1,6 @@
 // Measures inspectAccount wall time. SDK_SRC=<path to sdk/src/index.js> to benchmark another version.
 //   node test/bench-scan.mjs <account> [runs]
+import './lib/testnet-gate.mjs';
 import { Keypair } from '@stellar/stellar-sdk';
 const m = await import(process.env.SDK_SRC ?? '../src/index.js');
 const [account, runs = 3] = process.argv.slice(2);

@@ -1,8 +1,9 @@
 // Testnet USDC holder (G account with a Circle testnet USDC trustline) for multi-asset tests.
-//   node test/usdc-holder.mjs setup   -> creates it once (Friendbot + trustline), key in macOS Keychain only
+//   E2E_TESTNET_WRITE=1 node test/usdc-holder.mjs setup   -> creates it once (Friendbot + trustline), key in macOS Keychain only
 //   node test/usdc-holder.mjs buy     -> buys 20 testnet USDC with the holder's own test XLM on the testnet exchange
 //   node test/usdc-holder.mjs status  -> prints its public address and USDC balance
 // The secret is written to and read from the macOS Keychain via stdin (never argv, never files).
+import './lib/testnet-gate.mjs';
 import { execFileSync } from 'node:child_process';
 import { Keypair, Asset, Operation, TransactionBuilder, Networks, Horizon } from '@stellar/stellar-sdk';
 

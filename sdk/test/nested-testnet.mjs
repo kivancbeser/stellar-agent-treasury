@@ -1,9 +1,10 @@
 // Nested authorization against the USD tier policy, on Stellar testnet (test XLM only, no keys needed):
-//   cd sdk && node test/nested-testnet.mjs        [REPORT=path.json]
+//   cd sdk && E2E_TESTNET_WRITE=1 node test/nested-testnet.mjs        [REPORT=path.json]
 // A test-fixture contract (contracts/test-forwarder) moves the account's XLM from inside its own call.
 // The SDK's own signer refuses to sign anything but the requested direct call, so this test builds and
 // signs the authorization entries itself — as an attacker or a third-party dApp could.
 // Software P-256 passkey (real WebAuthn assertion format, not a device); keys in memory only.
+import './lib/testnet-gate.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Keypair, Operation, Address, nativeToScVal, scValToNative, xdr, hash } from '@stellar/stellar-sdk';
 import { p256 } from '@noble/curves/nist.js';

@@ -72,4 +72,4 @@ jobs:
         with:
           node-version: 22
       - working-directory: sdk
-        run: npm ci --ignore-scripts && node examples/scan-upgrade-protect.mjs && node test/approvals-testnet.mjs && node test/stages-testnet.mjs
+        run: npm ci --ignore-scripts && node examples/scan-upgrade-protect.mjs && export E2E_TESTNET_WRITE=1 && node test/approvals-testnet.mjs && node test/stages-testnet.mjs

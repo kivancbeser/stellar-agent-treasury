@@ -1,8 +1,9 @@
 // Adversarial account configurations on Stellar testnet (test XLM only, no keys needed):
-//   cd sdk && node test/security-testnet.mjs        [REPORT=path.json]
+//   cd sdk && E2E_TESTNET_WRITE=1 node test/security-testnet.mjs        [REPORT=path.json]
 // Each case builds a real OZ v0.8.0 account, shows on-chain whether the passkey ALONE can act, and checks
 // that the scanner never calls such an account protected. Plus: concurrent spending against one allowance.
 // Software P-256 passkey (real WebAuthn assertion format, not a device); keys in memory only.
+import './lib/testnet-gate.mjs';
 import { writeFileSync } from 'node:fs';
 import { Keypair, Operation, Address, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { p256 } from '@noble/curves/nist.js';

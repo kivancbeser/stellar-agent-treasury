@@ -1,6 +1,7 @@
 // Reproduction (Stellar testnet, isolated throwaway accounts): does a SEP-41 token allowance granted
 // while the account was passkey-only survive the add → test → protect → tighten upgrade?
-//   node test/approvals-testnet.mjs        REPORT=path.json to save
+//   E2E_TESTNET_WRITE=1 node test/approvals-testnet.mjs        REPORT=path.json to save
+import './lib/testnet-gate.mjs';
 import { writeFileSync } from 'node:fs';
 import { Keypair, Address, nativeToScVal, Operation } from '@stellar/stellar-sdk';
 import { TESTNET_CONTRACTS as C, inspectAccount, planUpgrade, usdPolicyParams, corruptSigner, getAllowance, testEvidence, verifyTestEvidence, assertPlanCurrent, discoverApprovals, revokeApprovalStep } from '../src/index.js';

@@ -37,8 +37,10 @@ const day = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', mon
 const NAMES = { research: 'Research Agent', operations: 'Operations Agent' };
 const refusal = (x) => `${esc(x.name ?? 'refused')}${x.code ? ` #${esc(x.code)}` : ''}`;
 
+/** The agent, with the coin it got or the stop it met. Decoration only: the words next to it say the same. */
+const face = (x) => `<svg viewBox="0 0 112 112" aria-hidden="true"><g class="bot ${x.agent === 'research' ? 'r' : 'o'}" transform="translate(50 66)"><g><path class="ln" d="M0-46v-12"/><circle class="tip" cy="-60" r="5"/><rect class="body" x="-40" y="-46" width="80" height="62" rx="20"/><rect class="face" x="-28" y="-34" width="56" height="34" rx="13"/><g class="eyes"><circle cx="-11" cy="-17" r="5"/><circle cx="11" cy="-17" r="5"/></g><path class="body" d="M-26 22h52a10 10 0 0 1 10 10v8h-72v-8a10 10 0 0 1 10-10z"/></g></g>${isPaid(x) ? '<circle class="drop" cx="92" cy="88" r="17"/>' : '<circle class="stopmark" cx="92" cy="88" r="17"/><path class="bar2" d="M84 88h16"/>'}</svg>`;
 const card = (x) => `<div class="tr-race-req ${isPaid(x) ? 'yes' : 'no'}"><b>${esc(NAMES[x.agent] ?? x.agent)}</b><span>asked for ${esc(x.amount)} ${esc(x.symbol)}</span>
-  <strong>${isPaid(x) ? 'Paid' : 'Not paid'}</strong><span class="fine">${isPaid(x) ? 'Transfer confirmed' : refusal(x)}</span><span class="fine">${usd(x.ownLeft)} was left in its own budget</span><span class="fine">Transaction ${tx(x.hash)}</span></div>`;
+  <strong>${isPaid(x) ? 'Paid' : 'Not paid'}</strong><span class="fine">${isPaid(x) ? 'Transfer confirmed' : refusal(x)}</span><span class="fine">${usd(x.ownLeft)} was left in its own budget</span><span class="fine">Transaction ${tx(x.hash)}</span>${face(x)}</div>`;
 function line(g, i, on) {
   const p = g.requests.find(isPaid), n = g.requests.find((x) => x !== p);
   return `<tr class="${on ? 'on' : ''}"><td>${esc(p.ledger)}</td><td>${usd(g.before)} to ${usd(g.after)}</td><td>${esc(NAMES[p.agent])} ${tx(p.hash)}</td><td>${esc(NAMES[n.agent])} ${tx(n.hash)}</td><td>${refusal(n)}</td><td><button class="ghost xs" type="button" data-race="${i}" ${on ? 'disabled' : ''}>Show</button></td></tr>`;

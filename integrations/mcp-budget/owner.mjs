@@ -7,18 +7,17 @@
 //   node integrations/mcp-budget/owner.mjs decline <id> [reason]
 //   node integrations/mcp-budget/owner.mjs check <id>                              asks the ledger about an approval with an unknown outcome
 //   node integrations/mcp-budget/owner.mjs suspend | resume | revoke
-// Approving reads one line from standard input and pays only if it is "yes".
-import { createInterface } from 'node:readline';
+// Approving asks a person at a terminal and pays only if the answer is "yes". An answer that is piped in is refused.
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { AgentSession, payX402, readPaymentRequired, findTransfer, readAgentState, throwawayAccount } from '../../sdk/src/index.js';
+import { assertPerson, confirmYes } from './confirm.mjs';
 import { homeOf, pathsOf, readJson, writePrivate, assertPrivate, listJson } from './store.mjs';
 
 const EXPLORER = 'https://stellar.expert/explorer/testnet/tx/';
 const paths = pathsOf(homeOf()), [cmd, ...args] = process.argv.slice(2);
 const flag = (f, d) => (args.includes(f) ? args[args.indexOf(f) + 1] : d);
 const say = (...x) => console.log(...x);
-const ask = (q) => new Promise((ok) => { process.stdout.write(q); const rl = createInterface({ input: process.stdin }); let done = false; const end = (v) => { if (!done) { done = true; ok(v); rl.close(); } }; rl.once('line', (l) => end(l.trim())); rl.once('close', () => end('')); });
 
 function ownerSession() {
   const o = readJson(paths.owner);
@@ -50,8 +49,8 @@ async function setup() {
   say(`\nTreasury ${session.account}`);
   say(`Agent "${research.name}" (rule ${research.ruleId}) may pay ${research.recipients.join(', ')}; shops: ${shop}`);
   say(`Agent file: ${paths.agent}\nOwner file: ${paths.owner} (the MCP server never reads it)`);
-  say('\nAdd the server to an MCP client, for example Claude Code:');
-  say(`  claude mcp add hpq-budget -- node ${new URL('./server.mjs', import.meta.url).pathname}`);
+  say('\nSettings for Claude Desktop or Claude Code (printed only, nothing is changed):');
+  say('  node integrations/mcp-budget/client-config.mjs desktop --testnet\n  node integrations/mcp-budget/client-config.mjs code --testnet');
 }
 
 async function status() {
@@ -72,6 +71,7 @@ function pending() {
 }
 
 async function approve(id) {
+  assertPerson();
   const r = request(id), q = r.request;
   if (r.result) throw new Error(`Request ${id} was already answered: ${r.result.status}.`);
   const { s } = ownerSession();
@@ -83,7 +83,7 @@ async function approve(id) {
   say(`The seller now asks ${offer.amount} ${offer.symbol} to ${offer.requirement.payTo}${same ? ': the same terms.' : ': DIFFERENT terms. Nothing can be paid.'}`);
   if (!same) { answer(id, { status: 'declined', message: 'The seller changed its terms after the request.' }); return say('Declined: the seller changed its terms.'); }
   say('Approving signs this one transfer with both owner keys. It changes no limit and grants nothing else.');
-  if ((await ask('Type yes to approve: ')) !== 'yes') return say('Not approved. The request still waits.');
+  if (!(await confirmYes('Type yes to approve: '))) return say('Not approved. The request still waits.');
   answer(id, { status: 'paying' });
   let trace = null;
   try {

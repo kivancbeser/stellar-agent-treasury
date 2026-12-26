@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "hpq-budget-offline": {
+      "command": "/ABSOLUTE/PATH/TO/node",
+      "args": ["/ABSOLUTE/PATH/stellar-agent-treasury/integrations/mcp-budget/offline.mjs", "serve"]
+    }
+  }
+}

@@ -7,7 +7,7 @@ Three ways in, from the smallest to the largest. All use interfaces that exist i
 | You have | Use | Start here |
 |---|---|---|
 | A JavaScript agent that should be able to pay | The SDK: a smart account, one restricted key per agent | [1. SDK](#1-an-agent-in-javascript) |
-| An agent in an MCP client | The budget MCP server: five tools, no treasury key in the client | [2. MCP](#2-an-mcp-client) |
+| An agent in an MCP client | The budget MCP server: seven tools, no treasury key in the client | [2. MCP](#2-an-mcp-client) |
 | An app that runs several agents | The desk and the registry on top of the SDK: shared purchases, owner requests | [3. Team](#3-an-app-with-several-agents) |
 
 What each part needs:
@@ -59,7 +59,9 @@ The server speaks MCP over stdio. It holds the agent's restricted key; the owner
 { "hpq-budget": { "command": "node", "args": ["/ABSOLUTE/PATH/stellar-agent-treasury/integrations/mcp-budget/server.mjs"] } }
 ```
 
-**Tested with:** a scripted MCP client, and a program that hands the tools to Claude Haiku 5.5 through the API. **Not tested:** Claude Desktop, Claude Code or any other product as the client. The configuration above follows the common format, no more than that.
+**Tested with:** a scripted MCP client, and a program that hands the tools to Claude Haiku 5.5 through the API. Claude Code 2.1.358 connects to the offline server. **Not tested:** a conversation in Claude Desktop or Claude Code. `node integrations/mcp-budget/client-config.mjs desktop` prints the settings with your paths; [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md) has the steps for both.
+
+Without a testnet treasury: `node integrations/mcp-budget/offline.mjs` shows the whole path in one command.
 
 ## 3. An app with several agents
 ```bash

@@ -154,7 +154,7 @@ A public site has no AI model key: there the agents run as a recording, a simula
 | Demonstration 2: passkey and ML-DSA-65, 24 December 2026 | **A separate execution, with another treasury and no AI model.** The author set it up on the public site and approved one payment with their own passkey and an ML-DSA-65 key ([record](docs/full-orbit/PASSKEY.md#not-done)) |
 | Tested offline only | Coordination, the fix for that report and the window that locks the page during a payment or an approval |
 | Passkey approval | Proves that a registered key signed exactly that payment. It does not prove a fingerprint or who the person was ([what was checked](docs/full-orbit/PASSKEY-SHARING-RUN-2026-12-23.md)) |
-| MCP servers | Not tested with Claude Desktop or Claude Code |
+| MCP servers | Claude Code 2.1.358 connects to the offline budget server. No conversation with Claude Desktop or Claude Code tested yet ([details](integrations/mcp-budget/CLIENTS.md)) |
 | x402 | v7 payments settle through our own facilitator; the public x402.org one refused their network fee. One v8 payment [settled there](https://stellar.expert/explorer/testnet/tx/2d480cc8337a15ebc7da255c8648c2b9fa94119f6b2a1785e617dd1132b18573) ([record](docs/full-orbit/v8-public-facilitator.json)) |
 | Limits of the design | 16 payments per agent and 64 per account in 24 hours. A missing or old Reflector price stops the payment. Testnet fees [change a lot](docs/full-orbit/V8-ECONOMICS.md) |
 | Key custody | The demo keeps agent keys and the second owner key in the browser. A product needs real key custody |

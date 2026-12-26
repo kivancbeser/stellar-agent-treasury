@@ -148,7 +148,7 @@
       <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/full-orbit/DEVELOPERS.md" target="_blank" rel="noopener"><b>JavaScript SDK ↗</b><span>Create agents, set limits, pay and revoke.</span></a></li>
       <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/x402/README.md" target="_blank" rel="noopener"><b>x402 payments ↗</b><span>Agents pay over HTTP, inside their limits. Needs our own facilitator.</span></a></li>
       <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/v030/MCP.md" target="_blank" rel="noopener"><b>Read-only policy MCP server ↗</b><span>Answers "may I pay this?". Holds no signing key.</span></a></li>
-      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/integrations/mcp-budget/README.md" target="_blank" rel="noopener"><b>Budget MCP server, experimental ↗</b><span>Pays with a restricted agent key. Not yet tested with Claude Desktop or Claude Code.</span></a></li>
+      <li><a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/integrations/mcp-budget/README.md" target="_blank" rel="noopener"><b>Budget MCP server, experimental ↗</b><span>Pays with a restricted agent key. No session with Claude Desktop yet.</span></a></li>
     </ul>
     </details>
     <details class="fold" id="integ"><summary>Technical foundations</summary>
@@ -178,7 +178,7 @@
       <div><dt>Races</dt><dd>Real transactions, requested by a script, not by AI.</dd></div>
       <div><dt>AI run</dt><dd>One recording, 23 December, commit 085d53e. Passkey + ML-DSA-44.</dd></div>
       <div><dt>ML-DSA-65</dt><dd>Separate testnet demonstration with a passkey, 24 December. No AI.</dd></div>
-      <div><dt>MCP servers</dt><dd>Not tested with Claude Desktop or Claude Code.</dd></div>
+      <div><dt>MCP servers</dt><dd>Not used in a Claude Desktop or Claude Code session yet.</dd></div>
     </dl>
     <ul class="key"><li><span class="mode live">LIVE TESTNET</span> Real test transactions</li><li><span class="mode rec">RECORDED REPLAY</span> They happened earlier</li><li><span class="mode sim">SIMULATION</span> Only in this page</li></ul>
   </section>
@@ -699,9 +699,9 @@ npm install ./stellar-agent-treasury/sdk</pre><button class="ghost xs" data-copy
       <div><h3>JavaScript SDK</h3><p><code>AgentSession</code> creates agents, pays, asks for approval and revokes. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/examples/agent-treasury-starter/README.md" target="_blank" rel="noopener">Two-agent example ↗</a> · <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/sdk/index.d.ts" target="_blank" rel="noopener">Types ↗</a></p></div>
       <div><h3>x402 payments</h3><p>Agents buy over HTTP 402 inside their limits, with the official libraries. Agent payments need a self-hosted facilitator for now. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/x402/README.md" target="_blank" rel="noopener">Guide ↗</a></p></div>
       <div><h3>Read-only policy MCP server</h3><p>Eight tools that inspect permissions, read what is left and evaluate a proposed payment. It holds no signing key and cannot send anything. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/v030/MCP.md" target="_blank" rel="noopener">Set-up ↗</a></p></div>
-      <div><h3>Budget MCP server <span class="src exp">experimental</span></h3><p>Five tools that let an AI tool pay with a restricted agent key and ask the owner for more. The server never opens the file with the owner keys. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/integrations/mcp-budget/README.md" target="_blank" rel="noopener">Set-up and test records ↗</a></p></div>
+      <div><h3>Budget MCP server <span class="src exp">experimental</span></h3><p>Seven tools that let an assistant see what is for sale, pay with a restricted agent key and ask the owner for more. The server never opens the file with the owner keys. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/integrations/mcp-budget/CLIENTS.md" target="_blank" rel="noopener">Claude Desktop and Claude Code ↗</a> · <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/integrations/mcp-budget/README.md" target="_blank" rel="noopener">Set-up and test records ↗</a></p></div>
     </div>
-    <p class="fine">Both MCP servers speak the standard protocol over stdio. They have not been tested with Claude Desktop or Claude Code.</p>
+    <p class="fine">Both MCP servers speak the standard protocol over stdio. Claude Code 2.1.358 connects to the budget server. A conversation in Claude Desktop or Claude Code has not been tested yet.</p>
   </section>
   <section class="bench" id="bench" aria-labelledby="bench-h">
     <header><h2 id="bench-h">Making agent payments cheaper</h2><p>Most of an agent's network fee is storage rent. An experimental contract, v8, stores the same limits differently. We measured both on testnet.</p></header>

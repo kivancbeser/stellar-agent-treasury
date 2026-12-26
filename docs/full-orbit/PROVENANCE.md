@@ -32,7 +32,7 @@
 | **Correctness report, costs of v7 and v8, starter example** | | | 20 to 22 Dec | [CORRECTNESS.md](CORRECTNESS.md), [V8-ECONOMICS.md](V8-ECONOMICS.md) |
 
 ## Dates and the rules
-The [rules on DoraHacks](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) say that submissions open on 14 December 2026 and that only work done during the submission period is scored. The first commit of this project is from 17 December, 15:28, so all of it was written inside that period, **including the part submitted to Build Your Bridge**. The rules we read do not say whether work that was already entered elsewhere is scored. This is for the organisers to decide. We present only the last column as Full Orbit work.
+The [rules on DoraHacks](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) say that submissions open on 14 December 2026 and that only work done during the submission period is scored. The repository's recorded development history begins on 17 December, 15:28 (UTC+1), **including the part submitted to Build Your Bridge**. The rules we read do not say whether work that was already entered elsewhere is scored. This is for the organisers to decide. We present only the last column as Full Orbit work.
 
 ## Not finished, or experimental
 - **agent-policy v8** (`4729dfe`, before the line) is experimental and not the default ([open points](V8-READINESS.md)).

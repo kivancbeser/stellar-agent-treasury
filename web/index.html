@@ -109,10 +109,10 @@
     <p class="strip-own"><b>Owner</b> Passkey + post-quantum key approve one exception at a time. One key stops every agent.</p>
     <div class="versus">
       <section class="us"><h3>Stellar Agent Treasury</h3><dl><div><dt>Money</dt><dd>In the account itself</dd></div><div><dt>Shared agent budget</dt><dd>All agents, any 24 hours</dd></div><div><dt>Last-dollar race</dt><dd>Recorded 5 times: one paid, one refused</dd></div><div><dt>Above the limit</dt><dd>Owner approves that one payment</dd></div></dl></section>
-      <section><h3>AgentVault</h3><dl><div><dt>Money</dt><dd>In a vault contract</dd></div><div><dt>Shared agent budget</dt><dd>Yes, per task</dd></div><div><dt>Last-dollar race</dt><dd>Decided on-chain, shown in simulation</dd></div><div><dt>Above the limit</dt><dd>No single-payment exception</dd></div></dl></section>
-      <section><h3>Stipend</h3><dl><div><dt>Money</dt><dd>In the account itself</dd></div><div><dt>Shared agent budget</dt><dd>None found, one budget per agent</dd></div><div><dt>Last-dollar race</dt><dd>No shared budget to protect</dd></div><div><dt>Above the limit</dt><dd>The lead approves one payment</dd></div></dl></section>
+      <section><h3>AgentVault</h3><dl><div><dt>Money</dt><dd>In a vault contract</dd></div><div><dt>Shared agent budget</dt><dd>Yes, per task</dd></div><div><dt>Last-dollar race</dt><dd>Checked by its contract</dd></div><div><dt>Above the limit</dt><dd>Not identified in the reviewed version</dd></div></dl></section>
+      <section><h3>Stipend</h3><dl><div><dt>Money</dt><dd>In the account itself</dd></div><div><dt>Shared agent budget</dt><dd>Not identified in the reviewed version</dd></div><div><dt>Last-dollar race</dt><dd>Not compared</dd></div><div><dt>Above the limit</dt><dd>Team lead approves that one payment</dd></div></dl></section>
     </div>
-    <p class="fine">From their source code; we did not run them. <a href="https://github.com/forfito10/stellar-agent-vault" target="_blank" rel="noopener">AgentVault ↗</a> also refuses a repeated invoice on-chain. Here only the app does. <a href="https://github.com/Abhishek-B-R/hack-stellar-full-orbit" target="_blank" rel="noopener">Stipend ↗</a> has a one-command live demo. We do not. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/PRIOR_ART.md" target="_blank" rel="noopener">Full comparison ↗</a></p>
+    <p class="fine">From the source of <a href="https://github.com/forfito10/stellar-agent-vault" target="_blank" rel="noopener">AgentVault ↗</a> (37d3b53, 20 December 2026) and <a href="https://github.com/Abhishek-B-R/hack-stellar-full-orbit" target="_blank" rel="noopener">Stipend ↗</a> (a5d0e4b, 25 December 2026). We did not run them. Both have a one-command live demo, and AgentVault refuses a repeated invoice on-chain; here only the app does. <a href="https://github.com/kivancbeser/stellar-agent-treasury/blob/main/docs/PRIOR_ART.md" target="_blank" rel="noopener">Full comparison ↗</a></p>
   </section>
 
   <section class="band" aria-labelledby="gate-h">
@@ -176,7 +176,8 @@
       <div><dt>Post-quantum</dt><dd>Protects owner approvals and rule changes, not the whole system.</dd></div>
       <div><dt>Policy</dt><dd>v7 is the default. v8 is experimental.</dd></div>
       <div><dt>Races</dt><dd>Real transactions, requested by a script, not by AI.</dd></div>
-      <div><dt>AI run</dt><dd>One recording, made with commit 085d53e. The newer set-up ran on testnet on 24 December, without AI.</dd></div>
+      <div><dt>AI run</dt><dd>One recording, 23 December 2026, commit 085d53e. The owner used a passkey and ML-DSA-44.</dd></div>
+      <div><dt>ML-DSA-65</dt><dd>Used with a passkey on 24 December 2026, in a separate testnet demonstration without AI.</dd></div>
       <div><dt>MCP servers</dt><dd>Not tested with Claude Desktop or Claude Code.</dd></div>
     </dl>
     <ul class="key"><li><span class="mode live">LIVE TESTNET</span> Real test transactions</li><li><span class="mode rec">RECORDED REPLAY</span> They happened earlier</li><li><span class="mode sim">SIMULATION</span> Only in this page</li></ul>

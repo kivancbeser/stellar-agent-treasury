@@ -14,17 +14,31 @@ How to read "Kind": **ledger** = transactions anybody can open, **test** = our o
 | New: two model-driven agents on one treasury, owner requests, reuse of purchases, combined report, recording and replay, a passkey bound to one exact call, an MCP server with a budget | code | the table in [PROVENANCE.md](PROVENANCE.md), with commits |
 | Not decided by us: how the rules treat work that was already submitted elsewhere | | [PROVENANCE.md, Dates and the rules](PROVENANCE.md#dates-and-the-rules) |
 
+## Two separate demonstrations
+They are different executions, with different treasuries. Neither one shows everything.
+
+| | 23 December 2026 | 24 December 2026 |
+|---|---|---|
+| Shows | Two model-driven agents, data reuse, an owner approval | A treasury set up on the public site, agent limits, an owner approval |
+| AI model | Yes, `claude-haiku-5-5` | **None** |
+| Owner's keys | A person's passkey and ML-DSA-44 | The author's passkey and **ML-DSA-65** |
+| Owner's payment | 6 USDC, [651b7f1c…](https://stellar.expert/explorer/testnet/tx/651b7f1c2729310c17cdc19d9c7b5742cd978391a512bb1c14d0b22cf7d01ed9) | 4.5 USDC, [32c48cfe…](https://stellar.expert/explorer/testnet/tx/32c48cfef34f0bf8e36360a819fd53f706bba0f39537930eed452c2e113b915f) |
+| Treasury | [CD5RWBPJ…](https://stellar.expert/explorer/testnet/contract/CD5RWBPJU2QTHIMS6VR5NYNJZCOIB2XHTQGXPOYYHNLD3ZKDSIFWF2O4) | [CAPKBPUA…](https://stellar.expert/explorer/testnet/contract/CAPKBPUAF35C3SRUK36SN2XWTTKGPXQMDMN75AUJP4DGMGKNZNHOFDEY) |
+| On the site | Yes, the recorded replay and the judge tour | No replay |
+| Record | [the run](PASSKEY-SHARING-RUN-2026-12-23.md) | [PASSKEY.md](PASSKEY.md#not-done), [key size](../v030/AUTHORIZATION_MATRIX.md#which-ml-dsa-size) |
+
 ## Compared with similar projects
 | Claim | Kind | Source |
 |---|---|---|
-| **A shared on-chain budget for several agents is not unique to us.** AgentVault, also in Full Orbit, has one per task | code, theirs | [its contract](https://github.com/forfito10/stellar-agent-vault), read at `37d3b53`, not run by us |
+| **A shared on-chain budget for several agents is not unique to us.** AgentVault, also in Full Orbit, has one per task | code, theirs | [its contract](https://github.com/forfito10/stellar-agent-vault), read at `37d3b53` (20 December 2026), not run by us |
 | Ours keeps the money in the smart account, and checks the limits there on every agent payment | code | [ARCHITECTURE.md](ARCHITECTURE.md#smart-account-or-vault) |
 | Ours shows the refusal of the last dollar on the ledger, five times | ledger | below |
 | The owner can approve one payment above a limit, with a passkey and ML-DSA. This protects that approval, **not the whole system** | ledger | below |
 | AgentVault refuses a repeated invoice in its contract, and has a one-command live demo. We have neither | code, theirs | the same repository |
+| Stipend keeps the money in a smart account too, with a USD budget per agent and one-time approval by passkey. A budget for all agents together was not identified in the reviewed version | code, theirs | [its contract](https://github.com/Abhishek-B-R/hack-stellar-full-orbit), read at `a5d0e4b` (25 December 2026), not run by us |
 
 ## The recorded run, 23 December 2026
-Two agents, one task, driven by `claude-haiku-5-5`. **A person clicked Approve and signed with a passkey, by the operator's account.** The page and the ledger cannot prove who that was. Everything about this run: [PASSKEY-SHARING-RUN-2026-12-23.md](PASSKEY-SHARING-RUN-2026-12-23.md). It was made with commit `085d53e`. **The coordination and set-up changes made after it were tested offline, not in a live run.**
+Two agents, one task, driven by `claude-haiku-5-5`. **A person clicked Approve and signed with a passkey, by the operator's account.** The page and the ledger cannot prove who that was. Everything about this run: [PASSKEY-SHARING-RUN-2026-12-23.md](PASSKEY-SHARING-RUN-2026-12-23.md). It was made with commit `085d53e`. **No AI run was made with the coordination and set-up changes that came after it.** The new set-up was used on 24 December, without a model.
 
 | Claim | Kind | Source |
 |---|---|---|
@@ -61,7 +75,7 @@ The recording shown before, of 22 December, stays in the repository: [agent-run-
 |---|---|---|
 | A passkey signs only the call shown on the page; another amount, payee or function gets no prompt | test | `sdk/test/passkey-binding.mjs`, [PASSKEY.md](PASSKEY.md) |
 | The deployed verifier checks signature, digest and the user-verified flag | read | `sdk/test/passkey-verifier-sim.mjs`, [record](passkey-verifier-sim.json) |
-| A person approved three testnet payments with their own passkey, one of them in a run with data reuse ([record](PASSKEY-SHARING-RUN-2026-12-23.md)). Who touched the device, and how it checked them, is not provable | ledger | [PASSKEY-RUN-2026-12-23.md](PASSKEY-RUN-2026-12-23.md) |
+| On 23 December a person approved three testnet payments with their own passkey and ML-DSA-44, one of them in the run with data reuse ([record](PASSKEY-SHARING-RUN-2026-12-23.md)). On 24 December the author approved one more, with ML-DSA-65 and no AI model ([record](PASSKEY.md#not-done)). Who touched the device, and how it checked them, is not provable | ledger | [PASSKEY-RUN-2026-12-23.md](PASSKEY-RUN-2026-12-23.md) |
 
 ## Reproduce it
 ```bash

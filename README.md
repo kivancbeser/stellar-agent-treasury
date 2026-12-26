@@ -75,7 +75,7 @@ for c in ml-dsa-verifier usd-tier-policy dual-limit-policy agent-policy agent-br
 A payment that is already over a limit is normally refused before it is sent, so it has no transaction. The races are different: both requests looked fine when they were sent, and the ledger decided. If the explorer is slow, `npm ci --prefix scripts --ignore-scripts && node --test scripts/test-races.mjs` checks the saved signed transactions. Only the install needs a network. Every other claim: [evidence map](docs/full-orbit/EVIDENCE-MAP.md).
 
 ## Prior Work Boundary
-**All code in this project was written from 17 December 2026, inside the submission period.** The first part, Hybrid PQ Signer, was also entered in Build Your Bridge on 19 December. It includes all of the contracts. The multi-agent treasury was built on top of it from 20 December.
+**The repository's recorded development history begins on 17 December 2026.** Its technical foundation, Hybrid PQ Signer, was also submitted to Build Your Bridge, on 19 December. It includes all of the contracts. Development of the multi-agent treasury began on 20 December.
 
 | | Hybrid PQ Signer (also in Build Your Bridge) | Stellar Agent Treasury (only in Full Orbit) |
 |---|---|---|
@@ -91,17 +91,17 @@ The rules we read do not say how work that was also entered elsewhere is scored.
 ## What is different here
 **The limit covers the team, not only each agent.** Two agents can each stay within their own limit and still overspend together. Our contract checks one shared budget on every agent payment. We recorded five races for the last dollar on the ledger: each time one was paid and one was refused.
 
-Other Full Orbit projects have parts of this. We read the contract source of the three below (`a5d0e4b`, `6330f0b`, `37d3b53`) and did not run them.
+Several Full Orbit projects work on agent spending, each with its own strengths. This table covers only the versions we reviewed. We read their contract source and README and did not run them; they may have changed since.
 
-| | [Stipend](https://github.com/Abhishek-B-R/hack-stellar-full-orbit), [Quasar](https://github.com/gifarz/quasar) | [AgentVault](https://github.com/forfito10/stellar-agent-vault) | **Stellar Agent Treasury** |
-|---|---|---|---|
-| Where the money is | In a smart account | In a vault contract, after a deposit | In a smart account |
-| Budget in USD | Yes, per agent | No, in token units | **Yes, per agent and for all agents together** |
-| Shared agent budget | We found none | Yes, per task | **Yes, per account, over any 24 hours** |
-| Two requests for the last dollar | No shared budget to protect | Decided on-chain. Its README shows refusals from simulation | **Five recorded races: one paid, one refused, same ledger** |
-| Payment above the limit | Stipend: the lead approves one payment with a passkey | No single-payment exception | The owner approves one payment with a passkey **and a post-quantum ML-DSA key** |
-| Same invoice twice | Not compared | **Refused by the contract** | Stopped by our app only, not by the contract |
-| One-command live demo | **Stipend: yes** | **Yes** | No. The live demo runs in the browser |
+| | **Stellar Agent Treasury** | [Stipend](https://github.com/Abhishek-B-R/hack-stellar-full-orbit) `a5d0e4b`, 25 Dec 2026 | [Quasar](https://github.com/gifarz/quasar) `6330f0b`, 26 Dec 2026 | [AgentVault](https://github.com/forfito10/stellar-agent-vault) `37d3b53`, 20 Dec 2026 |
+|---|---|---|---|---|
+| Where the money is | Smart account | Smart account | Smart account | Vault contract |
+| Budget for each agent | USD, any 24 hours | USD, 30-day period | USD and token limits | Token limits, UTC day |
+| One budget for all agents | **Yes, per account, in USD** | Not identified in the reviewed version | Not identified in the reviewed version | Yes, per task |
+| Two agents ask for the last dollar | **Five races recorded on the ledger** | Not compared | Not compared | Checked by its contract |
+| Payment above the limit | **Owner approves one payment: passkey and ML-DSA** | Team lead approves one payment: passkey | Not compared | Not identified in the reviewed version |
+| Same invoice twice | Stopped by our app, not by the contract | Not compared | Not compared | Refused by its contract |
+| One-command run on testnet | Not offered; the live demo is in the browser | Yes | Not compared | Yes |
 
 The post-quantum key protects the owner's exceptions and rule changes, **not the whole system**. Agent payments use classical keys. The account must be an OpenZeppelin 0.8 smart account; the demo makes one.
 
@@ -150,8 +150,9 @@ A public site has no AI model key: there the agents run as a recording, a simula
 | Policy version | v7 is the default. v8 is experimental and has no independent review |
 | Post-quantum | Owner approvals and rule changes only. **The system as a whole is not quantum-safe.** New treasuries get ML-DSA-65. It approved two testnet payments: one with software keys (23 December) and [one with a passkey](https://stellar.expert/explorer/testnet/tx/32c48cfef34f0bf8e36360a819fd53f706bba0f39537930eed452c2e113b915f) (24 December). **All other testnet evidence was made with ML-DSA-44** ([details](docs/v030/AUTHORIZATION_MATRIX.md#which-ml-dsa-size)) |
 | Last-dollar races | Real testnet transactions. A script made the requests, no AI |
-| Recorded AI run | One complete run, 23 December 2026, commit `085d53e`. Not a success rate; [all model runs](docs/full-orbit/model-runs.jsonl) are listed, failures included. One agent sent its own report too early, without the 20-hour data. Fixed since |
-| Later changes | The set-up window was used on 24 December on the public site, with the author's own passkey and no AI model ([record](docs/full-orbit/PASSKEY.md#not-done)). Coordination, the fix for that report and the window that locks the page during a payment or an approval were tested offline only |
+| Demonstration 1: AI agents, 23 December 2026 | Two model-driven agents, data reuse, and a person who approved with a passkey and an ML-DSA-44 key. This is the run the site replays. One complete run, commit `085d53e`. Not a success rate; [all model runs](docs/full-orbit/model-runs.jsonl) are listed, failures included. One agent sent its own report too early, without the 20-hour data. Fixed since |
+| Demonstration 2: passkey and ML-DSA-65, 24 December 2026 | **A separate execution, with another treasury and no AI model.** The author set it up on the public site and approved one payment with their own passkey and an ML-DSA-65 key ([record](docs/full-orbit/PASSKEY.md#not-done)) |
+| Tested offline only | Coordination, the fix for that report and the window that locks the page during a payment or an approval |
 | Passkey approval | Proves that a registered key signed exactly that payment. It does not prove a fingerprint or who the person was ([what was checked](docs/full-orbit/PASSKEY-SHARING-RUN-2026-12-23.md)) |
 | MCP servers | Not tested with Claude Desktop or Claude Code |
 | x402 | v7 payments settle through our own facilitator; the public x402.org one refused their network fee. One v8 payment [settled there](https://stellar.expert/explorer/testnet/tx/2d480cc8337a15ebc7da255c8648c2b9fa94119f6b2a1785e617dd1132b18573) ([record](docs/full-orbit/v8-public-facilitator.json)) |

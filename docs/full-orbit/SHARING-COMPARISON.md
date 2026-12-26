@@ -23,10 +23,10 @@ On the site: [Agent treasury, "What does sharing change?"](https://stellar-agent
 | Spent | 8 USDC | 16 USDC |
 | Paid by the owner | 6 USDC | 12 USDC |
 | Owner approvals | 1 | 2 |
-| Shared budget left | $10 of $12 | $8 of $12 |
+| Shared budget left (the owner's payments do not use it) | $10 of $12 | $8 of $12 |
 | Agents with all their data | 2 of 2 | 2 of 2 |
 
-**What it shows.** What repeated purchases cost when two agents need the same data. That is an assumption, and it decides the result: agents that need different data save nothing. The seller must allow reuse and the data must be newer than 15 minutes. The "Condition" menu switches either off, and the difference is then zero.
+**What it shows.** What repeated purchases would cost if two agents need the same data and neither checks what the other bought. That is an assumption, and it decides the result: the difference is exactly the price of the repeated purchases, so it follows from the set-up and is no discovery. Our recorded run with sharing on had two reuses; how often this happens in real work is not known. agents that need different data save nothing. The seller must allow reuse and the data must be newer than 15 minutes. The "Condition" menu switches either off, and the difference is then zero.
 
 **What it does not show.** How often real agents need the same data, what a model would decide, or a saving in any recorded run. We publish no percentage.
 

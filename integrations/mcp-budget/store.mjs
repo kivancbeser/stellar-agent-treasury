@@ -34,7 +34,8 @@ export function appendPrivate(file, value) {
 
 export function readJson(file, fallback = null) {
   if (!existsSync(file)) return fallback;
-  return JSON.parse(readFileSync(file, 'utf8'));
+  const text = readFileSync(file, 'utf8');
+  try { return JSON.parse(text); } catch { throw new Error(`${file} is not valid JSON`); } // the parser's own message quotes the file, which may hold a key
 }
 
 /** Refuses a key file that other users of this computer can read. */

@@ -12,7 +12,7 @@ Stellar testnet only, throwaway software keys, not audited. Never use real funds
 | `list_services` | What the allowed shops sell, with a forecast for each offer. Added on 26 December |
 | `budget_status` | Limits, what is left, who it may pay, whether the owner stopped it |
 | `check_price` | The seller's price, and a forecast of whether the contract would allow it. Nothing is signed |
-| `pay` | **Buys.** Every success costs money, a repeated purchase too. Pays if the price is at most `max_amount` and the contract allows it. Returns the data and the transaction |
+| `pay` | **Buys.** What was bought before is not bought again unless the call sets `buy_again`. Pays if the price is at most `max_amount` and the contract allows it. Returns the data and the transaction |
 | `request_approval` | **Asks, buys nothing.** Asks the owner for one exact payment, with the agent's reason |
 | `approval_status` | The owner's answer, and the data if the owner paid |
 | `payment_history` | **What was bought and paid**, in every conversation: ids, totals, ledger links. No data |
@@ -26,14 +26,20 @@ Stellar testnet only, throwaway software keys, not audited. Never use real funds
 | `unknown-purchase` | No purchase has this id |
 | `waiting-for-owner`, `not-paid`, `outcome-unknown` | Not bought, or not known yet |
 | `not-delivered` | Paid, but the seller sent no data |
-| `data-not-kept` | Delivered, but there is no readable copy: bought before copies were kept, larger than 1 MB, or a damaged file |
+| `data-not-kept` | Delivered, but there is no readable copy: bought before copies were kept, larger than 1 MB, a damaged file, or a copy of another payment |
 | `not-authorized` | It belongs to another agent or treasury, and is not shared |
-| `expired` | Shared by another agent, and too old to be shared. The buyer itself still gets its own data, with a warning |
+| `expired` | Shared by another agent, and too old to be shared. The buyer itself still gets its own data, with its age and a warning |
 | `agent-stopped` | The owner suspended or revoked the agent, or its time is over |
+
+**No silent second purchase.** `pay` for an address that was bought before answers `already-bought`, with the id, the age of the data and `dataReadable`, and pays nothing. That includes purchases the owner paid, purchases without readable data, and those another agent shares. Two calls for the same address at the same moment buy it once (`in-progress`). With `buy_again: true` the agent decides to pay again. A second *request* to the owner is possible, and the owner's terminal says that the data was bought before.
+
+**Age.** Data that is read again has `freshness`: `observedAt` (its newest reading), `ageMinutes`, `current` (true, false, or null when no limit or time is known) and a `warning` unless it is current.
+
+**Copies stay until you delete them.** The server never deletes one. To remove them, delete the folder `purchases`; the payments stay in the history, and reading answers `data-not-kept`.
 
 **Another agent's purchase** is handed over only if the owner switched on sharing, both agents work on the same named task, the seller's licence allows reuse, the owner lets this agent read this kind of data, and it is at most 15 minutes old (network data: 10). These are the rules of the [web treasury](../../docs/full-orbit/AGENT-SHARING.md). Sharing is off by default. It can be tried offline: `offline.mjs serve --agent operations --share <task>`. The testnet set-up makes one agent per folder and has no command that switches sharing on.
 
-These rules are kept by this software, not by a contract. A program that can read the files on this computer can read the copies.
+All these rules are kept by this software, not by a contract. The check for calls at the same moment works inside one running server, not between two. A program that can read the files on this computer can read the copies.
 
 No tool can change a limit, a recipient, a rule or a key. The server holds the agent's restricted key and a throwaway fee payer; the owner keys are in another file that the server never opens, and it refuses to start if the agent file contains them.
 

@@ -81,9 +81,10 @@ The recording shown before, of 22 December, stays in the repository: [agent-run-
 ## Tools for developers
 | Claim | Kind | Source |
 |---|---|---|
-| The code that the Developers page writes runs, and its limits pass the SDK's checks. The testnet example was run against a stand-in for the network, not on testnet | test | `scripts/test-policy-code.mjs` |
+| The code that the Developers page writes runs, and its limits pass the SDK's checks. It keeps the chosen recipient and works for every allowed agent name. The testnet example was run against a stand-in for the network, not on testnet | test | `scripts/test-policy-code.mjs` |
 | An MCP client can find offers, pay inside its limits, ask the owner and list its payments, offline | test | `integrations/mcp-budget/test.mjs`, `node integrations/mcp-budget/offline.mjs` |
 | An agent can read again what it or the owner bought, in a later conversation, without a payment. Another agent cannot, unless the owner, the licence, the task and the age allow it | test | `integrations/mcp-budget/test.mjs`, [rules](../../integrations/mcp-budget/README.md#reading-a-purchase-again) |
+| The budget MCP server does not pay again for data that was bought before, unless the call says so. A rule of the server, not of the contract | test | `integrations/mcp-budget/test.mjs`, [rules](../../integrations/mcp-budget/README.md#reading-a-purchase-again) |
 | No MCP tool approves, and the owner's command refuses an answer that is piped in | test | the same tests; limits in [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md#who-can-do-what) |
 
 ## Reproduce it

@@ -5,6 +5,9 @@ import { SESSION_TESTNET, simulateAgentPayment, validateAgentConfig } from '../s
 
 const USDC = SESSION_TESTNET.tokens.USDC, HOUR = 3600;
 export const TEST_SHOP = 'GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA'; // this site's testnet data shop
+const ELSEWHERE = 'GAEFCNIMNRUMSH462SVZGQHNEL44OGCZPJ6YC6PXA3Z3B7ZYEXWYDY3N';
+/** An address that is not the approved merchant, whatever merchant the visitor typed. */
+export const otherAddress = (c) => (c.merchant === ELSEWHERE ? TEST_SHOP : ELSEWHERE);
 export const START = Object.freeze({ shared: '10', merchant: TEST_SHOP, agents: [{ name: 'research', perPayment: '5', daily: '8' }, { name: 'operations', perPayment: '2', daily: '6' }] });
 const money = (v) => /^\d{1,6}(\.\d{1,7})?$/.test(v) && Number(v) > 0;
 
@@ -53,10 +56,18 @@ const state = {
 const r = simulateAgentPayment(state, { token: 'usdc', to: ${to === c.merchant ? 'merchant' : q(to)}, amount: ${q(amount)} });
 console.log(r.decision, r.error ?? 'none');`;
 }
-const agentText = (a) => `const ${a.name.replace(/-(.)/g, (_, x) => x.toUpperCase()).replace(/-$/, '')} = await session.addAgent(${q(a.name)}, { ...shared,
+const VARS = ['firstAgent', 'secondAgent']; // fixed: a name such as "class" or "session" would not work as a variable
+const agentText = (a, i) => `const ${VARS[i]} = await session.addAgent(${q(a.name)}, { ...shared,
   maxPerTxUnits: ${q(a.perPayment)}, dailyUnits: ${q(a.daily)}, maxPerTxUsd: ${q(a.perPayment)}, dailyLimitUsd: ${q(a.daily)} });`;
-const variable = (a) => agentText(a).match(/^const (\w+)/)[1];
-export function testnetCode(c, { agent: i, amount }) {
+const TEST_FUNDS = '20'; // USDC that the testnet example puts into the new treasury
+/** How the testnet example differs from the answer on the page, in words. */
+export function testnetNotes(c, spent, pay) {
+  const total = sum(...spent), empty = ['0', '0'], differs = Number(total) > 0 && decide(c, spent, pay).error !== decide(c, empty, pay).error;
+  return ['It creates a new treasury, so nothing has been spent and both budgets are full.',
+    ...(Number(total) > 0 ? [`The $${total} you counted here is not part of it${differs ? ', so its answer can differ from the one above' : ''}.`] : []),
+    `The treasury holds ${TEST_FUNDS} test USDC, and the contract uses the oracle's price. This page looks at no balance and counts 1 USDC as $1.`];
+}
+export function testnetCode(c, { agent: i, amount, to = c.merchant }) {
   return `import { AgentSession, agentRefusalAdvice, buyTestnetUsdc, throwawayAccount } from 'hybrid-pq-signer-sdk';
 
 const merchant = ${q(c.merchant)};
@@ -64,19 +75,20 @@ const session = new AgentSession();          // owner and agent keys, in memory 
 await session.create({ startXlm: 50 });      // a smart account on testnet, paid by Friendbot
 
 const buyer = await throwawayAccount();      // test USDC from the testnet exchange
-await buyTestnetUsdc(buyer, '20');
+await buyTestnetUsdc(buyer, '${TEST_FUNDS}');
 await new AgentSession({ state: { feePayer: buyer.secret() } })
-  .fundToken({ symbol: 'USDC', to: session.account, amount: '20' });
+  .fundToken({ symbol: 'USDC', to: session.account, amount: '${TEST_FUNDS}' });
 
+// A new treasury: nothing has been spent from it, so both budgets are full.
 const shared = { symbols: ['USDC'], recipients: [merchant], poolLimitUsd: ${q(c.shared)}, lifetimeSeconds: 86400 };
 ${c.agents.map(agentText).join('\n')}
 
-const payment = { symbol: 'USDC', to: merchant, amount: ${q(amount)} };
-const r = await session.agentPay(${variable(c.agents[i])}.ruleId, payment);
+const payment = { symbol: 'USDC', to: ${to === c.merchant ? 'merchant' : q(to)}, amount: ${q(amount)} };
+const r = await session.agentPay(${VARS[i]}.ruleId, payment);
 console.log(r.outcome, r.hash ?? r.name);    // confirmed | refused | failed-on-chain
 
 if (r.outcome === 'refused' && agentRefusalAdvice(r.name).human) {
-  const request = session.requestApproval({ ...payment, ruleId: ${variable(c.agents[i])}.ruleId, reason: 'why it is needed' });
+  const request = session.requestApproval({ ...payment, ruleId: ${VARS[i]}.ruleId, reason: 'why it is needed' });
   console.log('Ask a person about', request); // after a yes: await session.approve(request)
 }`;
 }

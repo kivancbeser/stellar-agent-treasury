@@ -5,29 +5,30 @@ A plan for a screen recording. **Nothing is recorded, rendered or published.** I
 ## Scenes and exact narration
 | Time | On screen | Narration | Label in the picture |
 |---|---|---|---|
-| **0:00–0:07** Opening | First page. The race already loaded: press **Watch last-dollar race replay** as the first word is spoken | "Two AI agents. One dollar left. Both try to spend it. What happens?" | RECORDED REPLAY, 20 December 2026 |
-| **0:07–0:24** The race | The race plays to its end, once. Hold on the refusal | "Stellar puts both payments in the same ledger. One is paid. The other is refused, because the shared budget is empty. This happened on testnet, five times in five races. A script made these requests." | RECORDED REPLAY |
+| **0:00–0:07** Opening | First page. The race already loaded: press **Watch last-dollar race replay** as the first word is spoken | "Two agents. About one dollar left in their shared budget. Both ask for a dollar at the same moment. What happens?" | RECORDED REPLAY, 20 December 2026 |
+| **0:07–0:24** The race | The race plays to its end, once. Hold on the refusal | "Stellar puts both payments in the same ledger. One is paid. The other is refused, because the shared budget is empty. We ran five races on testnet, and it ended this way each time. A script made these requests, not an AI." | RECORDED REPLAY |
 | **0:24–0:42** The problem | [An example](https://stellar-agent-treasury.vercel.app/#about/example). Scroll slowly to "Why two limits are not enough" | "Think of a small research firm with two agents that buy data. Each may spend eight dollars a day. But the owner wants no more than twelve for both. Two separate limits cannot promise that." | "invented, for illustration" |
-| **0:42–0:55** Shared treasury | [Judge tour, step 1](https://stellar-agent-treasury.vercel.app/#judge/1): the limits table | "Here, both agents spend from one treasury account. A contract on Stellar checks every payment against each agent's limit, and against the budget they share." | RECORDED REPLAY |
+| **0:42–0:55** Shared treasury | [Judge tour, step 1](https://stellar-agent-treasury.vercel.app/#judge/1): the limits table | "Here, both agents spend from one treasury account. A contract on Stellar checks every agent payment against that agent's limit, and against the budget they share." | RECORDED REPLAY |
 | **0:55–1:08** Real agents | [Step 3](https://stellar-agent-treasury.vercel.app/#judge/3) | "On the twenty-third of December, two agents driven by a real AI model got a research task. They looked at the offers, and at what they were allowed to pay." | RECORDED REPLAY, "Decisions by a real AI model" |
-| **1:08–1:22** Purchase and reuse | [Step 4](https://stellar-agent-treasury.vercel.app/#judge/4) | "One agent bought hourly prices for two dollars in test U-S-D-C. The other needed the same data, and got it without paying again. The seller's terms allow that." | the same |
-| **1:22–1:40** The exception | [Step 5](https://stellar-agent-treasury.vercel.app/#judge/5) | "A larger data set cost six dollars. That is above the agent's limit, so it had to ask. A person approved this one payment, with a passkey and a post-quantum key. No limit was changed." | the same, "Owner approval" |
-| **1:40–1:54** Result | [Step 7](https://stellar-agent-treasury.vercel.app/#judge/7). Open the 6 USDC transaction in the explorer | "You do not have to trust the agents' report. Each payment is a public transaction, with its amount and its recipient." | Explorer page, address visible |
-| **1:54–2:10** Why Stellar | Back to the race, both transactions in one ledger | "The race is why the budget is on Stellar and not inside each agent. Both agents meet the same contract, at the same moment, and it decides. The money never leaves the owner's account before that." | RECORDED REPLAY |
-| **2:10–2:28** For developers | [Your own limits](https://stellar-agent-treasury.vercel.app/#developers/policy): change one limit, the answer changes, press **Copy** | "Developers can try their own limits, see the answer, and copy code for the S-D-K. There is also an M-C-P server, so that an assistant can hold a budget instead of a key." | SIMULATION |
+| **1:08–1:22** Purchase and reuse | [Step 4](https://stellar-agent-treasury.vercel.app/#judge/4) | "One agent bought hourly prices for two dollars in test U-S-D-C. The other agent wanted the same data, and got it without a second payment. The seller's terms allow that." | the same |
+| **1:22–1:40** The exception | [Step 5](https://stellar-agent-treasury.vercel.app/#judge/5) | "A larger data set cost six dollars. That is more than either agent may pay at once, so an agent asked the owner. A person approved this one payment, with a passkey and a post-quantum key. No limit was changed." | the same, "Owner approval" |
+| **1:40–1:54** Result | [Step 7](https://stellar-agent-treasury.vercel.app/#judge/7). Open the 6 USDC transaction in the explorer | "For the payments, you do not have to trust the agents' report. Each one is a public transaction, with its amount and its recipient." | Explorer page, address visible |
+| **1:54–2:10** Why Stellar | Back to the race, both transactions in one ledger | "The race is why the budget is on Stellar and not inside each agent. Both agents meet the same contract, and it decides. Until then the money stays in the treasury." | RECORDED REPLAY |
+| **2:10–2:28** For developers | [Your own limits](https://stellar-agent-treasury.vercel.app/#developers/policy): change one limit so that the answer changes, press **Copy** | "Developers can try their own limits, see the answer, and copy code for the S-D-K. There is also an experimental M-C-P server. It lets an assistant spend from a budget without seeing a key." | SIMULATION |
 | **2:28–2:40** Closing | Closing screen | "Stellar Agent Treasury. Testnet only, open source, and not audited. One treasury, many agents, one budget that holds." | |
 
-About 320 words, spoken at 130 words a minute. If it runs long, cut "The race is why..." to one sentence, not the labels.
+About 330 words, spoken at 130 words a minute. If it runs long, cut "The race is why..." to one sentence, not the labels.
 
 ## Optional scene: Claude Desktop, 25 seconds
 **Only after a real session in Claude Desktop has been recorded and kept as evidence.** Put it between 2:10 and 2:28 and shorten the developer scene.
 
 | On screen | Narration |
 |---|---|
-| The question in Claude Desktop, then the `pay` call | "This is Claude Desktop with a budget from the same kind of treasury. It found the offers and paid for one within its limit." |
-| The request, then your own terminal with `approve` | "For the larger one it had to ask. I approve in my own terminal. The assistant has no tool for that." |
+| The question in Claude Desktop, then the `pay` call | Offline: "This is Claude Desktop with a simulated treasury on this computer. No payment here is real. It found the offers, and bought one within its limit." |
+| The request, then your own terminal with `approve` | "For the larger one it had to ask. I approve in my own terminal. This server gives the assistant no tool for that." |
+| A second, new chat: `payment_history`, then `get_purchased_data` | "In a new conversation, it reads what was already bought. Nothing is paid again." Only if the recording shows exactly that |
 
-If the session used the offline server, say "a simulation" and show the label. Do not show it next to a testnet transaction.
+The picture must carry the label **OFFLINE SIMULATION, prices saved on 20 December 2026** the whole time. Do not show it next to a testnet transaction. Say "refused by the simulation" or "not allowed by its limits", never "refused on-chain". The third row needs about ten more seconds. What to capture: [CAPTURE-CHECKLIST.md](CAPTURE-CHECKLIST.md).
 
 ## Opening and closing screens
 - **Opening:** none. The race starts at once. A title card would cost the first seconds.
@@ -65,7 +66,10 @@ At 1:22 add a small line under the caption: **Passkey + ML-DSA-44, 23 December 2
 | Sentence | Evidence |
 |---|---|
 | Five races, one paid and one refused each time | [races-testnet.json](races-testnet.json), [treasury-testnet.json](treasury-testnet.json), judge tour step 2 |
-| Real AI model, 2 USDC, 6 USDC, reuse, a person with a passkey | [PASSKEY-SHARING-RUN-2026-12-23.md](PASSKEY-SHARING-RUN-2026-12-23.md) |
+| About one dollar left | $1.05 before each race: the same records |
+| Real AI model, 2 USDC, 6 USDC, reuse, a person with a passkey | [PASSKEY-SHARING-RUN-2026-12-23.md](PASSKEY-SHARING-RUN-2026-12-23.md). That a *person* touched the passkey is the operator's statement; the ledger shows only that the passkey signed |
+| More than either agent may pay at once | $5 per payment for both, in the record. **Do not say "above its limit, so it was refused"** of the agent that asked: its recorded reason was that the shop is not one of its recipients (`RecipientNotAllowed`). Above the limit was the other agent's reason |
+| The other agent got the data without a second payment | Both reuses are in the record. **Do not call this a measured saving** |
 | The contract checks both limits | [CORRECTNESS.md](CORRECTNESS.md) |
-| The code on the page works | `scripts/test-policy-code.mjs` |
-| MCP server | [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md), with what was and was not tested |
+| The code on the page | `scripts/test-policy-code.mjs`: the offline example runs as printed; the testnet example ran against a stand-in, **not on testnet**. Say "copy code", not "it works on testnet" |
+| MCP server | [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md), with what was and was not tested. "Without seeing a key": the server on the same computer holds the agent's restricted key, the model does not |

@@ -73,9 +73,9 @@ test('an unknown outcome is never paid again: the ledger is asked first', async 
   answer = { state: 'paid', hash: 'b'.repeat(64) };
   const again = await b.pay(args); assert.equal(again.outcome, 'already-paid'); assert.equal(pays, 1);
   assert.equal(Object.values(JSON.parse(readFileSync(p.journal, 'utf8')))[0].state, 'paid-without-delivery');
-  // a later purchase of the same URL is possible once nothing is open
+  // a later purchase of the same URL is possible once nothing is open, if the call says that it is a second one
   const ok = make(p, { payImpl: async () => ({ outcome: 'refused', name: 'PerTxLimitExceeded', offer: { amount: '6', symbol: 'USDC', requirement: { payTo: PAYEE } } }), findImpl: async () => { throw new Error('nothing is open'); } });
-  assert.equal((await ok.pay(args)).outcome, 'refused');
+  assert.equal((await ok.pay(args)).outcome, 'already-bought', 'not by itself'); assert.equal((await ok.pay({ ...args, buy_again: true })).outcome, 'refused');
 });
 
 test('an expired signature that never went through frees the URL again', async () => {
@@ -263,12 +263,13 @@ test('offline: the whole path over MCP, every result labelled, no hash and no li
     answerRequest(p, q.id, true); assert.throws(() => answerRequest(p, q.id, true), /already answered/);
     const day = await tool('approval_status', { id: q.id }); assert.equal(day.status, 'paid by the owner'); assert.deepEqual(day.budget.leftAfter, { ownUsd: 6, sharedUsd: 7 }, 'the owner\'s payment uses no agent budget');
     assert.deepEqual((await tool('payment_history')).totals, { fromYourBudget: { USDC: '2' }, onOwnerApproval: { USDC: '6' } });
-    for (const t of all) { assert.equal(JSON.parse(t).simulation, LABEL); assert.doesNotMatch(t, /stellar\.expert|[0-9a-f]{64}|\bS[A-Z2-7]{55}\b/); }
+    all.push(JSON.stringify({ simulation: LABEL, ...await tool('check_price', { url: U('market-day') }) }));
+    for (const t of all) { assert.equal(JSON.parse(t).simulation, LABEL); assert.doesNotMatch(t, /the contract (should|will|decides)|your agent key|the owner's keys|public ledger/); assert.doesNotMatch(t, /stellar\.expert|[0-9a-f]{64}|\bS[A-Z2-7]{55}\b/); }
   } finally { s.stop(); }
 });
 
 test('offline: budgets hold over many purchases and a restart, also when they are asked for at the same moment', async () => {
-  const p = pathsOf(offlineRoot()), b = createOfflineBudget(p), buy = (x) => x.pay({ url: U('market-hour'), max_amount: '2', purpose: 'p' });
+  const p = pathsOf(offlineRoot()), b = createOfflineBudget(p), buy = (x) => x.pay({ url: U('market-hour'), max_amount: '2', purpose: 'p', buy_again: true });
   const r = await Promise.all(Array.from({ length: 6 }, () => buy(b))); assert.equal(r.filter((x) => x.outcome === 'paid').length, Math.floor(Number(LIMITS.own) / 2));
   assert.ok(r.filter((x) => x.outcome === 'refused').every((x) => x.reason === 'AgentDailyLimitExceeded'));
   assert.equal((await buy(createOfflineBudget(p))).outcome, 'refused'); assert.equal((await b.status()).left.ownUsd, 0);
@@ -293,7 +294,7 @@ test('an approval cannot be piped in: both owner commands need a person at a ter
 const code = (c) => (e) => { assert.ok(e instanceof DataError, String(e)); assert.equal(e.code, c); assert.ok(e.message && e.next); return true; };
 /** Every file of the folder with its content: reading must leave all of them as they are. */
 const filesOf = (dir) => Object.fromEntries(readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => { const n = join(f.parentPath ?? f.path, f.name); return [n, readFileSync(n, 'utf8')]; }));
-const buyHour = (b) => b.pay({ url: U('market-hour'), max_amount: '2', purpose: 'p' });
+const buyHour = (b, more = {}) => b.pay({ url: U('market-hour'), max_amount: '2', purpose: 'p', ...more });
 
 test('purchased data: a fresh client session reads what an earlier one bought, as often as it likes, and nothing is spent', async () => {
   const root = offlineRoot(), p = pathsOf(root), open = () => serve({ HPQ_BUDGET_OFFLINE_HOME: root }, ['./offline.mjs', 'serve']), json = (r) => JSON.parse(r.content[0].text);
@@ -340,7 +341,7 @@ test('purchased data: another agent gets it only with sharing on, for the same t
   assert.deepEqual((await on.status()).left, before); assert.deepEqual((await on.paymentHistory()).sharedWithYou.map((x) => x.id).sort(), [id, q.id].sort()); assert.deepEqual((await on.paymentHistory()).totals, { fromYourBudget: {}, onOwnerApproval: {} });
   await assert.rejects(on.approvalStatus({ id: q.id }), code('not-authorized')); assert.ok(!JSON.stringify(await on.paymentHistory()).includes('secret plan'));
   // bought without a task, without a licence, kind of data not allowed
-  const alone = await buyHour(as('research', null)); await assert.rejects(on.getPurchasedData({ id: alone.purchaseId }), code('not-authorized'));
+  const alone = await buyHour(as('research', null), { buy_again: true }); await assert.rejects(on.getPurchasedData({ id: alone.purchaseId }), code('not-authorized'));
   const file = join(p.purchases, `${id}.json`), rec = JSON.parse(readFileSync(file, 'utf8')); assert.equal(rec.license, 'same-treasury-task', 'taken from the seller\'s offer');
   writePrivate(file, { ...rec, license: 'none' }); await assert.rejects(on.getPurchasedData({ id }), code('not-authorized')); writePrivate(file, rec);
   const limited = (read, readAgentImpl = async () => STATE) => createBudget({ paths: p, now, session: { account: 'simulated-treasury', contracts: { tokens: {} } }, readAgentImpl, config: { network: 'simulation', ruleId: 2, shops: [OFFLINE_SHOP], session: { agents: [{ name: 'operations' }] }, sharing: { task: 'note', read } } });
@@ -387,4 +388,70 @@ test('client settings: absolute paths, the right server, no key and no environme
     assert.deepEqual(Object.keys(server), ['command', 'args']); assert.match(commandOf(e), / -- /); assert.doesNotMatch(jsonOf(e) + commandOf(e), /\bS[A-Z2-7]{55}\b|owner\.json/);
   }
   assert.match(commandOf({ name: 'n', command: '/a b/node', args: ["/it's"] }), /'\/a b\/node' '\/it'\\''s'$/);
+});
+
+// ------------------------------------------------------------------ bought data never becomes a new purchase by itself
+test('pay: data that was bought before is not bought again unless the call says so, in any conversation and whoever paid', async () => {
+  const p = pathsOf(offlineRoot()), b = createOfflineBudget(p), first = await buyHour(b), q = await b.requestApproval({ url: U('market-day'), reason: 'r' }); answerRequest(p, q.id, true);
+  const left = (await b.status()).left, files = JSON.stringify(filesOf(p.root)), fresh = createOfflineBudget(p);
+  const again = await buyHour(fresh); assert.deepEqual([again.outcome, again.id, again.dataReadable], ['already-bought', first.purchaseId, true]); assert.match(again.message, /Nothing was paid now/); assert.match(again.next, /get_purchased_data/); assert.equal(again.freshness.current, false); assert.match(again.freshness.warning, /brings nothing newer/); assert.doesNotMatch(again.next, /newer data/, 'the simulated shop has no newer data to sell');
+  assert.equal((await fresh.pay({ url: U('market-day'), max_amount: '9', purpose: 'p' })).id, q.id, 'the owner paid that one');
+  assert.deepEqual((await b.status()).left, left); assert.equal(JSON.stringify(filesOf(p.root)), files, 'nothing was written');
+  await assert.rejects(buyHour(fresh, { buy_again: 'yes' }), /buy_again/);
+  const second = await buyHour(fresh, { buy_again: true }); assert.equal(second.outcome, 'paid'); assert.notEqual(second.purchaseId, first.purchaseId);
+});
+test('pay: two calls at the same moment for the same data buy it once', async () => {
+  const b = createOfflineBudget(pathsOf(offlineRoot())), r = await Promise.all([buyHour(b), buyHour(b), buyHour(b)]);
+  assert.deepEqual(r.map((x) => x.outcome).sort(), ['in-progress', 'in-progress', 'paid']); assert.equal((await b.status()).left.ownUsd, 6); assert.equal((await buyHour(b)).outcome, 'already-bought');
+});
+test('pay: a purchase without readable data is not repeated silently either', async () => {
+  const p = home(), T = { asset: USDC, payTo: PAYEE, amount: '20000000' }; let pays = 0; const b = make(p, { payImpl: async () => { pays++; return { outcome: 'refused', name: 'PoolLimitExceeded' }; } });
+  for (const [entry, why] of [[{ state: 'paid' }, /no readable copy/], [{ state: 'paid-without-delivery' }, /delivered no data/]]) {
+    writePrivate(p.journal, { k: { ...entry, hash: 'a'.repeat(64), url: URL1, trace: T, at: '2026-12-26T00:00:00Z' } }); const r = await b.pay({ url: URL1, max_amount: '2', purpose: 'p' });
+    assert.deepEqual([r.outcome, r.dataReadable, pays], ['already-bought', false, 0]); assert.match(r.message, why); assert.match(r.next, /user/);
+  }
+});
+test('pay: a purchase shared by another agent is offered instead of being bought; without sharing it is not mentioned', async () => {
+  const p = pathsOf(offlineRoot()), { purchaseId: id } = await buyHour(createOfflineBudget(p, { task: 'note' })), as = (task) => createOfflineBudget(p, { agent: 'operations', task });
+  assert.equal((await buyHour(as('note'))).id, id); const alone = await buyHour(as(null)); assert.notEqual(alone.outcome, 'already-bought'); assert.ok(!JSON.stringify(alone).includes(id));
+});
+test('a payment that the ledger confirms later: a copy that was kept is readable, and nothing is paid again', async () => {
+  const p = home(), b = make(p, { readAgentImpl: async () => STATE, payImpl: async () => { throw new Error('must not pay'); }, findImpl: async () => ({ state: 'paid', hash: 'a'.repeat(64) }) }), e = { state: 'open', url: URL1, trace, account: ACCOUNT, ruleId: 3, agent: 'research' };
+  writePrivate(p.journal, { k: { ...e, at: '2026-12-26T00:00:00Z' } }); const { id } = (await b.paymentHistory()).outcomeNotKnown[0];
+  writePrivate(join(p.purchases, `${id}.json`), { id, account: ACCOUNT, ruleId: 3, agent: 'research', url: URL1, license: 'none', task: null, at: '2026-12-26T00:00:00Z', data: { rows: [1] } });
+  const r = await b.pay({ url: URL1, max_amount: '2', purpose: 'p' }); assert.equal(r.outcome, 'already-paid'); assert.match(r.message, /get_purchased_data/); assert.deepEqual((await b.getPurchasedData({ id })).data_from_seller, { rows: [1] });
+});
+test('the age of data is stated wherever it is handed over again', async () => {
+  let t = Date.parse('2026-12-26T12:00:00Z'); const p = home(), prices = { XLM: [{ time: '2026-12-26T11:50:00Z', price: '0.2' }, { time: '2026-12-26T11:55:00Z', price: '0.21' }] };
+  const payImpl = (data) => async (_s, _u, { onStep }) => { onStep('signed', '', trace); return { outcome: 'paid', hash: 'a'.repeat(64), offer: { amount: '2', symbol: 'USDC' }, data }; }, open = (data) => make(p, { now: () => t, readAgentImpl: async () => STATE, payImpl: payImpl(data) }), b = open({ prices });
+  const id = (await b.pay({ url: URL1, max_amount: '2', purpose: 'p' })).purchaseId; let f = (await b.getPurchasedData({ id })).freshness;
+  assert.deepEqual([f.observedAt, f.ageMinutes, f.current, f.warning], ['2026-12-26T11:55:00.000Z', 5, true, undefined]);
+  t += 20 * 60_000; f = (await b.getPurchasedData({ id })).freshness; assert.deepEqual([f.ageMinutes, f.current], [25, false]); assert.match(f.warning, /no longer current/); assert.equal((await b.checkPrice({ url: URL1 })).alreadyBought.current, false);
+  const undated = (await open({ rows: [1] }).pay({ url: URL1, max_amount: '2', purpose: 'p', buy_again: true })).purchaseId; f = (await b.getPurchasedData({ id: undated })).freshness; assert.deepEqual([f.observedAt, f.current], [null, null]); assert.match(f.warning, /not known/);
+  // the offline prices are a snapshot: their age is that of the snapshot, not of the purchase; the owner's answer says it too
+  const q = pathsOf(offlineRoot()), o = createOfflineBudget(q), hour = await buyHour(o), day = await o.requestApproval({ url: U('market-day'), reason: 'r' }); answerRequest(q, day.id, true);
+  for (const x of [(await o.getPurchasedData({ id: hour.purchaseId })).freshness, (await o.approvalStatus({ id: day.id })).freshness]) { assert.match(x.observedAt, /^2026-12-20/); assert.equal(x.current, false); assert.match(x.warning, /2026-12-20/); }
+});
+test('purchased data: a copy that does not belong to the payment is not handed over', async () => {
+  const p = pathsOf(offlineRoot()), b = createOfflineBudget(p), { purchaseId: id } = await buyHour(b), file = join(p.purchases, `${id}.json`), rec = JSON.parse(readFileSync(file, 'utf8'));
+  for (const wrong of [{ ruleId: 2 }, { account: 'another' }, { id: 'ffffffffffff' }]) { writePrivate(file, { ...rec, ...wrong }); await assert.rejects(b.getPurchasedData({ id }), code('data-not-kept'), JSON.stringify(wrong)); }
+});
+test('offline: payments from before agents were written down belong to the first agent, not to whoever asks', async () => {
+  const p = pathsOf(offlineRoot()); writePrivate(p.journal, { k: { state: 'paid', hash: null, url: U('market-hour'), trace: { asset: USDC, payTo: PAYEE, amount: '20000000' }, at: new Date().toISOString() } });
+  assert.equal((await createOfflineBudget(p).paymentHistory()).paidFromYourBudget.length, 1); assert.equal((await createOfflineBudget(p, { agent: 'operations' }).paymentHistory()).paidFromYourBudget.length, 0);
+});
+test('a damaged file is named, and none of its content is repeated', () => {
+  const p = home(null); mkdirSync(p.root, { recursive: true }); writeFileSync(p.agent, 'SECRETSECRETSECRET {', { mode: 0o600 });
+  assert.throws(() => loadAgentConfig(p), (e) => /not valid JSON/.test(e.message) && !/SECRET/.test(e.message));
+});
+test('MCP offline: the instructions and every tool say that payments are simulated; the testnet server does not', async () => {
+  const read = async (args, env) => { const s = serve(env, args); try { return { init: (await hello(s, '2025-11-25')).result.instructions, tools: (await s.call('tools/list', {})).result.tools }; } finally { s.stop(); } };
+  const off = await read(['./offline.mjs', 'serve'], { HPQ_BUDGET_OFFLINE_HOME: offlineRoot() }), net = await read(['./server.mjs'], { HPQ_BUDGET_HOME: home().root });
+  for (const t of [off.init, ...off.tools.flatMap((x) => [x.description])]) { assert.match(t, /simulat/i, t.slice(0, 80)); assert.doesNotMatch(t, /contract on Stellar|TESTNET|public ledger|transaction link|costs money|the contract would/, t.slice(0, 80)); }
+  assert.match(off.tools.find((x) => x.name === 'pay').annotations.title, /simulated/i); assert.deepEqual(off.tools.map((x) => [x.name, x.inputSchema, x.annotations.readOnlyHint]), net.tools.map((x) => [x.name, x.inputSchema, x.annotations.readOnlyHint]));
+  assert.match(net.init, /TESTNET/); assert.ok(net.tools.every((x) => !/simulated/i.test(x.description)));
+});
+test('client settings: a folder of its own for one test, offline only', () => {
+  const e = entryOf({ data: '/tmp/my test' }), [server] = Object.values(JSON.parse(jsonOf(e)).mcpServers); assert.deepEqual(server.env, { HPQ_BUDGET_OFFLINE_HOME: '/tmp/my test' }); assert.match(commandOf(e), /--env 'HPQ_BUDGET_OFFLINE_HOME=\/tmp\/my test' --scope local/);
+  assert.throws(() => entryOf({ data: 'relative' }), /absolute/); assert.throws(() => entryOf({ testnet: true, data: '/x' }), /offline/);
 });

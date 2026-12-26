@@ -62,7 +62,7 @@ export function createOfflineBudget(paths, { now = () => Date.now(), agent = 're
     return { outcome: 'paid', hash: null, offer, data: goodsOf(itemOfUrl(url)) };
   };
   return createBudget({ paths, session, payImpl, fetchImpl: shopFetch, readAgentImpl: async () => state(), findImpl: async () => ({ state: 'not-paid' }), now,
-    config: { network: 'simulation', ruleId: me.ruleId, shops: [SHOP], session: { agents: [{ name: agent }] }, sharing: task ? { task, read: DEFAULT_READERS[agent] } : null } });
+    config: { network: 'simulation', ruleId: me.ruleId, firstRuleId: AGENTS.research.ruleId, shops: [SHOP], session: { agents: [{ name: agent }] }, sharing: task ? { task, read: DEFAULT_READERS[agent] } : null } });
 }
 
 // ---------------------------------------------------------------- the owner's side
@@ -122,7 +122,7 @@ async function main([cmd, ...args]) {
   if (cmd === 'pending') { const ids = waitingIds(paths); if (!ids.length) say('No request waits for you.'); for (const id of ids) { const q = requestOf(paths, id); say(`${id}  ${q.amount} ${q.symbol} (simulated) for ${q.x402}\n              agent's reason: ${JSON.stringify(q.reason)}`); } return; }
   if (cmd === 'approve') { assertPerson(); showRequest(requestOf(paths, args[0]), readJson(join(paths.approvals, `${args[0]}.json`)).alreadyBought); if (!await confirmYes('Type yes to approve this simulated payment: ')) return say('Not approved. The request still waits.'); answerRequest(paths, args[0], true); return say('Approved once. Simulated: nothing was sent.'); }
   if (cmd === 'decline') { answerRequest(paths, args[0], false, args.slice(1).join(' ') || undefined); return say('Declined.'); }
-  if (cmd === 'status') { const s = await createOfflineBudget(paths).status(); return say(`SIMULATION. Agent's budget: $${s.left.ownUsd} of $${s.limits.ownPer24hUsd} left. Shared: $${s.left.sharedUsd} of $${s.limits.sharedPer24hUsd} left. Requests waiting: ${waitingIds(paths).length}`); }
+  if (cmd === 'status') { const s = await createOfflineBudget(paths).status(); return say(`SIMULATION. Agent's budget: $${s.left.ownUsd} of $${s.limits.ownPer24hUsd} left. Shared: $${s.left.sharedUsd} of $${s.limits.sharedPer24hUsd} left. Requests waiting: ${waitingIds(paths).length}\nFolder: ${paths.root}`); }
   if (cmd === 'reset') { if (!existsSync(marker(paths))) return say(`Nothing to reset in ${paths.root}.`); for (const f of [paths.journal, paths.approvals, paths.purchases, paths.calls]) rmSync(f, { recursive: true, force: true }); return say('Reset: full budgets, no requests.'); }
   say('Commands: (none) runs the story; serve, status, pending, approve <id>, decline <id> [reason], reset'); process.exitCode = 2;
 }

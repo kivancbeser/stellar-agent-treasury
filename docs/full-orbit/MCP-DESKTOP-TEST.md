@@ -29,6 +29,8 @@ It was neither a discovery problem nor a documented limitation.
 - A request that already waits is not made a second time.
 - An offer to a recipient the owner has not approved carries a warning.
 
+- Later, in the review before the merge: `pay` no longer repeats an earlier purchase unless the call asks for that (`already-bought`), data that is read again states its age, and the offline server describes every payment as simulated.
+
 Tests: `node --test integrations/mcp-budget/test.mjs`. **Data bought before this change cannot be brought back:** the server answers `data-not-kept`.
 
 **Not tested yet:** the changed server in Claude Desktop. The steps are in [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md#check-a-new-conversation-can-read-old-purchases).

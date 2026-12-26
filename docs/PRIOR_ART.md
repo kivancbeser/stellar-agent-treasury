@@ -43,6 +43,16 @@ From READMEs, and the contract source of the first three. We ran none of them.
 | [AgentLeash](https://github.com/jayhahn1/agentleash) | Several agents compete for one payment | One payment, not a shared budget |
 | [Kendali](https://github.com/0xyudz/kendali) | Treasury for agents | A shared daily budget is on its roadmap |
 
+## Added 26 December 2026: limits inside a smart account
+
+From READMEs and contract source. We ran none of them.
+
+| Project | What it has | Difference we see |
+|---|---|---|
+| [Stipend](https://github.com/Abhishek-B-R/hack-stellar-full-orbit) (`a5d0e4b`) | **The closest to ours.** OpenZeppelin smart account, a USD budget per agent for 30 days, approved vendors, x402, an MCP server, one-time approval with a passkey. **Its refusals are failed transactions on the ledger, and one command runs a live demo** | The budget is stored per agent. We found no total for all agents, and no post-quantum key. Its agent is a script; ours was a model in the recorded run |
+| [Quasar](https://github.com/gifarz/quasar) (`6330f0b`, newer than the row above) | USD caps for each agent key, inside the account | Also counted per key. We found no total for all agents |
+| [AegisPQ](https://github.com/mevlanayalcin/aegispq-stellar) (`f5ff2bf`) | ML-DSA vault. **Two workers race to pay one invoice and only one payment goes through** | Its race is about paying an invoice twice, which our contract does not prevent. Ours is about a shared budget. Its limits are per worker |
+
 ## What we added in Hybrid PQ Signer (as of 17 December 2026)
 
 None of the parts is new on its own: hybrid signatures, in-place upgrades and spending limits all exist. Our contribution was to combine them for **existing** OZ smart accounts. Many related projects have appeared since, and we have not checked whether one of them does the same:

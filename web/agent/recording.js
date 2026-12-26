@@ -127,5 +127,5 @@ export function runNotes(r) {
 /** Which software made the recording. Recordings before 23 December 2026 do not say it. */
 export function sourceNote(r) {
   const s = r.meta.config?.software;
-  return s?.commit ? `Recorded with v${s.version}, source ${s.commit.slice(0, 7)}${s.modified ? ' with local changes' : ''}. Later changes to the software were tested offline, not in a live run.` : '';
+  return s?.commit ? `Recorded with v${s.version}, source ${s.commit.slice(0, 7)}${s.modified ? ' with local changes' : ''}. Later changes to the software are not part of this recording.` : '';
 }

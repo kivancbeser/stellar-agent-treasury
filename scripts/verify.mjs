@@ -35,6 +35,8 @@ if (args.has('--clean')) {
   try {
     sh('git', ['clone', '--quiet', '--no-local', ROOT, dir]); sh('git', ['checkout', '--quiet', '--detach', source.commit], dir);
     for (const d of ['sdk', 'scripts', 'x402', 'agent']) sh('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund', '--silent'], `${dir}/${d}`);
+    // The contract tests run with --offline, so the locked crates have to be there first. Without cargo those tests fail and say so.
+    for (const c of readdirSync(`${dir}/contracts`)) if (existsSync(`${dir}/contracts/${c}/Cargo.toml`)) spawnSync('cargo', ['fetch', '--locked', '--quiet'], { cwd: `${dir}/contracts/${c}`, stdio: 'inherit' });
     code = spawnSync('node', ['scripts/verify.mjs', ...[...args].filter((a) => a !== '--clean')], { cwd: dir, stdio: 'inherit' }).status ?? 1;
     copyFileSync(`${dir}/verify-result.json`, `${ROOT}verify-result.json`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -214,7 +216,8 @@ for (const [name, f, ok] of [['dual-limit policy v2 with real testnet USDC', 'us
 
 // ---- report
 const summary = { pass: results.filter((r) => r.status === 'pass').length, fail: results.filter((r) => r.status === 'fail').length, skipped: results.filter((r) => r.status === 'skipped').length, pending: results.filter((r) => r.status === 'pending').length };
-const env = { node: process.version, platform: `${process.platform}-${process.arch}`, cargo: spawnSync('cargo', ['--version'], { encoding: 'utf8' }).stdout.trim(), stellarCli: spawnSync('stellar', ['--version'], { encoding: 'utf8' }).stdout.split('\n')[0] };
+const toolVersion = (cmd) => spawnSync(cmd, ['--version'], { encoding: 'utf8' }).stdout?.trim().split('\n')[0] ?? null; // null: not installed
+const env = { node: process.version, platform: `${process.platform}-${process.arch}`, cargo: toolVersion('cargo'), stellarCli: toolVersion('stellar') };
 const byCategory = {}; for (const x of results) { const c = (byCategory[x.category] ??= { pass: 0, fail: 0, skipped: 0, pending: 0 }); c[x.status]++; }
 const dep = (d, n) => { try { return JSON.parse(readFileSync(`${ROOT}${d}/node_modules/${n}/package.json`, 'utf8')).version; } catch { return null; } };
 env.dependencies = { '@stellar/stellar-sdk': dep('sdk', '@stellar/stellar-sdk'), '@noble/post-quantum': dep('sdk', '@noble/post-quantum'), '@x402/core': dep('x402', '@x402/core'), '@x402/stellar': dep('x402', '@x402/stellar') };

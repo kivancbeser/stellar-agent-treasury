@@ -31,7 +31,7 @@ export function buildInfo(env = process.env) {
 
 const DOCS = ['README.md', 'docs/JUDGE_GUIDE.md', 'docs/full-orbit/DEVELOPERS.md'];
 const PACKAGES = ['x402/package.json', 'agent/package.json', 'integrations/fystack-mpc/package.json'];
-const SERVERS = ['sdk/mcp/server.mjs', 'integrations/mcp-budget/server.mjs'];
+const SERVERS = ['sdk/mcp/server.mjs', 'integrations/mcp-budget/protocol.mjs'];
 /** Every place that states a version, with the value it should have. */
 export function versionProblems() {
   const { version, lastRelease } = versionFile(), out = [];

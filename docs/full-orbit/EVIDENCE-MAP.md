@@ -68,6 +68,7 @@ The recording shown before, of 22 December, stays in the repository: [agent-run-
 | A payment with an unknown outcome is not sent again; the owner cannot pay for it either | test | `scripts/test-coordination.mjs`; on testnet: [faults-testnet.json](faults-testnet.json) |
 | **This is a rule of the app, not of the contract.** Another program with the same key could buy the same thing twice, inside the budget | code | [GUARANTEES.md](GUARANTEES.md#limits-of-the-browser-guard) |
 | Purchases are reused only inside one treasury and one task, and only if the seller's terms allow it | test | [AGENT-SHARING.md](AGENT-SHARING.md), `scripts/test-sharing.mjs` |
+| "What does sharing change?" on the site is a **simulation**: figures are added up from the simulated payments, and no saving is claimed for a recorded run | test | [SHARING-COMPARISON.md](SHARING-COMPARISON.md), `scripts/test-sharing-lab.mjs` |
 | Fees on testnet changed by a factor of more than 900 within an hour. A shop can state a fee limit, and a payment above it is not sent | read, test | [V8-ECONOMICS.md](V8-ECONOMICS.md), [FEES.md](FEES.md) |
 
 ## The owner's passkey
@@ -76,6 +77,13 @@ The recording shown before, of 22 December, stays in the repository: [agent-run-
 | A passkey signs only the call shown on the page; another amount, payee or function gets no prompt | test | `sdk/test/passkey-binding.mjs`, [PASSKEY.md](PASSKEY.md) |
 | The deployed verifier checks signature, digest and the user-verified flag | read | `sdk/test/passkey-verifier-sim.mjs`, [record](passkey-verifier-sim.json) |
 | On 23 December a person approved three testnet payments with their own passkey and ML-DSA-44, one of them in the run with data reuse ([record](PASSKEY-SHARING-RUN-2026-12-23.md)). On 24 December the author approved one more, with ML-DSA-65 and no AI model ([record](PASSKEY.md#not-done)). Who touched the device, and how it checked them, is not provable | ledger | [PASSKEY-RUN-2026-12-23.md](PASSKEY-RUN-2026-12-23.md) |
+
+## Tools for developers
+| Claim | Kind | Source |
+|---|---|---|
+| The code that the Developers page writes runs, and its limits pass the SDK's checks. The testnet example was run against a stand-in for the network, not on testnet | test | `scripts/test-policy-code.mjs` |
+| An MCP client can find offers, pay inside its limits, ask the owner and list its payments, offline | test | `integrations/mcp-budget/test.mjs`, `node integrations/mcp-budget/offline.mjs` |
+| No MCP tool approves, and the owner's command refuses an answer that is piped in | test | the same tests; limits in [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md#who-can-do-what) |
 
 ## Reproduce it
 ```bash

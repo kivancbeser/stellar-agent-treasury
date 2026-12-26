@@ -86,6 +86,8 @@ run('two agents, one task: completion follows what the task asked for (offline, 
 run('run recordings: public fields only, checked when read (offline, no model)', 'node', ['--test', 'scripts/test-recording.mjs'], { parse: tapParse, category: 'mock' });
 run('records paid in advance: one transaction or parts, never more than a transaction can offer (offline)', 'node', ['--test', 'sdk/test/keepalive.mjs'], { parse: tapParse });
 run('owner passkey: signs exactly the approved call through the real payment code, stop switch, cancellation (offline, stand-in RPC and authenticator)', 'node', ['--test', 'sdk/test/passkey-binding.mjs'], { parse: tapParse, category: 'mock' });
+run('comparison with and without sharing: figures add up for every setting (offline)', 'node', ['--test', 'scripts/test-sharing-lab.mjs'], { parse: tapParse });
+run('code written by the developers page runs and passes the SDK checks (offline)', 'node', ['--test', 'scripts/test-policy-code.mjs'], { parse: tapParse, category: 'mock' });
 run('developer examples run as written, interfaces and links in the docs exist (offline)', 'node', ['--test', 'scripts/test-examples.mjs'], { parse: tapParse, category: 'mock' });
 run('overview of the treasury: counts, waiting and finished agents, last decision (offline)', 'node', ['--test', 'scripts/test-overview.mjs'], { parse: tapParse, category: 'mock' });
 run('coordination, payment outcomes, fee limit, verified accounts and money statements (offline, no model)', 'node', ['--test', 'scripts/test-coordination.mjs'], { parse: tapParse, category: 'mock' });

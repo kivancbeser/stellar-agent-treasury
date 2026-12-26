@@ -10,6 +10,8 @@ Three ways in, from the smallest to the largest. All use interfaces that exist i
 | An agent in an MCP client | The budget MCP server: seven tools, no treasury key in the client | [2. MCP](#2-an-mcp-client) |
 | An app that runs several agents | The desk and the registry on top of the SDK: shared purchases, owner requests | [3. Team](#3-an-app-with-several-agents) |
 
+**Five minutes, no network:** set your limits on the [Developers page](https://stellar-agent-treasury.vercel.app/#developers/policy), copy the offline example and run it. Its testnet example has the same limits, sends real test transactions and needs a merchant with a USDC trustline.
+
 What each part needs:
 
 | Part | Runs offline | Needs testnet | Needs a model provider | Needs the owner | Status |

@@ -46,7 +46,7 @@ node scripts/test-xss-hotfix.mjs
 node scripts/test-agent.mjs
 node scripts/test-approval-index.mjs
 node scripts/test-mcp.mjs
-node --test scripts/test-treasury.mjs scripts/test-sharing.mjs scripts/test-completion.mjs scripts/test-coordination.mjs scripts/test-recording.mjs scripts/test-run-config.mjs scripts/test-lifecycle.mjs scripts/test-compare-runs.mjs scripts/test-guide.mjs scripts/test-races.mjs scripts/test-overview.mjs scripts/test-ui.mjs scripts/test-examples.mjs scripts/test-activity.mjs scripts/test-policy-versions.mjs scripts/test-mldsa-level.mjs sdk/test/keepalive.mjs sdk/test/passkey-binding.mjs agent/test.mjs integrations/mcp-budget/test.mjs
+node --test scripts/test-treasury.mjs scripts/test-sharing.mjs scripts/test-completion.mjs scripts/test-coordination.mjs scripts/test-recording.mjs scripts/test-run-config.mjs scripts/test-lifecycle.mjs scripts/test-compare-runs.mjs scripts/test-guide.mjs scripts/test-races.mjs scripts/test-overview.mjs scripts/test-ui.mjs scripts/test-sharing-lab.mjs scripts/test-policy-code.mjs scripts/test-examples.mjs scripts/test-activity.mjs scripts/test-policy-versions.mjs scripts/test-mldsa-level.mjs sdk/test/keepalive.mjs sdk/test/passkey-binding.mjs agent/test.mjs integrations/mcp-budget/test.mjs
 node scripts/build-site.mjs
 (cd sdk && npm run typecheck)
 ./scripts/vendor-web.sh && git diff --exit-code web/vendor

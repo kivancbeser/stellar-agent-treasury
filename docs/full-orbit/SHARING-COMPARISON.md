@@ -1,6 +1,37 @@
 # Comparing runs with sharing on and off
 
-Status: the tool is ready and tested offline. **No comparable pair of runs exists**, so there is no result, and nothing about it is shown on the site.
+There are two comparisons, and they must not be mixed:
+
+| | What it is | Result |
+|---|---|---|
+| [Controlled simulation](#the-controlled-simulation) | The same fixed work done twice by software, with one switch changed | On the site, calculated when you open it |
+| [Recorded runs](#comparing-recorded-runs) | Real runs of a model on testnet | **No comparable pair exists**, so there is no result |
+
+## The controlled simulation
+On the site: [Agent treasury, "What does sharing change?"](https://stellar-agent-treasury.vercel.app/#treasury/sharing). Code: `web/agent/sharing-lab.js`. Tests: `node --test scripts/test-sharing-lab.mjs`.
+
+**Equal in both runs:** two agents, their limits ($5 per payment, $8 each, $12 together), two data sets, prices, seller, order of work, and an owner who approves every request. **Different:** the registry's `sharing` switch.
+
+**How it runs.** Each agent looks at each data set, buys it if its limits allow that, and asks the owner if only the owner can. The steps go through the same desk, registry and contract model as the rest of the treasury page. No model decides, nothing is sent, and the page holds no result: every figure is added up from the simulated payments.
+
+**With the settings the page opens with** (2 USDC and 6 USDC, one task):
+
+| | Sharing on | Sharing off |
+|---|---|---|
+| Purchases | 2 | 4 |
+| Repeated purchases | 0 | 2 |
+| Spent | 8 USDC | 16 USDC |
+| Paid by the owner | 6 USDC | 12 USDC |
+| Owner approvals | 1 | 2 |
+| Shared budget left | $10 of $12 | $8 of $12 |
+| Agents with all their data | 2 of 2 | 2 of 2 |
+
+**What it shows.** What repeated purchases cost when two agents need the same data. That is an assumption, and it decides the result: agents that need different data save nothing. The seller must allow reuse and the data must be newer than 15 minutes. The "Condition" menu switches either off, and the difference is then zero.
+
+**What it does not show.** How often real agents need the same data, what a model would decide, or a saving in any recorded run. We publish no percentage.
+
+## Comparing recorded runs
+The tool is ready and tested offline.
 
 ```bash
 node scripts/compare-runs.mjs <run a.json> <run b.json>

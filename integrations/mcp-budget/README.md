@@ -4,14 +4,18 @@ An MCP server that lets an AI agent in an MCP client buy from x402 sellers **wit
 
 Stellar testnet only, throwaway software keys, not audited. Never use real funds.
 
+**See it in one command, offline:** `node integrations/mcp-budget/offline.mjs`. **Connect Claude Desktop or Claude Code, approve a request, solve problems: [CLIENTS.md](CLIENTS.md).**
+
 ## Tools the agent gets
 | Tool | What it does |
 |---|---|
+| `list_services` | What the allowed shops sell, with a forecast for each offer. Added on 26 December |
 | `budget_status` | Limits, what is left, who it may pay, whether the owner stopped it |
 | `check_price` | The seller's price, and a forecast of whether the contract would allow it. Nothing is signed |
 | `pay` | Pays if the price is at most `max_amount` and the contract allows it. Returns the data and the transaction |
 | `request_approval` | Asks the owner for one exact payment, with the agent's reason |
 | `approval_status` | The owner's answer, and the data if the owner paid |
+| `payment_history` | What this agent's budget paid and what the owner paid, with totals and ledger links. Added on 26 December |
 
 No tool can change a limit, a recipient, a rule or a key. The server holds the agent's restricted key and a throwaway fee payer; the owner keys are in another file that the server never opens, and it refuses to start if the agent file contains them.
 
@@ -26,15 +30,11 @@ E2E_TESTNET_WRITE=1 node integrations/mcp-budget/owner.mjs setup --shop http://1
 ```
 Set-up creates a smart account with two owner keys, buys 40 test USDC with test XLM on the testnet exchange, and adds two agents: research (may pay the data shop) and operations. The MCP server acts as research. Files go to `~/.hpq-budget/` (or `HPQ_BUDGET_HOME`), mode 600.
 
-To add the server to Claude Code (**not tested with it yet**; you run this yourself, nothing here changes your configuration):
+Print the settings for your client, with the paths of this computer (nothing is changed):
 ```bash
-claude mcp add hpq-budget -- node /ABSOLUTE/PATH/stellar-agent-treasury/integrations/mcp-budget/server.mjs
+node integrations/mcp-budget/client-config.mjs desktop --testnet    # or: code --testnet
 ```
-Or in Claude Desktop's `claude_desktop_config.json`, under `mcpServers`:
-```json
-{ "hpq-budget": { "command": "node", "args": ["/ABSOLUTE/PATH/stellar-agent-treasury/integrations/mcp-budget/server.mjs"] } }
-```
-Then ask the agent, for example: *"Which of XLM, BTC, ETH and SOL moved most in the last hour? Prices are sold at http://127.0.0.1:5191/api/x402?item=market-hour-usdc, and the last day at ...?item=market-day-usdc."*
+The question to ask, step by step instructions and what was tested with which client: [CLIENTS.md](CLIENTS.md).
 
 The owner's side:
 ```bash
@@ -71,19 +71,19 @@ Its figures were checked by hand against the purchased prices: 16 of 18 match. T
 
 Since `paid` and `approval_status` results also say whose budget paid (`budget.usedYourBudget`, `paidWith`) and what is left afterwards, read from the ledger. Checked offline and with a ledger read of the approved request above (agent $2 of $8 left, shared $6 of $12, the same as `owner.mjs status`). Not yet measured with a model run.
 
-Two runs, one task: not an evaluation. Not tested yet: Claude Desktop or Claude Code as the client, a shop on the internet.
+Two runs, one task: not an evaluation. The two tools added on 26 December were tested offline only. Claude Code 2.1.358 connects to the offline server; a conversation in Claude Desktop or Claude Code, and a shop on the internet, are not tested yet.
 
 ## Payments with an unknown outcome
 When a payment was signed but its result is not known (the shop did not answer, the network failed), it stays open in `journal.json`. The next `pay` for the same URL asks the ledger first (`findTransfer`): if the transfer happened it reports `already-paid` and pays nothing; while the signature can still be used it reports `unknown` and pays nothing; once the signature has expired unused, the URL can be bought again. An owner approval with an unknown outcome is checked with `owner.mjs check <id>`.
 
 ## What a client sees, and what is written down
-- **Protocol:** the server speaks MCP 2025-11-25, 2025-06-18 and 2024-11-05 and answers any other request with 2025-11-25. It does not implement 2026-07-28; by that specification, clients that also support older versions fall back to `initialize`. Tested with our own scripted client only.
-- **Hints:** `budget_status`, `check_price` and `approval_status` are marked as read-only, `pay` as able to spend. A client may use this in its permission prompts. It protects nothing by itself; the contract does.
+- **Protocol:** the server speaks MCP 2025-11-25, 2025-06-18 and 2024-11-05 and answers any other request with 2025-11-25. It does not implement 2026-07-28; by that specification, clients that also support older versions fall back to `initialize`. Tested with our own scripted client; Claude Code 2.1.358 connected with 2025-11-25.
+- **Hints:** all tools except `pay` and `request_approval` are marked as read-only, `pay` as able to spend. A client may use this in its permission prompts. It protects nothing by itself; the contract does.
 - **Call log:** `~/.hpq-budget/calls.jsonl`, mode 600, one line per connection and per call: time, tool, result, duration and the transaction if there is one. No arguments, no purchased data, no keys. The client's name in it is what the client says about itself, not proof.
 
 ## Tests
 ```bash
-node --test integrations/mcp-budget/test.mjs    # offline: agent file, URLs, price guard, journal, approvals, MCP protocol, call log
+node --test integrations/mcp-budget/test.mjs    # offline: agent file, URLs, price guard, journal, approvals, protocol, call log, offline story, client settings
 ```
 With a real model (paid, about 0.003 USD; testnet payments with test money): `MCP_BUDGET_PAID=1 node integrations/mcp-budget/try-with-claude.mjs --max-usd 0.05 --out run.json`. Credentials: `ant auth login`, or `ANTHROPIC_API_KEY`.
 Design: [docs/full-orbit/MCP-BUDGET-DESIGN.md](../../docs/full-orbit/MCP-BUDGET-DESIGN.md). The read-only MCP server of v0.3.0 (`sdk/mcp/server.mjs`, no keys) is unchanged.

@@ -1,5 +1,7 @@
 # Demo video: 90 seconds
 
+A longer version that opens with the race: [VIDEO-PLAN.md](VIDEO-PLAN.md).
+
 A script for a screen recording of the published site. Nothing is recorded or published yet. Every scene is a replay or a simulation, so filming sends no transaction.
 
 **Before filming.** Open the site at 1440 × 900 with an empty browser profile. Leave the badges in the picture: they tell the viewer what is recorded. Speak slowly; the text is about 190 words.

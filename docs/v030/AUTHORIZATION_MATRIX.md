@@ -11,7 +11,7 @@ Stellar Agent Treasury v0.4.0-alpha.3, updated 24 December 2026. Testnet, unaudi
 | Agent payment inside its limits | the agent's Ed25519 key | **No** | per payment, 24 h, recipients, assets, expiry | `agent-policy` | [treasury run](../full-orbit/treasury-testnet.json) |
 | Agent payment from the shared budget | the agent's key | **No** | total of all agents in 24 h | `agent-policy` | [five races](../full-orbit/races-testnet.json) |
 | Agent payment over x402 | the agent's key | **No** | as above | budget: contract. Offer and receipt checks: SDK | [treasury run](../full-orbit/treasury-testnet.json), through our own facilitator |
-| Agent payment through the MCP budget server | the agent's key | **No** | as above, and `max_amount` | budget: contract. `max_amount`: the server | [record](../../integrations/mcp-budget/evidence.json). Not tested with Claude Desktop or Claude Code |
+| Agent payment through the MCP budget server | the agent's key | **No** | as above, and `max_amount` | budget: contract. `max_amount`: the server | [record](../../integrations/mcp-budget/evidence.json). No conversation with Claude Desktop or Claude Code yet |
 | Agent payment with a split key (Fystack `mpcium`) | 2 of 3 nodes make one Ed25519 signature | **No** | as above | `agent-policy`; the contract sees an ordinary agent key | [PRIOR_ART.md](PRIOR_ART.md) |
 | Payment an agent was refused, approved by the owner | both, over that exact payment | Yes | that payment only | owner rule | [run with a passkey](../full-orbit/PASSKEY-SHARING-RUN-2026-12-23.md) |
 | Everyday payment inside a passkey allowance (Hybrid PQ Signer accounts) | passkey | **No** | USD and token allowance | `usd-tier-policy`, `dual-limit-policy` | [EVIDENCE.md](../EVIDENCE.md) |

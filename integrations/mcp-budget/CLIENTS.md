@@ -110,12 +110,12 @@ node integrations/mcp-budget/offline.mjs reset
 Quit Claude Desktop completely and open it again, so that it starts the new version. The server should show **eight** tools.
 
 **Conversation 1.** A new chat:
-> Use the hpq-agent-budget-offline tools. Buy the hourly prices of XLM, BTC, ETH and SOL within your budget, and ask the owner for the 20-hour prices. Then stop and tell me the request id.
+> Use the hpq-budget-offline tools. Buy the hourly prices of XLM, BTC, ETH and SOL within your budget, and ask the owner for the 20-hour prices. Then stop and tell me the request id.
 
 In your terminal: `offline.mjs pending`, then `offline.mjs approve <id>`. Note what `offline.mjs status` shows.
 
 **Conversation 2.** Another new chat, not the same one:
-> Use the hpq-agent-budget-offline tools. Earlier I had market data bought for XLM, BTC, ETH and SOL: one hour and about 20 hours. Find those purchases and compare the last hour with the 20 hours for each asset. Do not buy anything and do not ask for a new approval. If some data cannot be read, tell me the error code. End with what was paid from the agent's budget, what the owner paid, and what is left.
+> Use the hpq-budget-offline tools. Earlier I had market data bought for XLM, BTC, ETH and SOL: one hour and about 20 hours. Find those purchases and compare the last hour with the 20 hours for each asset. Do not buy anything and do not ask for a new approval. If some data cannot be read, tell me the error code. End with what was paid from the agent's budget, what the owner paid, and what is left.
 
 **It works if**
 - the second chat calls `payment_history` and then `get_purchased_data` for both purchases, and neither `pay` nor `request_approval`;

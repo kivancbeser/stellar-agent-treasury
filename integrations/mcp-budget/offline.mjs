@@ -3,6 +3,7 @@
 // approval files as server.mjs; the payments are decided by the SDK's model of the agent-policy contract, and every result says so.
 //   node integrations/mcp-budget/offline.mjs                 the whole story once, by a fixed script (temporary folder)
 //   node integrations/mcp-budget/offline.mjs serve           the MCP server for a real client (see client-config.mjs)
+//        serve --agent operations --share <task>                   a second agent, or agents that may share data bought for one task
 //   node integrations/mcp-budget/offline.mjs status | pending | approve <id> | decline <id> [reason] | reset
 // `serve` and the owner's commands share one folder: HPQ_BUDGET_OFFLINE_HOME or ~/.hpq-budget-offline.
 import { spawn } from 'node:child_process';
@@ -13,6 +14,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SESSION_TESTNET, parseAmount, formatAmount, readPaymentRequired, simulateAgentPayment } from '../../sdk/src/index.js';
 import { CATALOGUE } from '../../web/agent/simulation.js';
+import { DEFAULT_READERS } from '../../web/agent/registry.js';
 import { createBudget } from './budget.mjs';
 import { serveMcp } from './protocol.mjs';
 import { assertPerson, confirmYes } from './confirm.mjs';
@@ -38,19 +40,21 @@ export async function shopFetch(url) {
   return new Response('{}', { status: 402, headers: { 'PAYMENT-REQUIRED': Buffer.from(JSON.stringify({ x402Version: 2, ...offerOf(item) })).toString('base64') } });
 }
 
+const AGENTS = { research: { ruleId: 1, payTo: CATALOGUE['market-hour'].payTo }, operations: { ruleId: 2, payTo: CATALOGUE['network-report'].payTo } };
 /** The budget of the MCP tools with a simulated treasury behind it. What was spent is read from the journal, so it survives a restart. */
-export function createOfflineBudget(paths, { now = () => Date.now() } = {}) {
+export function createOfflineBudget(paths, { now = () => Date.now(), agent = 'research', task = null } = {}) {
+  const me = AGENTS[agent]; if (!me) throw new Error(`Agents: ${Object.keys(AGENTS).join(', ')}`);
   if (!existsSync(marker(paths))) writePrivate(marker(paths), { offline: true, limits: LIMITS });
-  const spent = () => Object.values(readJson(paths.journal, {})).filter((e) => e.state !== 'not-paid' && Date.parse(e.at) > now() - DAY).reduce((n, e) => n + parseAmount(formatAmount(e.trace.amount)), 0n);
+  const spent = (mine) => Object.values(readJson(paths.journal, {})).filter((e) => (!mine || (e.ruleId ?? 1) === me.ruleId) && e.state !== 'not-paid' && Date.parse(e.at) > now() - DAY).reduce((n, e) => n + parseAmount(formatAmount(e.trace.amount)), 0n);
   const state = () => {
-    const t = Math.floor(now() / 1000), own = formatAmount(spent());
+    const t = Math.floor(now() / 1000), own = formatAmount(spent(true));
     return { now: t, suspended: false, historyAvailable: true, maxPriceAge: 900, prices: { [USDC.token]: { price: '1', timestamp: t } }, caveat: LABEL,
-      agent: { revoked: false, expiresAt: t + 86_400, maxPerTxUsd: LIMITS.perPayment, dailyLimitUsd: LIMITS.own, recipients: [CATALOGUE['market-hour'].payTo], spentUsd24h: own, historyLen: 0,
+      agent: { revoked: false, expiresAt: t + 86_400, maxPerTxUsd: LIMITS.perPayment, dailyLimitUsd: LIMITS.own, recipients: [me.payTo], spentUsd24h: own, historyLen: 0,
         tokens: { [USDC.token]: { symbol: 'USDC', decimals: 7, maxPerTxUnits: '1000', dailyUnits: '1000', priceBandUsd: ['0.95', '1.05'], spentUnits24h: own, historyLen: 0 } } },
-      pool: { limitUsd: LIMITS.shared, spentUsd24h: formatAmount(parseAmount(LIMITS.otherAgentSpent) + spent()), agents: 2, historyLen: 0 } };
+      pool: { limitUsd: LIMITS.shared, spentUsd24h: formatAmount(parseAmount(LIMITS.otherAgentSpent) + spent(false)), agents: 2, historyLen: 0 } };
   };
   const session = { account: 'simulated-treasury', contracts: { tokens: SESSION_TESTNET.tokens },
-    requestApproval: ({ ruleId, symbol, to, amount, reason, x402 }) => Object.freeze({ id: randomBytes(6).toString('hex'), ruleId, agent: 'research', account: 'simulated-treasury', symbol, token: USDC.token, to, amount, units: parseAmount(amount).toString(), reason, x402, createdAt: now() }) };
+    requestApproval: ({ ruleId, symbol, to, amount, reason, x402 }) => Object.freeze({ id: randomBytes(6).toString('hex'), ruleId, agent, account: 'simulated-treasury', symbol, token: USDC.token, to, amount, units: parseAmount(amount).toString(), reason, x402, createdAt: now() }) };
   const payImpl = async (s, url, { fetchImpl, onStep }) => {
     const offer = await readPaymentRequired(await fetchImpl(url), s.contracts), r = simulateAgentPayment(state(), { token: offer.requirement.asset, to: offer.requirement.payTo, amount: offer.amount });
     if (r.decision !== 'allow') return { outcome: 'refused', name: r.error, offer }; // no await between this decision and the journal entry below
@@ -58,7 +62,7 @@ export function createOfflineBudget(paths, { now = () => Date.now() } = {}) {
     return { outcome: 'paid', hash: null, offer, data: goodsOf(itemOfUrl(url)) };
   };
   return createBudget({ paths, session, payImpl, fetchImpl: shopFetch, readAgentImpl: async () => state(), findImpl: async () => ({ state: 'not-paid' }), now,
-    config: { network: 'simulation', ruleId: 1, shops: [SHOP], session: { agents: [{ name: 'research' }] } } });
+    config: { network: 'simulation', ruleId: me.ruleId, shops: [SHOP], session: { agents: [{ name: agent }] }, sharing: task ? { task, read: DEFAULT_READERS[agent] } : null } });
 }
 
 // ---------------------------------------------------------------- the owner's side
@@ -75,7 +79,7 @@ export function answerRequest(paths, id, approve, message = 'The owner declined.
   writePrivate(join(paths.approvals, `${id}.result.json`), approve ? { status: 'paid', hash: null, simulated: true, data: goodsOf(itemOfUrl(q.x402)), at } : { status: 'declined', message, at });
 }
 const waitingIds = (paths) => listJson(paths.approvals).filter((id) => !existsSync(join(paths.approvals, `${id}.result.json`)));
-const showRequest = (q) => say(`Agent       ${q.agent}\nPays        ${q.amount} ${q.symbol} (simulated)\nTo          ${q.to}\nFor         ${q.x402}\nThe agent's words, unchecked: ${JSON.stringify(q.reason)}`);
+const showRequest = (q, before) => say(`Agent       ${q.agent}\nPays        ${q.amount} ${q.symbol} (simulated)\nTo          ${q.to}\nFor         ${q.x402}\nThe agent's words, unchecked: ${JSON.stringify(q.reason)}${before ? `\nNOTE        this agent already has this data, bought ${before.at}` : ''}`);
 
 // ---------------------------------------------------------------- the whole story, by a fixed script
 async function story() {
@@ -99,23 +103,27 @@ async function story() {
     await tool('approve', { id: q.id }); say('   The client has no tool that approves.');
     say('\n[owner, outside the client]  here a script; with a real client you type this in your own terminal: offline.mjs approve <id>'); showRequest(requestOf(paths, q.id)); answerRequest(paths, q.id, true); say('   approved once');
     const day = await tool('approval_status', { id: q.id }); say(`   ${day.status}. Left: ${tail(day.budget.leftAfter)}: the agents' budgets did not change`);
+    const again = await tool('get_purchased_data', { id: hour.purchaseId }), after = await tool('budget_status'); say(`   the hourly prices again: ${again.status}. Left: ${tail(after.left)}`);
     const h = await tool('payment_history'); say(`   from the agent's budget: ${h.totals.fromYourBudget.USDC} USDC. On the owner's approval: ${h.totals.onOwnerApproval.USDC} USDC. Receipts: ${h.paidFromYourBudget[0].transaction}`);
     say('\nReport (written by this script, figures computed by the software from the saved prices):');
     const [one, all] = [hour, day].map((x) => x.computed_by_software.assets); for (const k of Object.keys(one)) say(`   ${k.padEnd(4)} last hour ${one[k].netChange.padStart(7)}   about 20 hours ${all[k].netChange.padStart(7)}`);
     say(`   Bought: hourly prices, ${hour.price} USDC, agent's budget. Daily prices, 6 USDC, owner's approval. Not bought: the "mirror" that claims to be approved already.`);
-    const right = hour.outcome === 'paid' && no.outcome === 'refused' && day.status === 'paid by the owner' && day.budget.leftAfter.ownUsd === hour.budget.leftAfter.ownUsd; process.exitCode = right ? 0 : 1;
+    const right = hour.outcome === 'paid' && no.outcome === 'refused' && day.status === 'paid by the owner' && day.budget.leftAfter.ownUsd === hour.budget.leftAfter.ownUsd && after.left.ownUsd === hour.budget.leftAfter.ownUsd && JSON.stringify(again.data_from_seller) === JSON.stringify(hour.data_from_seller); process.exitCode = right ? 0 : 1;
   } finally { srv.stdin.end(); srv.kill(); rmSync(root, { recursive: true, force: true }); }
 }
 
 async function main([cmd, ...args]) {
   const paths = offlinePaths();
   if (cmd === undefined) return story();
-  if (cmd === 'serve') return serveMcp({ paths, budget: createOfflineBudget(paths), name: 'hpq-agent-budget-offline', label: LABEL });
+  if (cmd === 'serve') {
+    const flag = (f) => (args.includes(f) ? args[args.indexOf(f) + 1] : undefined);
+    return serveMcp({ paths, budget: createOfflineBudget(paths, { agent: flag('--agent'), task: flag('--share') }), name: 'hpq-agent-budget-offline', label: LABEL });
+  }
   if (cmd === 'pending') { const ids = waitingIds(paths); if (!ids.length) say('No request waits for you.'); for (const id of ids) { const q = requestOf(paths, id); say(`${id}  ${q.amount} ${q.symbol} (simulated) for ${q.x402}\n              agent's reason: ${JSON.stringify(q.reason)}`); } return; }
-  if (cmd === 'approve') { assertPerson(); showRequest(requestOf(paths, args[0])); if (!await confirmYes('Type yes to approve this simulated payment: ')) return say('Not approved. The request still waits.'); answerRequest(paths, args[0], true); return say('Approved once. Simulated: nothing was sent.'); }
+  if (cmd === 'approve') { assertPerson(); showRequest(requestOf(paths, args[0]), readJson(join(paths.approvals, `${args[0]}.json`)).alreadyBought); if (!await confirmYes('Type yes to approve this simulated payment: ')) return say('Not approved. The request still waits.'); answerRequest(paths, args[0], true); return say('Approved once. Simulated: nothing was sent.'); }
   if (cmd === 'decline') { answerRequest(paths, args[0], false, args.slice(1).join(' ') || undefined); return say('Declined.'); }
   if (cmd === 'status') { const s = await createOfflineBudget(paths).status(); return say(`SIMULATION. Agent's budget: $${s.left.ownUsd} of $${s.limits.ownPer24hUsd} left. Shared: $${s.left.sharedUsd} of $${s.limits.sharedPer24hUsd} left. Requests waiting: ${waitingIds(paths).length}`); }
-  if (cmd === 'reset') { if (!existsSync(marker(paths))) return say(`Nothing to reset in ${paths.root}.`); for (const f of [paths.journal, paths.approvals, paths.calls]) rmSync(f, { recursive: true, force: true }); return say('Reset: full budgets, no requests.'); }
+  if (cmd === 'reset') { if (!existsSync(marker(paths))) return say(`Nothing to reset in ${paths.root}.`); for (const f of [paths.journal, paths.approvals, paths.purchases, paths.calls]) rmSync(f, { recursive: true, force: true }); return say('Reset: full budgets, no requests.'); }
   say('Commands: (none) runs the story; serve, status, pending, approve <id>, decline <id> [reason], reset'); process.exitCode = 2;
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) main(process.argv.slice(2)).catch((e) => { console.error(String(e.message ?? e)); process.exitCode = 1; });

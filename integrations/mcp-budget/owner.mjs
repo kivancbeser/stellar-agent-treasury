@@ -80,6 +80,7 @@ async function approve(id) {
   const same = offer.requirement.payTo === q.to && String(offer.requirement.amount) === q.units && offer.requirement.asset === q.token;
   say(`Agent       ${q.agent} (rule ${q.ruleId})\nPays        ${q.amount} ${q.symbol}\nTo          ${q.to}\nFor         ${q.x402}${r.description ? `\n            ${r.description}` : ''}`);
   say(`The agent's words, unchecked: ${JSON.stringify(q.reason)}`);
+  if (r.alreadyBought) say(`NOTE        this agent already has this data, bought ${r.alreadyBought.at} (${r.alreadyBought.paidBy}). Approving buys it again.`);
   say(`The seller now asks ${offer.amount} ${offer.symbol} to ${offer.requirement.payTo}${same ? ': the same terms.' : ': DIFFERENT terms. Nothing can be paid.'}`);
   if (!same) { answer(id, { status: 'declined', message: 'The seller changed its terms after the request.' }); return say('Declined: the seller changed its terms.'); }
   say('Approving signs this one transfer with both owner keys. It changes no limit and grants nothing else.');

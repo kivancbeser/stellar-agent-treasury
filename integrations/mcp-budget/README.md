@@ -12,10 +12,28 @@ Stellar testnet only, throwaway software keys, not audited. Never use real funds
 | `list_services` | What the allowed shops sell, with a forecast for each offer. Added on 26 December |
 | `budget_status` | Limits, what is left, who it may pay, whether the owner stopped it |
 | `check_price` | The seller's price, and a forecast of whether the contract would allow it. Nothing is signed |
-| `pay` | Pays if the price is at most `max_amount` and the contract allows it. Returns the data and the transaction |
-| `request_approval` | Asks the owner for one exact payment, with the agent's reason |
+| `pay` | **Buys.** Every success costs money, a repeated purchase too. Pays if the price is at most `max_amount` and the contract allows it. Returns the data and the transaction |
+| `request_approval` | **Asks, buys nothing.** Asks the owner for one exact payment, with the agent's reason |
 | `approval_status` | The owner's answer, and the data if the owner paid |
-| `payment_history` | What this agent's budget paid and what the owner paid, with totals and ledger links. Added on 26 December |
+| `payment_history` | **What was bought and paid**, in every conversation: ids, totals, ledger links. No data |
+| `get_purchased_data` | **The data of an earlier purchase again**, free, whoever paid. Never pays, asks or writes |
+
+### Reading a purchase again
+`pay` keeps a private copy of what it bought in `purchases/<id>.json` (mode 600); an owner's purchase is kept with the owner's answer. `get_purchased_data` reads both, in any later conversation. Without data it returns an error with a code:
+
+| Code | Meaning |
+|---|---|
+| `unknown-purchase` | No purchase has this id |
+| `waiting-for-owner`, `not-paid`, `outcome-unknown` | Not bought, or not known yet |
+| `not-delivered` | Paid, but the seller sent no data |
+| `data-not-kept` | Delivered, but there is no readable copy: bought before copies were kept, larger than 1 MB, or a damaged file |
+| `not-authorized` | It belongs to another agent or treasury, and is not shared |
+| `expired` | Shared by another agent, and too old to be shared. The buyer itself still gets its own data, with a warning |
+| `agent-stopped` | The owner suspended or revoked the agent, or its time is over |
+
+**Another agent's purchase** is handed over only if the owner switched on sharing, both agents work on the same named task, the seller's licence allows reuse, the owner lets this agent read this kind of data, and it is at most 15 minutes old (network data: 10). These are the rules of the [web treasury](../../docs/full-orbit/AGENT-SHARING.md). Sharing is off by default. It can be tried offline: `offline.mjs serve --agent operations --share <task>`. The testnet set-up makes one agent per folder and has no command that switches sharing on.
+
+These rules are kept by this software, not by a contract. A program that can read the files on this computer can read the copies.
 
 No tool can change a limit, a recipient, a rule or a key. The server holds the agent's restricted key and a throwaway fee payer; the owner keys are in another file that the server never opens, and it refuses to start if the agent file contains them.
 
@@ -71,7 +89,7 @@ Its figures were checked by hand against the purchased prices: 16 of 18 match. T
 
 Since `paid` and `approval_status` results also say whose budget paid (`budget.usedYourBudget`, `paidWith`) and what is left afterwards, read from the ledger. Checked offline and with a ledger read of the approved request above (agent $2 of $8 left, shared $6 of $12, the same as `owner.mjs status`). Not yet measured with a model run.
 
-Two runs, one task: not an evaluation. The two tools added on 26 December were tested offline only. Claude Code 2.1.358 connects to the offline server; a conversation in Claude Desktop or Claude Code, and a shop on the internet, are not tested yet.
+Two runs, one task: not an evaluation. The three tools added after these runs were tested offline only. Claude Code 2.1.358 connects to the offline server. One person used the offline server in Claude Desktop, which showed that purchased data could not be read again ([report](../../docs/full-orbit/MCP-DESKTOP-TEST.md)); the corrected version has not been tried there. A shop on the internet is not tested yet.
 
 ## Payments with an unknown outcome
 When a payment was signed but its result is not known (the shop did not answer, the network failed), it stays open in `journal.json`. The next `pay` for the same URL asks the ledger first (`findTransfer`): if the transfer happened it reports `already-paid` and pays nothing; while the signature can still be used it reports `unknown` and pays nothing; once the signature has expired unused, the URL can be bought again. An owner approval with an unknown outcome is checked with `owner.mjs check <id>`.
@@ -83,7 +101,7 @@ When a payment was signed but its result is not known (the shop did not answer, 
 
 ## Tests
 ```bash
-node --test integrations/mcp-budget/test.mjs    # offline: agent file, URLs, price guard, journal, approvals, protocol, call log, offline story, client settings
+node --test integrations/mcp-budget/test.mjs    # offline: agent file, URLs, price guard, journal, approvals, purchased data, protocol, call log, offline story, client settings
 ```
 With a real model (paid, about 0.003 USD; testnet payments with test money): `MCP_BUDGET_PAID=1 node integrations/mcp-budget/try-with-claude.mjs --max-usd 0.05 --out run.json`. Credentials: `ant auth login`, or `ANTHROPIC_API_KEY`.
 Design: [docs/full-orbit/MCP-BUDGET-DESIGN.md](../../docs/full-orbit/MCP-BUDGET-DESIGN.md). The read-only MCP server of v0.3.0 (`sdk/mcp/server.mjs`, no keys) is unchanged.

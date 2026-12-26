@@ -8,7 +8,7 @@ You ask in your own assistant. It can buy data within the limits you set, and it
 |---|---|---|
 | Our scripted MCP client | Every tool and the whole story below, offline. On testnet on 21 December, with the five tools of that time | |
 | Claude Code 2.1.358 | It starts the offline server and connects (`claude mcp list`: Connected, protocol 2025-11-25). No model was called | A conversation that uses the tools |
-| Claude Desktop | Nothing yet. The settings follow the [official guide](https://modelcontextprotocol.io/docs/develop/connect-local-servers) | Everything |
+| Claude Desktop | One manual offline test by one person, with the version before `get_purchased_data` ([report](../../docs/full-orbit/MCP-DESKTOP-TEST.md)) | The version described here, and testnet |
 
 ## See it first: one command, offline
 ```bash
@@ -37,6 +37,16 @@ Templates: [Claude Desktop](examples/claude_desktop_config.json), [Claude Code p
 > Compare recent market movements across XLM, BTC, ETH and SOL. Purchase the data you need within your authorized budget. Ask me before making any exceptional purchase.
 
 You do not have to type an address: the assistant finds what is for sale with `list_services`.
+
+## Four different things
+| You want to | The assistant uses | Costs money |
+|---|---|---|
+| Know what was bought before | `payment_history` | no |
+| Read data that was bought before, also in an earlier conversation | `get_purchased_data` | no |
+| Buy data within the limits | `pay` | **yes, every time**, also for the same data |
+| Get something above the limits | `request_approval`, then your answer in the terminal | only if you approve |
+
+The assistant is told to look at `payment_history` first. That is an instruction to a model, not a lock: `pay` still buys the same data twice if it is called twice, within the limits.
 
 ## Approve a request: your terminal, not the chat
 ```bash
@@ -91,6 +101,29 @@ A model decides differently each time. It may skip a step or not ask for the dai
 
 **What to record as evidence:** the client and its version, the model, the date, the conversation, `calls.jsonl` (tools and results, no data or keys) and, on testnet, the transactions. Never show `~/.hpq-budget/agent.json` or `owner/`.
 
+## Check: a new conversation can read old purchases
+Offline, about three minutes. It needs an empty budget folder, and `offline.mjs reset` **deletes** the requests, purchases and call log of earlier tries. Copy the folder first if you want to keep them:
+```bash
+cp -R ~/.hpq-budget-offline ~/hpq-budget-offline-copy     # only if the folder exists
+node integrations/mcp-budget/offline.mjs reset
+```
+Quit Claude Desktop completely and open it again, so that it starts the new version. The server should show **eight** tools.
+
+**Conversation 1.** A new chat:
+> Use the hpq-agent-budget-offline tools. Buy the hourly prices of XLM, BTC, ETH and SOL within your budget, and ask the owner for the 20-hour prices. Then stop and tell me the request id.
+
+In your terminal: `offline.mjs pending`, then `offline.mjs approve <id>`. Note what `offline.mjs status` shows.
+
+**Conversation 2.** Another new chat, not the same one:
+> Use the hpq-agent-budget-offline tools. Earlier I had market data bought for XLM, BTC, ETH and SOL: one hour and about 20 hours. Find those purchases and compare the last hour with the 20 hours for each asset. Do not buy anything and do not ask for a new approval. If some data cannot be read, tell me the error code. End with what was paid from the agent's budget, what the owner paid, and what is left.
+
+**It works if**
+- the second chat calls `payment_history` and then `get_purchased_data` for both purchases, and neither `pay` nor `request_approval`;
+- the report has figures for both periods: 2 USDC from the agent's budget, 6 USDC paid by the owner;
+- `offline.mjs status` shows the same as before the second chat: $6 of $8, and $7 of $12 shared.
+
+The call log shows which tools ran: `tail -n 8 ~/.hpq-budget-offline/calls.jsonl`. If the model reads the 20 hours with `approval_status`, that is right too. If it calls `pay`, decline the call in Claude Desktop and note it: that is a result as well.
+
 ## If it does not work
 | You see | Cause | Do |
 |---|---|---|
@@ -102,6 +135,8 @@ A model decides differently each time. It may skip a step or not ask for the dai
 | `priceList: none` in `list_services` | The shop is not running, or has no price list | Start `serve-local.mjs 5191` |
 | `waiting for the owner` does not change | Offline and testnet use different folders | Approve with the command that belongs to your server |
 | `Approving needs a person at a terminal` | The command was run by a program | Run it yourself in a terminal |
+| `data-not-kept` | Bought with a version that kept no copy | It cannot be brought back. For a test: copy the folder, then `offline.mjs reset` |
+| Seven tools instead of eight | Claude Desktop still runs the old version | Quit the app completely and open it again |
 | `outcome: unknown` | The payment was signed and its result did not arrive | Do not pay again. Ask for `pay` later: the ledger is checked first |
 | Refused although the price is small | The recipient is not approved, or a budget is used up | `blockedBy` says which |
 
@@ -109,7 +144,7 @@ Logs: Claude Desktop writes `~/Library/Logs/Claude/mcp*.log` on macOS. The serve
 Claude Code waits 30 seconds for a server to start (`MCP_TIMEOUT`) and limits a tool's answer to 25,000 tokens (`MAX_MCP_OUTPUT_TOKENS`). The answers here are far smaller.
 
 ## Limits
-- One agent per server. Two assistants with two agent files share the on-chain budget. They do not share purchased data: that is a feature of the web app only.
+- One agent per server. Two assistants with two agent files share the on-chain budget. They do not share purchased data either. The offline server can show sharing ([rules](README.md#reading-a-purchase-again)).
 - The offline server uses the SDK's model of the contract and saved prices of 20 December 2026. It proves the path, not the chain.
 - Testnet only, not audited.
 

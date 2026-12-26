@@ -3,6 +3,7 @@
 //   owner/owner.json     the owner's keys. The MCP server never opens this folder.
 //   approvals/<id>.json  requests from the agent; approvals/<id>.result.json  the owner's answer
 //   journal.json         every signed agent payment until the ledger says what happened to it
+//   purchases/<id>.json the data an agent's own payment bought, so that it can be read again without paying
 //   calls.jsonl          what the MCP client called, when and with which result: no arguments, no data, no keys
 // Files are written with mode 600 in folders with mode 700. They hold throwaway TESTNET keys only.
 import { mkdirSync, readFileSync, writeFileSync, renameSync, chmodSync, statSync, existsSync, readdirSync, appendFileSync } from 'node:fs';
@@ -11,7 +12,7 @@ import { join, dirname } from 'node:path';
 import { randomBytes } from 'node:crypto';
 
 export const homeOf = (env = process.env) => env.HPQ_BUDGET_HOME || join(homedir(), '.hpq-budget');
-export const pathsOf = (root) => ({ root, agent: join(root, 'agent.json'), ownerDir: join(root, 'owner'), owner: join(root, 'owner', 'owner.json'), approvals: join(root, 'approvals'), journal: join(root, 'journal.json'), calls: join(root, 'calls.jsonl') });
+export const pathsOf = (root) => ({ root, agent: join(root, 'agent.json'), ownerDir: join(root, 'owner'), owner: join(root, 'owner', 'owner.json'), approvals: join(root, 'approvals'), journal: join(root, 'journal.json'), purchases: join(root, 'purchases'), calls: join(root, 'calls.jsonl') });
 
 /** Fields that only the owner's file may contain. An agent file with any of them is refused. */
 export const OWNER_FIELDS = ['p256', 'mldsaSeed', 'passkey', 'emergencyKey'];

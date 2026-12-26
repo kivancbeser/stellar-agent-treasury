@@ -83,6 +83,7 @@ The recording shown before, of 22 December, stays in the repository: [agent-run-
 |---|---|---|
 | The code that the Developers page writes runs, and its limits pass the SDK's checks. The testnet example was run against a stand-in for the network, not on testnet | test | `scripts/test-policy-code.mjs` |
 | An MCP client can find offers, pay inside its limits, ask the owner and list its payments, offline | test | `integrations/mcp-budget/test.mjs`, `node integrations/mcp-budget/offline.mjs` |
+| An agent can read again what it or the owner bought, in a later conversation, without a payment. Another agent cannot, unless the owner, the licence, the task and the age allow it | test | `integrations/mcp-budget/test.mjs`, [rules](../../integrations/mcp-budget/README.md#reading-a-purchase-again) |
 | No MCP tool approves, and the owner's command refuses an answer that is piped in | test | the same tests; limits in [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md#who-can-do-what) |
 
 ## Reproduce it
@@ -99,7 +100,7 @@ Everything offline from a clean clone: `node scripts/verify.mjs --clean`. For de
 - Testnet only. No independent audit. The tests are our own.
 - agent-policy v8 is experimental and not the default ([V8-READINESS.md](V8-READINESS.md)).
 - Our own facilitator settles these payments. The public x402.org one refused them, because their network fee was above its ceiling ([record](LIVE-EVAL-SHARING.md)). These are agent-policy v7 payments. One payment with the experimental v8 settled at the public one on 23 December ([record](v8-public-facilitator.json)).
-- The MCP server has not been used in a conversation with Claude Desktop or Claude Code. Claude Code 2.1.358 connected to its offline version on 26 December 2026; no model was called.
+- The MCP server was used in Claude Desktop once, offline and simulated, by one person. We have that person's report, not the conversation ([report](MCP-DESKTOP-TEST.md)). The version with `get_purchased_data` has not been tried there. Claude Code 2.1.358 connected to the offline version; no model was called.
 - No users, no customers, no pilot ([MARKET-VALIDATION.md](MARKET-VALIDATION.md)).
 - The contracts the treasury uses are live until 21 January 2027 or later (nine confirmed extensions, [record](ttl-extensions.json), read again on 23 December 2026: `node scripts/contract-lifetimes.mjs`). After that, somebody has to extend or restore them.
 - **When the network forgets.** The RPC keeps a transaction for about seven days: from about 27 December (races) and 30 December (the recorded run) it no longer answers for them, and `check-evidence-testnet.mjs` then says "unverifiable", not "passed". Horizon and the explorer keep them longer, until testnet is reset. For that day [ledger-records.json](ledger-records.json) keeps ledger number, time and result of every cited transaction, and the signed envelope, result, metadata and events of the fourteen that matter most. `node --test scripts/test-races.mjs` checks these fourteen without a network: each envelope hashes to its transaction. That proves what was signed; result, metadata and events are the RPC's answer of 23 December.

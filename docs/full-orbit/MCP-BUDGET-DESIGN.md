@@ -30,6 +30,8 @@ Agents already run in Claude Desktop, Claude Code and other MCP clients. Today, 
 | `~/.hpq-budget/approvals/` | requests and their results | written by the server (request) and the owner (result) |
 | `~/.hpq-budget/journal.json` | every signed agent payment until its outcome is known | read before every payment |
 
+Added on 26 December 2026: `list_services`, `payment_history` and `get_purchased_data`, and the folder `purchases/` with what the agent bought ([README](../../integrations/mcp-budget/README.md)).
+
 Rules in `pay`:
 - the URL's origin must be one of the shops set at set-up;
 - `max_amount` is required and the seller's price must not be above it;

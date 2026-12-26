@@ -2,13 +2,13 @@
 // and the MCP protocol of server.mjs. No network, no keys of value.   node --test integrations/mcp-budget/test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, chmodSync, readFileSync, existsSync, statSync, mkdirSync, readdirSync } from 'node:fs';
+import { mkdtempSync, chmodSync, readFileSync, existsSync, statSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pathsOf, writePrivate } from './store.mjs';
-import { createBudget, loadAgentConfig, InputError } from './budget.mjs';
+import { createBudget, loadAgentConfig, DataError, InputError } from './budget.mjs';
 import { answerRequest, createOfflineBudget, LABEL, LIMITS, SHOP as OFFLINE_SHOP } from './offline.mjs';
 import { commandOf, entryOf, jsonOf } from './client-config.mjs';
 import { assertPerson } from './confirm.mjs';
@@ -122,13 +122,13 @@ function serve(env, file = ['./server.mjs']) {
   return { call, tool: async (name, a) => (await call('tools/call', { name, arguments: a })).result, stop: () => srv.kill() };
 }
 
-test('MCP: seven tools, none hands out keys or changes rules; inputs are checked before any network call', async () => {
+test('MCP: eight tools, none hands out keys or changes rules; inputs are checked before any network call', async () => {
   const p = home(), s = serve({ HPQ_BUDGET_HOME: p.root });
   try {
     const init = (await s.call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } })).result;
     assert.equal(init.serverInfo.name, 'hpq-agent-budget'); assert.match(init.instructions, /never hold a key/);
     const tools = (await s.call('tools/list', {})).result.tools;
-    assert.deepEqual(tools.map((t) => t.name).sort(), ['approval_status', 'budget_status', 'check_price', 'list_services', 'pay', 'payment_history', 'request_approval']);
+    assert.deepEqual(tools.map((t) => t.name).sort(), ['approval_status', 'budget_status', 'check_price', 'get_purchased_data', 'list_services', 'pay', 'payment_history', 'request_approval']);
     for (const t of tools) { assert.equal(t.inputSchema.additionalProperties, false); assert.doesNotMatch(t.name, /limit|rule|key|secret|recipient|revoke|resume|approve$|confirm|sign/); }
     const secret = JSON.parse(readFileSync(p.agent, 'utf8')).session.agents[0].secret;
     const outs = [await s.tool('pay', { url: 'https://evil.example/x', max_amount: '1', purpose: 'p' }), await s.tool('pay', { url: URL1, max_amount: '1', purpose: 'p', secret: 'S' }),
@@ -174,7 +174,7 @@ test('MCP: each tool says whether it only reads or can spend money', async () =>
   const s = serve({ HPQ_BUDGET_HOME: home().root });
   try {
     const tools = Object.fromEntries((await s.call('tools/list', {})).result.tools.map((t) => [t.name, t.annotations]));
-    for (const n of ['list_services', 'budget_status', 'check_price', 'approval_status', 'payment_history']) assert.equal(tools[n].readOnlyHint, true, n);
+    for (const n of ['list_services', 'budget_status', 'check_price', 'approval_status', 'payment_history', 'get_purchased_data']) assert.equal(tools[n].readOnlyHint, true, n);
     assert.deepEqual([tools.pay.readOnlyHint, tools.pay.destructiveHint, tools.pay.idempotentHint, tools.pay.openWorldHint], [false, true, false, true]);
     assert.deepEqual([tools.request_approval.readOnlyHint, tools.request_approval.destructiveHint, tools.request_approval.idempotentHint], [false, false, false]);
     for (const [n, a] of Object.entries(tools)) assert.ok(a.title, n);
@@ -223,7 +223,7 @@ test('list_services: price, approved recipient and forecast per offer; unreadabl
     { ...entry('x', '1'), resource: { url: 'https://evil.example/x' } }, entry('bad', '-5'), entry('xlm', '5', { asset: 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC' }), null, ...Array.from({ length: 60 }, () => null)]) });
   const r = await b.listServices();
   assert.deepEqual(r.services.map((x) => [x.sellerSays, x.price, x.recipientApprovedByOwner, x.blockedBy]), [['hour', '2', true, null], ['day', '6', true, 'PerTxLimitExceeded'], ['mirror', '0.3', false, 'RecipientNotAllowed']]);
-  assert.match(r.services[1].forecast, /owner can approve/); assert.equal(r.shops[0].inOtherAssets, 1); assert.match(r.note, /Nothing was paid/);
+  assert.match(r.services[1].forecast, /owner can approve/); assert.deepEqual(r.services.map((x) => !!x.warning), [false, false, true]); assert.equal(r.shops[0].inOtherAssets, 1); assert.match(r.note, /Nothing was paid/);
   const none = await make(home(), { readAgentImpl: async () => STATE, fetchImpl: async () => offer() }).listServices(); // a shop without a price list
   assert.deepEqual(none.services, []); assert.match(none.shops[0].priceList, /none: ask the user/);
 });
@@ -287,6 +287,97 @@ test('an approval cannot be piped in: both owner commands need a person at a ter
     assert.equal(r.status, 1, file); assert.match(r.stderr, /cannot be piped/);
   }
   assert.deepEqual(readdirSync(p.approvals), ['abcdef012345.json'], 'the request still waits');
+});
+
+// ------------------------------------------------------------------ reading what was already bought
+const code = (c) => (e) => { assert.ok(e instanceof DataError, String(e)); assert.equal(e.code, c); assert.ok(e.message && e.next); return true; };
+/** Every file of the folder with its content: reading must leave all of them as they are. */
+const filesOf = (dir) => Object.fromEntries(readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => { const n = join(f.parentPath ?? f.path, f.name); return [n, readFileSync(n, 'utf8')]; }));
+const buyHour = (b) => b.pay({ url: U('market-hour'), max_amount: '2', purpose: 'p' });
+
+test('purchased data: a fresh client session reads what an earlier one bought, as often as it likes, and nothing is spent', async () => {
+  const root = offlineRoot(), p = pathsOf(root), open = () => serve({ HPQ_BUDGET_OFFLINE_HOME: root }, ['./offline.mjs', 'serve']), json = (r) => JSON.parse(r.content[0].text);
+  let s = open(), first, day;
+  try { await hello(s, '2025-11-25'); first = json(await s.tool('pay', { url: U('market-hour'), max_amount: '2', purpose: 'p' })); day = json(await s.tool('request_approval', { url: U('market-day'), reason: 'r' })); assert.match(first.readAgain, /get_purchased_data/); } finally { s.stop(); }
+  answerRequest(p, day.id, true);
+  s = open();
+  try {
+    assert.match((await hello(s, '2025-11-25')).result.instructions, /payment_history first/);
+    const left = json(await s.tool('budget_status', {})).left, h = json(await s.tool('payment_history', {})), files = JSON.stringify(Object.entries(filesOf(root)).filter(([n]) => n !== p.calls));
+    assert.deepEqual([h.paidFromYourBudget, h.paidOnOwnerApproval].map(([x]) => [x.id, x.delivered, x.dataReadable]), [[first.purchaseId, true, true], [day.id, true, true]]);
+    const offers = json(await s.tool('list_services', {})).services; assert.deepEqual(offers.filter((x) => x.alreadyBought).map((x) => x.alreadyBought.id).sort(), [first.purchaseId, day.id].sort());
+    assert.equal(json(await s.tool('check_price', { url: U('market-hour') })).alreadyBought.id, first.purchaseId);
+    for (let i = 0; i < 3; i++) {
+      const hour = json(await s.tool('get_purchased_data', { id: first.purchaseId })), full = json(await s.tool('get_purchased_data', { id: day.id }));
+      assert.deepEqual([hour.data_from_seller, hour.computed_by_software, hour.simulation], [first.data_from_seller, first.computed_by_software, LABEL]); assert.match(hour.status, /nothing was paid now/); assert.equal(hour.paidBy, 'your budget');
+      assert.equal(full.data_from_seller.item, 'market-day'); assert.match(full.paidBy, /owner/); assert.ok(full.computed_by_software.assets.SOL.netChange);
+    }
+    assert.deepEqual(json(await s.tool('budget_status', {})).left, left); assert.equal(JSON.stringify(Object.entries(filesOf(root)).filter(([n]) => n !== p.calls)), files, 'no file but the call log changed');
+    const bad = await s.tool('get_purchased_data', { id: 'ffffffffffff' }); assert.equal(bad.isError, true); assert.equal(json(bad).error.code, 'unknown-purchase'); assert.equal(json(bad).simulation, LABEL);
+    assert.match((await s.tool('get_purchased_data', { id: '../../agent' })).content[0].text, /invalid input/);
+    assert.ok(!readFileSync(p.calls, 'utf8').includes(first.purchaseId)); assert.equal(statSync(join(p.purchases, `${first.purchaseId}.json`)).mode & 0o777, 0o600);
+  } finally { s.stop(); }
+});
+
+test('purchased data: reading cannot sign, pay, ask or call the seller', async () => {
+  const root = offlineRoot(), p = pathsOf(root), { purchaseId: id } = await buyHour(createOfflineBudget(p)), never = () => { throw new Error('reading must not do this'); };
+  const session = new Proxy({ account: 'simulated-treasury', contracts: { tokens: {} } }, { get: (t, k) => (k in t ? t[k] : never()) });
+  const b = createBudget({ paths: p, session, payImpl: never, fetchImpl: never, findImpl: never, readAgentImpl: async () => STATE, config: { network: 'simulation', ruleId: 1, shops: [OFFLINE_SHOP], session: { agents: [{ name: 'research' }] } } });
+  assert.ok((await b.getPurchasedData({ id })).data_from_seller.prices); assert.ok((await b.paymentHistory()).paidFromYourBudget[0].dataReadable);
+});
+
+test('purchased data: another agent gets it only with sharing on, for the same task, with licence, read permission and fresh data', async () => {
+  let t = Date.parse('2026-12-26T12:00:00Z'); const now = () => t, p = pathsOf(offlineRoot()), as = (agent, task) => createOfflineBudget(p, { now, agent, task });
+  const r = as('research', 'note'), hour = await buyHour(r), id = hour.purchaseId, q = await r.requestApproval({ url: U('market-day'), reason: 'secret plan' }); answerRequest(p, q.id, true);
+  const bought = join(p.approvals, `${q.id}.result.json`); writePrivate(bought, { ...JSON.parse(readFileSync(bought, 'utf8')), at: new Date(t).toISOString() });
+  const off = as('operations', null), on = as('operations', 'note');
+  // off: nothing is handed over, and nothing tells what the other agent bought
+  for (const x of [id, q.id]) { await assert.rejects(off.getPurchasedData({ id: x }), code('not-authorized')); await assert.rejects(as('operations', 'other task').getPurchasedData({ id: x }), code('not-authorized')); }
+  assert.ok(!JSON.stringify([await off.paymentHistory(), await off.checkPrice({ url: U('market-hour') })]).includes(id));
+  // on: both kinds of purchase, without spending; the owner's answer itself stays with the agent that asked
+  const before = (await on.status()).left;
+  for (const x of [id, q.id]) assert.match((await on.getPurchasedData({ id: x })).paidBy, x === id ? /another agent/ : /owner/);
+  assert.deepEqual((await on.status()).left, before); assert.deepEqual((await on.paymentHistory()).sharedWithYou.map((x) => x.id).sort(), [id, q.id].sort()); assert.deepEqual((await on.paymentHistory()).totals, { fromYourBudget: {}, onOwnerApproval: {} });
+  await assert.rejects(on.approvalStatus({ id: q.id }), code('not-authorized')); assert.ok(!JSON.stringify(await on.paymentHistory()).includes('secret plan'));
+  // bought without a task, without a licence, kind of data not allowed
+  const alone = await buyHour(as('research', null)); await assert.rejects(on.getPurchasedData({ id: alone.purchaseId }), code('not-authorized'));
+  const file = join(p.purchases, `${id}.json`), rec = JSON.parse(readFileSync(file, 'utf8')); assert.equal(rec.license, 'same-treasury-task', 'taken from the seller\'s offer');
+  writePrivate(file, { ...rec, license: 'none' }); await assert.rejects(on.getPurchasedData({ id }), code('not-authorized')); writePrivate(file, rec);
+  const limited = (read, readAgentImpl = async () => STATE) => createBudget({ paths: p, now, session: { account: 'simulated-treasury', contracts: { tokens: {} } }, readAgentImpl, config: { network: 'simulation', ruleId: 2, shops: [OFFLINE_SHOP], session: { agents: [{ name: 'operations' }] }, sharing: { task: 'note', read } } });
+  await assert.rejects(limited(['network']).getPurchasedData({ id }), code('not-authorized')); assert.ok((await limited(['market']).getPurchasedData({ id })).data_from_seller);
+  await assert.rejects(limited(['market'], async () => { throw new Error('offline'); }).getPurchasedData({ id }), code('not-authorized'), 'another agent\'s data needs a confirmed right');
+  t += 16 * 60_000; await assert.rejects(on.getPurchasedData({ id }), code('expired')); assert.equal((await on.paymentHistory()).sharedWithYou.length, 0);
+  assert.match((await r.getPurchasedData({ id })).freshness.warning, /no longer current/, 'the buyer keeps its own data, with a warning');
+});
+
+test('purchased data: another treasury, and an agent that was stopped, get nothing', async () => {
+  const p = pathsOf(offlineRoot()), { purchaseId: id } = await buyHour(createOfflineBudget(p, { task: 'note' }));
+  const as = (account, st, ruleId = 1) => createBudget({ paths: p, session: { account, contracts: { tokens: {} } }, readAgentImpl: async () => st, config: { ruleId, shops: [OFFLINE_SHOP], session: { agents: [{ name: 'x' }] }, sharing: { task: 'note', read: ['market'] } } });
+  for (const rule of [1, 2]) await assert.rejects(as('another-treasury', STATE, rule).getPurchasedData({ id }), code('not-authorized'));
+  for (const st of [{ ...STATE, suspended: true }, { ...STATE, agent: { ...STATE.agent, revoked: true } }, { ...STATE, now: 9999 }]) await assert.rejects(as('simulated-treasury', st).getPurchasedData({ id }), code('agent-stopped'));
+});
+
+test('purchased data: waiting, declined, open, undelivered, unkept and damaged purchases each have their own error', async () => {
+  const p = home(), T = { asset: USDC, payTo: PAYEE, amount: '20000000' }, b = make(p, { readAgentImpl: async () => STATE });
+  writePrivate(p.journal, { old: { state: 'paid', hash: 'a'.repeat(64), url: URL1, trace: T, at: 't' }, open: { state: 'open', url: URL1, trace: T, at: 't' }, never: { state: 'not-paid', url: URL1, trace: T, at: 't' }, lost: { state: 'paid-without-delivery', hash: 'b'.repeat(64), url: URL1, trace: T, at: 't' }, half: { state: 'paid', delivered: false, hash: 'd'.repeat(64), url: URL1, trace: T, at: 't' } });
+  const ask = (id, result) => { writePrivate(join(p.approvals, `${id}.json`), { request: { x402: URL1, amount: '6', symbol: 'USDC', ruleId: 3, account: ACCOUNT } }); if (result) writePrivate(join(p.approvals, `${id}.result.json`), result); };
+  ask('000000000001'); ask('000000000002', { status: 'declined' }); ask('000000000003', { status: 'unknown' }); ask('000000000004', { status: 'paid', hash: 'c'.repeat(64), data: null }); ask('000000000005', { status: 'paid', hash: 'c'.repeat(64), data: {} });
+  const h = await b.paymentHistory(), byState = (l) => l.map((x) => x.id), [old, lost, half] = byState(h.paidFromYourBudget), open = h.outcomeNotKnown.find((x) => x.paidBy === 'your budget').id, never = h.notPaid[0].id;
+  assert.deepEqual(h.paidFromYourBudget.map((x) => [x.delivered, x.dataReadable]), [[true, false], [false, false], [false, false]], 'bought before copies were kept: delivered, and not readable');
+  for (const [id, c] of [[old, 'data-not-kept'], [lost, 'not-delivered'], [half, 'not-delivered'], [open, 'outcome-unknown'], [never, 'not-paid'], ['000000000001', 'waiting-for-owner'], ['000000000002', 'not-paid'], ['000000000003', 'outcome-unknown'], ['000000000004', 'not-delivered'], ['000000000005', 'not-delivered']]) await assert.rejects(b.getPurchasedData({ id }), code(c), c);
+  mkdirSync(p.purchases, { recursive: true }); writeFileSync(join(p.purchases, `${old}.json`), '{"data": {"rows": [1'); await assert.rejects(b.getPurchasedData({ id: old }), code('data-not-kept'), 'a damaged copy');
+  assert.equal((await b.listServices().catch(() => ({ services: [] }))).services.length, 0);
+});
+
+test('a copy that cannot be kept never fails the purchase, and the agent is told', async () => {
+  const p = pathsOf(offlineRoot()), b = createOfflineBudget(p); writePrivate(join(p.root, 'x.json'), {}); writeFileSync(p.purchases, 'a file where the folder should be');
+  const r = await buyHour(b); assert.equal(r.outcome, 'paid'); assert.ok(r.data_from_seller.prices); assert.match(r.readAgain, /not possible/); await assert.rejects(b.getPurchasedData({ id: r.purchaseId }), code('data-not-kept'));
+});
+
+test('a second request for the same purchase is not made while the first waits; a repeated one tells the owner', async () => {
+  const p = pathsOf(offlineRoot()), b = createOfflineBudget(p), ask = (x) => x.requestApproval({ url: U('market-day'), reason: 'r' }), a = await ask(b);
+  assert.equal((await ask(createOfflineBudget(p))).id, a.id, 'also from a new conversation'); assert.equal(readdirSync(p.approvals).length, 1);
+  answerRequest(p, a.id, true); const again = await ask(b); assert.notEqual(again.id, a.id); assert.equal(again.alreadyBought.id, a.id); assert.equal(JSON.parse(readFileSync(join(p.approvals, `${again.id}.json`), 'utf8')).alreadyBought.id, a.id);
 });
 
 test('client settings: absolute paths, the right server, no key and no environment', () => {

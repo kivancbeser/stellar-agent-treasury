@@ -105,7 +105,7 @@ The switch on the treasury card is separate from the mode. The page starts with 
 | Who decides about a payment | The SDK's copy of the contract rules | agent-policy v7, unchanged |
 | Set-up | None | About 40 seconds: smart account, stop switch, 40 test USDC bought on the testnet exchange, two agents |
 | Budgets | $20 each, $30 shared | $8 each, $12 shared, $5 per payment |
-| Owner | A button | A button that signs with two throwaway software keys. Not a passkey: the playground has that |
+| Owner | A button | A button that signs with two throwaway software keys, or the visitor's own passkey together with an ML-DSA-65 key in the tab |
 
 Every result says how the page knows it: browser simulation, contract answer to the signed request (not sent), confirmed on the ledger, on the ledger but failed, not accepted by the network, not known yet, or recorded.
 

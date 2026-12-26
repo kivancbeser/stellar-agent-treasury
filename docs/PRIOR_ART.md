@@ -43,6 +43,16 @@ From READMEs, and the contract source of the first three. We ran none of them.
 | [AgentLeash](https://github.com/jayhahn1/agentleash) | Several agents compete for one payment | One payment, not a shared budget |
 | [Kendali](https://github.com/0xyudz/kendali) | Treasury for agents | A shared daily budget is on its roadmap |
 
+## Added 26 December 2026: limits inside a smart account
+
+From READMEs and contract source, at the commits below. We ran none of them, and they may have changed since. "Not identified" means that we did not see it in the reviewed version.
+
+| Project, reviewed version | What it has | How ours differs |
+|---|---|---|
+| [Stipend](https://github.com/Abhishek-B-R/hack-stellar-full-orbit), `a5d0e4b`, 25 December 2026 | **The closest to ours.** OpenZeppelin smart account, a USD budget per agent for 30 days, approved vendors, x402, an MCP server, one-time approval with a passkey. Its refusals are failed transactions on the ledger, and one command runs a live demo | Ours adds one USD budget for all agents together, an ML-DSA key for owner approvals and a recorded run with an AI model. We did not identify these in the reviewed version |
+| [Quasar](https://github.com/gifarz/quasar), `6330f0b`, 26 December 2026 (newer than the row above) | USD caps for each agent key inside the account, an ML-DSA-65 guardian, passkeys, payment channels | Ours adds one budget for all agents together. We did not identify one in the reviewed version. It has payment channels, which we lack |
+| [AegisPQ](https://github.com/mevlanayalcin/aegispq-stellar), `f5ff2bf`, 16 December 2026 | ML-DSA vault. Two workers race to pay one invoice, and its contract lets one payment through | It protects against paying an invoice twice, which our contract does not. Our races test a shared budget |
+
 ## What we added in Hybrid PQ Signer (as of 17 December 2026)
 
 None of the parts is new on its own: hybrid signatures, in-place upgrades and spending limits all exist. Our contribution was to combine them for **existing** OZ smart accounts. Many related projects have appeared since, and we have not checked whether one of them does the same:

@@ -32,11 +32,11 @@
 | **Correctness report, costs of v7 and v8, starter example** | | | 20 to 22 Dec | [CORRECTNESS.md](CORRECTNESS.md), [V8-ECONOMICS.md](V8-ECONOMICS.md) |
 
 ## Dates and the rules
-The [rules on DoraHacks](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) say that submissions open on 14 December 2026 and that only work done during the submission period is scored. The first commit of this project is from 17 December, 15:28, so all of it was written inside that period, **including the part submitted to Build Your Bridge**. The rules we read do not say whether work that was already entered elsewhere is scored. This is for the organisers to decide. We present only the last column as Full Orbit work.
+The [rules on DoraHacks](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) say that submissions open on 14 December 2026 and that only work done during the submission period is scored. The repository's recorded development history begins on 17 December, 15:28 (UTC+1), **including the part submitted to Build Your Bridge**. The rules we read do not say whether work that was already entered elsewhere is scored. This is for the organisers to decide. We present only the last column as Full Orbit work.
 
 ## Not finished, or experimental
 - **agent-policy v8** (`4729dfe`, before the line) is experimental and not the default ([open points](V8-READINESS.md)).
-- Testnet payments approved by a person with a passkey: done on 23 December ([the run](PASSKEY-SHARING-RUN-2026-12-23.md)), by the operator's account. The coordination and set-up changes made after it: tested offline only.
+- Testnet payments approved by a person with a passkey: done on 23 December ([the run](PASSKEY-SHARING-RUN-2026-12-23.md)), by the operator's account. The new set-up was used on testnet on 24 December, with a passkey and no AI model ([record](PASSKEY.md#not-done)). The coordination changes and the window that locks the page: tested offline only.
 - Records paid in advance at set-up: tested offline, not on testnet.
 - An agent payment with the default agent-policy v7 through the public x402.org facilitator: refused because of its fee ceiling. One payment with the experimental v8 settled there ([record](v8-public-facilitator.json)).
 - No independent security review. Testnet only.

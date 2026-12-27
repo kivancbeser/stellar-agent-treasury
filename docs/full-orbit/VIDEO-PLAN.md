@@ -20,12 +20,12 @@ A plan for a screen recording. **Nothing is recorded, rendered or published.** I
 About 330 words, spoken at 130 words a minute. If it runs long, cut "The race is why..." to one sentence, not the labels.
 
 ## Optional scene: Claude Desktop, 25 seconds
-**Only after a real session in Claude Desktop has been recorded and kept as evidence.** Put it between 2:10 and 2:28 and shorten the developer scene.
+**Only with a screen recording of a real session.** The [test of 27 December](MCP-DESKTOP-TEST.md) worked, but we have a report of it, not a recording. A new recording shows a newer version: say which one. Put it between 2:10 and 2:28 and shorten the developer scene.
 
 | On screen | Narration |
 |---|---|
 | The question in Claude Desktop, then the `pay` call | Offline: "This is Claude Desktop with a simulated treasury on this computer. No payment here is real. It found the offers, and bought one within its limit." |
-| The request, then your own terminal with `approve` | "For the larger one it had to ask. I approve in my own terminal. This server gives the assistant no tool for that." |
+| The request, then your own terminal with `approve` | "For the larger one it had to ask. I approve in my own terminal, as a simulation. This server gives the assistant no tool for that." |
 | A second, new chat: `payment_history`, then `get_purchased_data` | "In a new conversation, it reads what was already bought. Nothing is paid again." Only if the recording shows exactly that |
 
 The picture must carry the label **OFFLINE SIMULATION, prices saved on 20 December 2026** the whole time. Do not show it next to a testnet transaction. Say "refused by the simulation" or "not allowed by its limits", never "refused on-chain". The third row needs about ten more seconds. What to capture: [CAPTURE-CHECKLIST.md](CAPTURE-CHECKLIST.md).

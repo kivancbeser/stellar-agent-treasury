@@ -9,7 +9,7 @@
 
 Multiple AI agents spend from one Stellar smart account. On-chain limits enforce every dollar they spend, even when two of them ask for the last dollar at the same moment.
 
-Built for Stellar Hacks: Full Orbit. Powered by [Hybrid PQ Signer](https://github.com/kivancbeser/hybrid-pq-signer). Version v0.4.0-alpha.3 ([notes](docs/full-orbit/RELEASE_NOTES_v0.4.0-alpha.3.md)). <!-- release -->
+Built for Stellar Hacks: Full Orbit. Powered by [Hybrid PQ Signer](https://github.com/kivancbeser/hybrid-pq-signer). Version v0.4.0-alpha.4 ([notes](docs/full-orbit/RELEASE_NOTES_v0.4.0-alpha.4.md)). <!-- release -->
 
 > **Experimental. Stellar testnet only, not audited. Never use real funds.**
 
@@ -19,6 +19,7 @@ Built for Stellar Hacks: Full Orbit. Powered by [Hybrid PQ Signer](https://githu
 |---|---|---|
 | **[90-second tour](https://stellar-agent-treasury.vercel.app/#judge)** | Seven steps through real testnet payments | Recorded replay |
 | **[The race for the last dollar](https://stellar-agent-treasury.vercel.app/#treasury/races)** | Five races, ten transactions | Recorded replay |
+| **[Two AI agents, one task](https://stellar-agent-treasury.vercel.app/#treasury/replay)** | An agent pays 2 USDC, a person approves 6, both agents reuse the data | Recorded replay |
 | **[Try to break the limits](https://stellar-agent-treasury.vercel.app/#treasury)** | Wrong recipient, too large, over budget | Simulation, or live testnet if you switch |
 
 ## How to Run (Local & Offline Verification)
@@ -71,6 +72,8 @@ for c in ml-dsa-verifier usd-tier-policy dual-limit-policy agent-policy agent-br
 | **Last dollar, paid.** 1 USDC with $1.05 of the shared budget left | [`6eba9fd6…`](https://stellar.expert/explorer/testnet/tx/6eba9fd65303cc51fec129ca84132fb4b966a44ea745a4efbc5e842d2a313bf8), ledger 6353541 | A script |
 | **Last dollar, blocked by the limit.** `PoolLimitExceeded` #5216 in the same ledger | [`4715e839…`](https://stellar.expert/explorer/testnet/tx/4715e839452685d720dacf0daeff26118d5500a90bcc163d145e4fb6677e16a6), ledger 6353541 | A script |
 | **The same race four more times**, each with a new treasury | [all ten transactions](docs/full-orbit/REVIEW-PACKAGE.md#five-shared-budget-races) | A script |
+
+The site and the documents keep [three kinds of evidence](docs/full-orbit/EVIDENCE-MAP.md#three-kinds-of-evidence) apart: testnet transactions, the recorded run with a real AI model, and Claude Desktop with simulated payments.
 
 A payment that is already over a limit is normally refused before it is sent, so it has no transaction. The races are different: both requests looked fine when they were sent, and the ledger decided. If the explorer is slow, `npm ci --prefix scripts --ignore-scripts && node --test scripts/test-races.mjs` checks the saved signed transactions. Only the install needs a network. Every other claim: [evidence map](docs/full-orbit/EVIDENCE-MAP.md).
 
@@ -154,7 +157,7 @@ A public site has no AI model key: there the agents run as a recording, a simula
 | Demonstration 2: passkey and ML-DSA-65, 24 December 2026 | **A separate execution, with another treasury and no AI model.** The author set it up on the public site and approved one payment with their own passkey and an ML-DSA-65 key ([record](docs/full-orbit/PASSKEY.md#not-done)) |
 | Tested offline only | Coordination, the fix for that report and the window that locks the page during a payment or an approval |
 | Passkey approval | Proves that a registered key signed exactly that payment. It does not prove a fingerprint or who the person was ([what was checked](docs/full-orbit/PASSKEY-SHARING-RUN-2026-12-23.md)) |
-| MCP servers | Claude Code 2.1.358 connects to the offline budget server. One manual offline test in Claude Desktop, simulated payments only ([report](docs/full-orbit/MCP-DESKTOP-TEST.md)) |
+| MCP servers | Claude Code 2.1.358 connects to the offline budget server. In Claude Desktop, an independent reviewer had one conversation buy and ask, and a second one read both purchases without paying again: **simulated payments**, commit `ab2147c` ([report](docs/full-orbit/MCP-DESKTOP-TEST.md)). Two servers running at once could still buy the same thing twice, inside the limits |
 | x402 | v7 payments settle through our own facilitator; the public x402.org one refused their network fee. One v8 payment [settled there](https://stellar.expert/explorer/testnet/tx/2d480cc8337a15ebc7da255c8648c2b9fa94119f6b2a1785e617dd1132b18573) ([record](docs/full-orbit/v8-public-facilitator.json)) |
 | Limits of the design | 16 payments per agent and 64 per account in 24 hours. A missing or old Reflector price stops the payment. Testnet fees [change a lot](docs/full-orbit/V8-ECONOMICS.md) |
 | Key custody | The demo keeps agent keys and the second owner key in the browser. A product needs real key custody |

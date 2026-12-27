@@ -41,6 +41,13 @@ Stellar testnet only, throwaway software keys, not audited. Never use real funds
 
 All these rules are kept by this software, not by a contract. **At the same moment:** two identical requests to the owner become one, also from two running servers on one folder. For `pay`, this check works inside one running server only. A program that can read the files on this computer can read the copies.
 
+### The offline simulation counts like the contract
+- **Payments left.** An agent can make 16 payments in any 24 hours, and all agents of an account 64. Each agent payment takes one place and gives it back 24 hours later. A refusal, a repeat that pays nothing, a request and a payment by the owner take none. A payment whose result is not known keeps its place, and its amount, until it is clear that it was not made.
+- **The $3 that the operations agent spent before.** This is an example amount, so that the two budgets differ. In how many payments it was spent is not known, and the server says so: for the operations agent `payments` is `null` at first. The amount leaves the budgets 24 hours after the start.
+- **End of the permission.** 72 hours after the first command on a folder, like the recorded testnet treasury. It is written once to `offline.json`. Questions, new conversations and restarts do not move it.
+- **After the end** the agent cannot buy or ask the owner, and `get_purchased_data` and `approval_status` answer `agent-stopped`: who may no longer act for the treasury does not get its data. `budget_status` and `payment_history` still answer. Nothing is deleted; the files stay with the person who owns the folder. On testnet the same rule applies with the end that the contract keeps.
+- **Folders from before this rule** get a start and an end at their next use, once, marked `startAddedLater`. Purchases, requests and the journal are not changed.
+
 No tool can change a limit, a recipient, a rule or a key. The server holds the agent's restricted key and a throwaway fee payer; the owner keys are in another file that the server never opens, and it refuses to start if the agent file contains them.
 
 **Not a sandbox.** Software that can read this computer's files can read the owner file too. What holds then is the contract: the agent key alone can never pay more than the limits, or pay anyone else.
@@ -95,7 +102,7 @@ Its figures were checked by hand against the purchased prices: 16 of 18 match. T
 
 Since `paid` and `approval_status` results also say whose budget paid (`budget.usedYourBudget`, `paidWith`) and what is left afterwards, read from the ledger. Checked offline and with a ledger read of the approved request above (agent $2 of $8 left, shared $6 of $12, the same as `owner.mjs status`). Not yet measured with a model run.
 
-Two runs, one task: not an evaluation. The three tools added after these runs were tested offline only. Claude Code 2.1.358 connects to the offline server. One person used the offline server in Claude Desktop, which showed that purchased data could not be read again ([report](../../docs/full-orbit/MCP-DESKTOP-TEST.md)); the corrected version has not been tried there. A shop on the internet is not tested yet.
+Two runs, one task: not an evaluation. The three tools added after these runs were tested offline only. Claude Code 2.1.358 connects to the offline server. In Claude Desktop, a first offline test showed that purchased data could not be read again. A second one, by an independent reviewer at commit `ab2147c`, read both purchases in a new conversation without paying. All payments were simulated, and later changes were not tried there ([both reports](../../docs/full-orbit/MCP-DESKTOP-TEST.md)). A shop on the internet is not tested yet.
 
 ## Payments with an unknown outcome
 When a payment was signed but its result is not known (the shop did not answer, the network failed), it stays open in `journal.json`. The next `pay` for the same URL asks the ledger first (`findTransfer`): if the transfer happened it reports `already-paid` and pays nothing; while the signature can still be used it reports `unknown` and pays nothing; once the signature has expired unused, the URL can be bought again. An owner approval with an unknown outcome is checked with `owner.mjs check <id>`.

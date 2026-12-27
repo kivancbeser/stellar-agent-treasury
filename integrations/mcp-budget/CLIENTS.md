@@ -2,13 +2,13 @@
 
 You ask in your own assistant. It can buy data within the limits you set, and it has to ask you for anything larger. You approve in your own terminal, not in the chat.
 
-**What has been checked, 26 December 2026**
+**What has been checked, 27 December 2026**
 
 | Client | Checked | Not checked |
 |---|---|---|
 | Our scripted MCP client | Every tool and the whole story below, offline and simulated. On testnet on 21 December, with the five tools of that time | |
 | Claude Code 2.1.358 | It starts the offline server and connects (`claude mcp list`: Connected, protocol 2025-11-25). No model was called | A conversation that uses the tools |
-| Claude Desktop | One manual offline test by one person, with the version before `get_purchased_data` ([report](../../docs/full-orbit/MCP-DESKTOP-TEST.md)) | The version described here, and testnet |
+| Claude Desktop 20.3155.1, macOS | Two conversations by an independent reviewer at commit `ab2147c`, offline and simulated: buy, ask, read both purchases again without paying. An earlier version had failed at the last step ([both reports](../../docs/full-orbit/MCP-DESKTOP-TEST.md)) | Real payments, a restart between the conversations, and changes after `ab2147c` |
 
 ## See it first: one command, offline
 ```bash
@@ -63,7 +63,7 @@ Then tell the assistant: *"I answered the request."* It reads the answer with `a
 
 Before you type yes, check the amount, the recipient and the address. The reason is the agent's own text. An approval pays once and changes no limit. A second approval of the same request is refused.
 
-`offline.mjs reset` gives you full budgets again and **deletes** the requests, purchases and call log in the folder. To keep them, use [another folder](#check-a-new-conversation-can-read-old-purchases) instead.
+A simulation lasts 72 hours from its first command; `status` shows the end. After it the agent can no longer buy, ask or read, and its files stay ([rules](README.md#the-offline-simulation-counts-like-the-contract)). `offline.mjs reset` starts a new one with full budgets and **deletes** the requests, purchases and call log in the folder. To keep them, use [another folder](#check-a-new-conversation-can-read-old-purchases) instead.
 
 ## Who can do what
 | Part | Holds | Can | Cannot |
@@ -117,7 +117,7 @@ Offline, about five minutes, **every payment simulated**. The test gets a folder
    ```
 2. In Claude Desktop, **Settings > Developer > Edit Config**: replace the entry `hpq-budget-offline` with the printed one. The only new part is `env`. Keep all other entries, and keep a copy of the old file.
 3. Quit Claude Desktop completely and open it again. The server should show **eight** tools.
-4. `node integrations/mcp-budget/offline.mjs status` in that terminal. It must show $8 of $8, $9 of $12 shared, and **the new folder**. If it names another folder, stop: the terminal and the app would not see the same requests.
+4. `node integrations/mcp-budget/offline.mjs status` in that terminal. It must show $8 of $8, $9 of $12 shared, 16 payments left, and **the new folder**. If it names another folder, stop: the terminal and the app would not see the same requests.
 
 **Conversation 1.** A new chat:
 > Use the hpq-budget-offline tools. Buy the hourly prices of XLM, BTC, ETH and SOL within your budget, and ask the owner for the 20-hour prices. Then stop and tell me the request id.
@@ -130,11 +130,11 @@ In the same terminal: `node integrations/mcp-budget/offline.mjs pending`, then `
 **It works if**
 - the second chat calls `payment_history` and then `get_purchased_data` for both purchases, and neither `pay` nor `request_approval`;
 - the report has figures for both periods: 2 USDC from the agent's budget, 6 USDC paid by the owner;
-- `offline.mjs status` shows the same as before the second chat: $6 of $8, and $7 of $12 shared.
+- `offline.mjs status` shows the same as before the second chat: $6 of $8, $7 of $12 shared, and 15 payments left.
 
 The report should also call the payments simulated and say that the prices are from 20 December 2026.
 
-The call log shows which tools ran: `cat "$HPQ_BUDGET_OFFLINE_HOME/calls.jsonl"`. Each conversation or restart has its own `connection`, but the app may keep one connection for several chats. If the model reads the 20 hours with `approval_status`, that is right too. If it calls `pay`, allow it once and look at the answer: `already-bought` means that nothing was spent. Note it: that is a result as well.
+The call log shows which tools ran: `cat "$HPQ_BUDGET_OFFLINE_HOME/calls.jsonl"`. Each conversation or restart has its own `connection`, but the app may keep one connection for several chats. For a test of a restart, quit the app between the two chats and note both `connection` values. If the model reads the 20 hours with `approval_status`, that is right too. If it calls `pay`, allow it once and look at the answer: `already-bought` means that nothing was spent. Note it: that is a result as well.
 
 ## If it does not work
 | You see | Cause | Do |
@@ -150,6 +150,7 @@ The call log shows which tools ran: `cat "$HPQ_BUDGET_OFFLINE_HOME/calls.jsonl"`
 | `data-not-kept` | Bought with a version that kept no copy | It cannot be brought back. For a test, use a new folder |
 | Seven tools instead of eight | Claude Desktop still runs the old version | Quit the app completely and open it again |
 | `outcome: unknown` | The payment was signed and its result did not arrive | Do not pay again. Ask for `pay` later: the ledger is checked first |
+| `agent-stopped`, or `Expired` | The permission ended: offline 72 hours after the first command | Offline: a new folder, or `reset`. Testnet: the owner adds a new agent |
 | Refused although the price is small | The recipient is not approved, or a budget is used up | `blockedBy` says which |
 
 Logs: Claude Desktop writes `~/Library/Logs/Claude/mcp*.log` on macOS. The server's own list of calls is `calls.jsonl` in `~/.hpq-budget-offline/` or `~/.hpq-budget/`.

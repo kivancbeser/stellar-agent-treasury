@@ -6,6 +6,15 @@
 
 How to read "Kind": **ledger** = transactions anybody can open, **test** = our own test, run by a command here, **read** = a free read of the deployed contracts, **code** = follows from the code, no separate proof.
 
+## Three kinds of evidence
+Kept apart on purpose. One does not stand in for another.
+
+| | What it is | Did a payment settle? | AI model? | Source |
+|---|---|---|---|---|
+| **A** | Stellar testnet transactions: five races for the last dollar, owner approvals | Yes, test money on the ledger | No, a script or a person | [The last dollar](#the-last-dollar-20-december-2026), [passkey](#the-owners-passkey) |
+| **B** | One recorded run of two agents with a real model, on Stellar testnet | Yes, test money on the ledger | Yes | [The recorded run](#the-recorded-run-23-december-2026) |
+| **C** | Claude Desktop using the budget server | **No. Every payment was simulated** | Yes | [Two manual tests](MCP-DESKTOP-TEST.md) |
+
 ## What is new and what is older
 | Claim | Kind | Source |
 |---|---|---|
@@ -85,6 +94,8 @@ The recording shown before, of 22 December, stays in the repository: [agent-run-
 | An MCP client can find offers, pay inside its limits, ask the owner and list its payments, offline | test | `integrations/mcp-budget/test.mjs`, `node integrations/mcp-budget/offline.mjs` |
 | An agent can read again what it or the owner bought, in a later conversation, without a payment. Another agent cannot, unless the owner, the licence, the task and the age allow it | test | `integrations/mcp-budget/test.mjs`, [rules](../../integrations/mcp-budget/README.md#reading-a-purchase-again) |
 | The budget MCP server does not pay again for data that was bought before, unless the call says so. A rule of the server, not of the contract | test | `integrations/mcp-budget/test.mjs`, [rules](../../integrations/mcp-budget/README.md#reading-a-purchase-again) |
+| In Claude Desktop, one conversation bought and asked, and a second one read both purchases without paying again. **Simulated payments**, version `ab2147c`, both conversations on one connection, the owner's answer scripted | report of an independent reviewer | [the test](MCP-DESKTOP-TEST.md#second-test-a-new-conversation-reads-what-was-bought). The raw files are not in the repository |
+| The offline simulation counts payments and ends the permission like the contract | test | `integrations/mcp-budget/test.mjs`, [rules](../../integrations/mcp-budget/README.md#the-offline-simulation-counts-like-the-contract) |
 | No MCP tool approves, and the owner's command refuses an answer that is piped in | test | the same tests; limits in [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md#who-can-do-what) |
 
 ## Reproduce it
@@ -101,7 +112,8 @@ Everything offline from a clean clone: `node scripts/verify.mjs --clean`. For de
 - Testnet only. No independent audit. The tests are our own.
 - agent-policy v8 is experimental and not the default ([V8-READINESS.md](V8-READINESS.md)).
 - Our own facilitator settles these payments. The public x402.org one refused them, because their network fee was above its ceiling ([record](LIVE-EVAL-SHARING.md)). These are agent-policy v7 payments. One payment with the experimental v8 settled at the public one on 23 December ([record](v8-public-facilitator.json)).
-- The MCP server was used in Claude Desktop once, offline and simulated, by one person. We have that person's report, not the conversation ([report](MCP-DESKTOP-TEST.md)). The version with `get_purchased_data` has not been tried there. Claude Code 2.1.358 connected to the offline version; no model was called.
+- The MCP server was used in Claude Desktop twice, offline and simulated. We have reports, not the conversations ([both tests](MCP-DESKTOP-TEST.md)). The second one, 27 December, used `ab2147c`; later changes were not tried there. No real payment has been made through Claude Desktop. Claude Code 2.1.358 connected to the offline version; no model was called.
+- Two budget servers that run at once on one folder can both pay for the same address. The limits still hold; one running server pays once ([rules](../../integrations/mcp-budget/README.md#reading-a-purchase-again)).
 - No users, no customers, no pilot ([MARKET-VALIDATION.md](MARKET-VALIDATION.md)).
 - The contracts the treasury uses are live until 21 January 2027 or later (nine confirmed extensions, [record](ttl-extensions.json), read again on 23 December 2026: `node scripts/contract-lifetimes.mjs`). After that, somebody has to extend or restore them.
 - **When the network forgets.** The RPC keeps a transaction for about seven days: from about 27 December (races) and 30 December (the recorded run) it no longer answers for them, and `check-evidence-testnet.mjs` then says "unverifiable", not "passed". Horizon and the explorer keep them longer, until testnet is reset. For that day [ledger-records.json](ledger-records.json) keeps ledger number, time and result of every cited transaction, and the signed envelope, result, metadata and events of the fourteen that matter most. `node --test scripts/test-races.mjs` checks these fourteen without a network: each envelope hashes to its transaction. That proves what was signed; result, metadata and events are the RPC's answer of 23 December.

@@ -1,21 +1,22 @@
 # What to capture in the Claude Desktop test
 
-For the Full Orbit submission and the video. The steps are in [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md#check-a-new-conversation-can-read-old-purchases). **Everything in this test is simulated.** The first test and its folder stay as they are ([record](MCP-DESKTOP-TEST.md)).
+For the Full Orbit submission and the video. The steps are in [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md#check-a-new-conversation-can-read-old-purchases). **Everything in this test is simulated.** Two tests were done before ([both reports](MCP-DESKTOP-TEST.md)); the second one worked, at `ab2147c`. Repeat it to have a recording, or to test a newer version. Earlier folders stay as they are.
 
 ## Before
 - [ ] Commit: `git rev-parse HEAD`, and `git status --short` prints nothing
 - [ ] Claude Desktop version, the model chosen in the chat, macOS version, date and time with time zone
 - [ ] Screenshot: the server with its **eight** tools
-- [ ] `offline.mjs status`: $8 of $8, $9 of $12 shared, and the new folder
+- [ ] `offline.mjs status`: $8 of $8, $9 of $12 shared, 16 payments left, when the permission ends, and the new folder
 
 ## First chat
 - [ ] The whole prompt and answer, with the tool calls opened: tool, arguments, result
 - [ ] The `pay` result: 2 USDC, `"simulation": "OFFLINE SIMULATION…"`
 - [ ] The request id, and that the assistant stops and waits
-- [ ] Terminal: `pending`, `approve <id>` with your typed "yes", `status` ($6 of $8, $7 of $12)
+- [ ] Terminal: `pending`, `approve <id>` with your typed "yes", `status` ($6 of $8, $7 of $12, 15 payments left). If a script answers instead of you, write that down
 
 ## Second chat, a new one
 - [ ] That it is a new conversation: the empty chat before the prompt
+- [ ] Whether the server ran on, or was restarted in between: `connection` in `calls.jsonl`
 - [ ] `payment_history`, then `get_purchased_data` for both purchases, opened
 - [ ] The final report: both periods, 2 USDC from the agent's budget, 6 USDC by the owner, "simulated", prices from 20 December 2026
 - [ ] Whether `pay` or `request_approval` was called. If so, keep it: also a result that is not wanted counts

@@ -1,5 +1,12 @@
 # Progress log
 
+## 27 December 2026: release candidate v0.4.0-alpha.4
+Local only. Nothing was pushed, deployed, paid or sent to the network, and no model was called by us.
+- An independent reviewer used the budget server in Claude Desktop, with simulated payments: a second conversation read both purchases without paying again ([report](MCP-DESKTOP-TEST.md)). The failed first test stays in the same report.
+- Two faults of the offline simulation, each shown by a failing test first: the number of payments left never went down, and the end of the agent's permission moved with every question.
+- A request to the owner is refused at once when the agent is stopped or expired.
+- Documents: three kinds of evidence kept apart; the known limit of two servers at once written down.
+
 ## 23 December 2026: published
 - Public repository [kivancbeser/stellar-agent-treasury](https://github.com/kivancbeser/stellar-agent-treasury) and site [stellar-agent-treasury.vercel.app](https://stellar-agent-treasury.vercel.app). The site has no model credential, no environment variable and no signing key.
 - Found on the live site, not on a local copy: with a slow connection the replay buttons were shown before the recording had arrived and did nothing. They now appear when they work. A tour step no longer stands above the content of the step before while it loads.

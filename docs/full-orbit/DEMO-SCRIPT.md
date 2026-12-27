@@ -18,6 +18,8 @@ A script for a screen recording of the published site. Nothing is recorded or pu
 ## Do not say
 - "First", "only", "quantum-safe" or "production-ready".
 - That the AI run used ML-DSA-65. The recorded AI run is from 23 December and used ML-DSA-44. The passkey and ML-DSA-65 payment of 24 December was a separate demonstration without a model.
+- That Claude Desktop made a real payment, or that a person approved in the [test of 27 December](MCP-DESKTOP-TEST.md). The payments were simulated and the owner's answer was scripted.
+- That a payment can never happen twice. The contract limits the total; the software avoids repeats.
 - That AI agents ran the races. A script did.
 - That the video shows a live payment. It shows recordings.
 - That the contracts are new for Full Orbit. They come from Hybrid PQ Signer ([boundary](../../README.md#prior-work-boundary)).

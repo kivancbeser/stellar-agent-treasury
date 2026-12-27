@@ -1,6 +1,6 @@
 # Build with Stellar Agent Treasury
 
-`git clone --branch v0.4.0-alpha.3 https://github.com/kivancbeser/stellar-agent-treasury`. The SDK package is still called `hybrid-pq-signer-sdk`. <!-- release -->
+`git clone --branch v0.4.0-alpha.4 https://github.com/kivancbeser/stellar-agent-treasury`. The SDK package is still called `hybrid-pq-signer-sdk`. <!-- release -->
 
 Three ways in, from the smallest to the largest. All use interfaces that exist in this repository. Stellar testnet only, not audited; the packages are not published on npm, so you work from a clone.
 
@@ -61,7 +61,7 @@ The server speaks MCP over stdio. It holds the agent's restricted key; the owner
 { "hpq-budget": { "command": "node", "args": ["/ABSOLUTE/PATH/stellar-agent-treasury/integrations/mcp-budget/server.mjs"] } }
 ```
 
-**Tested with:** a scripted MCP client, and a program that hands the tools to Claude Haiku 5.5 through the API. Claude Code 2.1.358 connects to the offline server. One person used it in Claude Desktop ([report](MCP-DESKTOP-TEST.md)). **Not tested:** the current version in Claude Desktop, a conversation in Claude Code. `node integrations/mcp-budget/client-config.mjs desktop` prints the settings with your paths; [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md) has the steps for both.
+**Tested with:** a scripted MCP client, and a program that hands the tools to Claude Haiku 5.5 through the API. Claude Code 2.1.358 connects to the offline server. In Claude Desktop, two conversations bought, asked and read purchases again, with simulated payments, at commit `ab2147c` ([report](MCP-DESKTOP-TEST.md)). **Not tested:** real payments through Claude Desktop, later changes there, a conversation in Claude Code. `node integrations/mcp-budget/client-config.mjs desktop` prints the settings with your paths; [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md) has the steps for both.
 
 Without a testnet treasury: `node integrations/mcp-budget/offline.mjs` shows the whole path in one command.
 

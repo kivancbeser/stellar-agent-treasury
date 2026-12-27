@@ -295,6 +295,7 @@ export function createBudget({ paths, config, session = null, fetchImpl = global
 
   async function requestApproval({ url, reason }) {
     const href = shopUrl(url), why = text(reason, 'reason', MAX_REASON);
+    const right = await standing(); if (right !== null && right !== 'active') throw new DataError('agent-stopped', `Nothing was asked: ${right}.`, 'Tell the user. Only the owner can change this.');
     /** The answer when this already waits, or null. Throws when too many wait. */
     const waitsAlready = () => {
       const waiting = purchases().filter((x) => x.state === 'waiting'), same = waiting.find((x) => x.url === href && !foreign(x));

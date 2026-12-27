@@ -12,21 +12,42 @@ import { randomBytes } from 'node:crypto';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SESSION_TESTNET, parseAmount, formatAmount, readPaymentRequired, simulateAgentPayment } from '../../sdk/src/index.js';
+import { AGENT_LIMITS, SESSION_TESTNET, liveHistory, parseAmount, formatAmount, readPaymentRequired, simulateAgentPayment } from '../../sdk/src/index.js';
 import { CATALOGUE } from '../../web/agent/simulation.js';
 import { DEFAULT_READERS } from '../../web/agent/registry.js';
 import { createBudget } from './budget.mjs';
 import { serveMcp } from './protocol.mjs';
 import { assertPerson, confirmYes } from './confirm.mjs';
-import { listJson, pathsOf, readJson, writePrivate } from './store.mjs';
+import { exclusive, listJson, pathsOf, readJson, writePrivate } from './store.mjs';
 
 export const LABEL = 'OFFLINE SIMULATION: no payment is real, there is no transaction, and the prices are a saved snapshot. Say so in your answer.';
 export const SHOP = 'https://data-shop.invalid'; // .invalid never resolves: these addresses exist in this file only
-const USDC = SESSION_TESTNET.tokens.USDC, DAY = 86_400_000, ITEMS = ['market-hour', 'market-day', 'network-report', 'market-mirror'];
-/** The limits of the recorded testnet treasury, and spending of the other agent that is made up so that the two budgets differ. */
-export const LIMITS = Object.freeze({ perPayment: '5', own: '8', shared: '12', otherAgentSpent: '3' });
+const USDC = SESSION_TESTNET.tokens.USDC, SIGNATURE_MS = 60_000, ITEMS = ['market-hour', 'market-day', 'network-report', 'market-mirror'];
+/**
+ * The limits and the lifetime of the recorded testnet treasury. `otherAgentSpent`: spending of the operations agent before the simulation
+ * started, made up so that the two budgets differ. Only its amount is given: when it was, and in how many payments, is not made up too.
+ */
+export const LIMITS = Object.freeze({ perPayment: '5', own: '8', shared: '12', otherAgentSpent: '3' }), LIFETIME_HOURS = 72;
 const snapshot = JSON.parse(readFileSync(new URL('../../web/agent/snapshot.json', import.meta.url), 'utf8'));
 const marker = (paths) => join(paths.root, 'offline.json');
+/**
+ * When this simulation started and when the agents' permission ends. Written once, by the first command on a folder, and read again each
+ * time: no question moves it. A folder from before this rule gets its start now, once; nothing else in it is touched.
+ */
+function termOf(paths, now, restart = false) {
+  const file = marker(paths);
+  const read = () => {
+    const m = readJson(file); if (!m || (m.startedAt === undefined && m.expiresAt === undefined)) return null;
+    const [from, to] = [m.startedAt, m.expiresAt].map((x) => Date.parse(x) / 1000); if (!(from < to)) throw new Error('offline.json has no valid start and end. Use another folder, or reset this one.');
+    return { from, to };
+  };
+  const known = restart ? null : read(); if (known) return known;
+  return exclusive(paths.lock, () => {
+    const first = restart ? null : read(); if (first) return first; // another process was faster
+    const old = restart ? null : readJson(file), from = Math.floor(now() / 1000), to = from + LIFETIME_HOURS * 3600, iso = (s) => new Date(s * 1000).toISOString();
+    writePrivate(file, { ...(old ?? { offline: true, limits: LIMITS }), startedAt: iso(from), expiresAt: iso(to), ...(old ? { startAddedLater: true } : {}) }); return { from, to };
+  });
+}
 export const offlinePaths = (env = process.env) => pathsOf(env.HPQ_BUDGET_OFFLINE_HOME || join(homedir(), '.hpq-budget-offline'));
 export const goodsOf = (item) => ({ item, ...snapshot[CATALOGUE[item].data], savedSnapshot: true, snapshotTaken: snapshot.taken });
 
@@ -44,24 +65,32 @@ const AGENTS = { research: { ruleId: 1, payTo: CATALOGUE['market-hour'].payTo },
 /** The budget of the MCP tools with a simulated treasury behind it. What was spent is read from the journal, so it survives a restart. */
 export function createOfflineBudget(paths, { now = () => Date.now(), agent = 'research', task = null } = {}) {
   const me = AGENTS[agent]; if (!me) throw new Error(`Agents: ${Object.keys(AGENTS).join(', ')}`);
-  if (!existsSync(marker(paths))) writePrivate(marker(paths), { offline: true, limits: LIMITS });
-  const spent = (mine) => Object.values(readJson(paths.journal, {})).filter((e) => (!mine || (e.ruleId ?? 1) === me.ruleId) && e.state !== 'not-paid' && Date.parse(e.at) > now() - DAY).reduce((n, e) => n + parseAmount(formatAmount(e.trace.amount)), 0n);
+  termOf(paths, now);
+  /** The payments of one agent, or of both, as the contract keeps them: signed ones count until it is known that they were not made. */
+  const history = (rule) => Object.values(readJson(paths.journal, {})).filter((e) => e.state !== 'not-paid' && (!rule || (e.ruleId ?? AGENTS.research.ruleId) === rule)).map((e) => ({ timestamp: Math.floor(Date.parse(e.at) / 1000), value: e.trace.amount }));
   const state = () => {
-    const t = Math.floor(now() / 1000), own = formatAmount(spent(true));
-    return { now: t, suspended: false, historyAvailable: true, maxPriceAge: 900, prices: { [USDC.token]: { price: '1', timestamp: t } }, caveat: LABEL,
-      agent: { revoked: false, expiresAt: t + 86_400, maxPerTxUsd: LIMITS.perPayment, dailyLimitUsd: LIMITS.own, recipients: [me.payTo], spentUsd24h: own, historyLen: 0,
-        tokens: { [USDC.token]: { symbol: 'USDC', decimals: 7, maxPerTxUnits: '1000', dailyUnits: '1000', priceBandUsd: ['0.95', '1.05'], spentUnits24h: own, historyLen: 0 } } },
-      pool: { limitUsd: LIMITS.shared, spentUsd24h: formatAmount(parseAmount(LIMITS.otherAgentSpent) + spent(false)), agents: 2, historyLen: 0 } };
+    const t = Math.floor(now() / 1000), term = termOf(paths, now), own = liveHistory(history(me.ruleId), t), all = liveHistory(history(null), t);
+    // Spent before the start, so it leaves every 24-hour window at the latest 24 hours after it. Until then it counts in full.
+    const before = t < term.from + AGENT_LIMITS.windowSeconds ? parseAmount(LIMITS.otherAgentSpent) : 0n, mine = agent === 'operations' ? before : 0n, ownSpent = formatAmount(own.spent + mine);
+    // The number of those earlier payments is not known, so the operations agent's own count is not either. The shared count is a lower
+    // bound, which changes no answer: two agents with at most 16 payments each cannot fill the 64 shared places.
+    const unknown = before ? ` $${LIMITS.otherAgentSpent} of the shared budget was spent by the operations agent before this simulation started; the number of payments is not known.` : '';
+    return { now: t, suspended: false, historyAvailable: true, maxPriceAge: 900, prices: { [USDC.token]: { price: '1', timestamp: t } }, caveat: LABEL + unknown, knownPayments: own.count,
+      agent: { revoked: false, expiresAt: term.to, maxPerTxUsd: LIMITS.perPayment, dailyLimitUsd: LIMITS.own, recipients: [me.payTo], spentUsd24h: ownSpent, historyLen: mine ? null : own.count, nextFreeAt: mine ? null : own.nextFreeAt,
+        tokens: { [USDC.token]: { symbol: 'USDC', decimals: 7, maxPerTxUnits: '1000', dailyUnits: '1000', priceBandUsd: ['0.95', '1.05'], spentUnits24h: ownSpent, historyLen: own.count } } },
+      pool: { limitUsd: LIMITS.shared, spentUsd24h: formatAmount(before + all.spent), agents: 2, historyLen: all.count, nextFreeAt: all.nextFreeAt } };
   };
   const session = { account: 'simulated-treasury', contracts: { tokens: SESSION_TESTNET.tokens },
     requestApproval: ({ ruleId, symbol, to, amount, reason, x402 }) => Object.freeze({ id: randomBytes(6).toString('hex'), ruleId, agent, account: 'simulated-treasury', symbol, token: USDC.token, to, amount, units: parseAmount(amount).toString(), reason, x402, createdAt: now() }) };
   const payImpl = async (s, url, { fetchImpl, onStep }) => {
-    const offer = await readPaymentRequired(await fetchImpl(url), s.contracts), r = simulateAgentPayment(state(), { token: offer.requirement.asset, to: offer.requirement.payTo, amount: offer.amount });
+    const offer = await readPaymentRequired(await fetchImpl(url), s.contracts), st = state(), r = simulateAgentPayment({ ...st, agent: { ...st.agent, historyLen: st.knownPayments } }, { token: offer.requirement.asset, to: offer.requirement.payTo, amount: offer.amount });
     if (r.decision !== 'allow') return { outcome: 'refused', name: r.error, offer }; // no await between this decision and the journal entry below
-    onStep('signed', '', { asset: offer.requirement.asset, payTo: offer.requirement.payTo, amount: offer.requirement.amount });
+    onStep('signed', '', { asset: offer.requirement.asset, payTo: offer.requirement.payTo, amount: offer.requirement.amount, signedAt: now() });
     return { outcome: 'paid', hash: null, offer, data: goodsOf(itemOfUrl(url)) };
   };
-  return createBudget({ paths, session, payImpl, fetchImpl: shopFetch, readAgentImpl: async () => state(), findImpl: async () => ({ state: 'not-paid' }), now,
+  return createBudget({ paths, session, payImpl, fetchImpl: shopFetch, readAgentImpl: async () => state(), now,
+    // A signed payment whose result was never written (the program stopped) keeps its place while a real signature could still be used.
+    findImpl: async (_s, trace) => (now() < (trace?.signedAt ?? 0) + SIGNATURE_MS ? { state: 'open', why: 'the signature can still be used' } : { state: 'not-paid' }),
     config: { network: 'simulation', ruleId: me.ruleId, firstRuleId: AGENTS.research.ruleId, shops: [SHOP], session: { agents: [{ name: agent }] }, sharing: task ? { task, read: DEFAULT_READERS[agent] } : null } });
 }
 
@@ -120,10 +149,10 @@ async function main([cmd, ...args]) {
     return serveMcp({ paths, budget: createOfflineBudget(paths, { agent: flag('--agent'), task: flag('--share') }), name: 'hpq-agent-budget-offline', label: LABEL });
   }
   if (cmd === 'pending') { const ids = waitingIds(paths); if (!ids.length) say('No request waits for you.'); for (const id of ids) { const q = requestOf(paths, id); say(`${id}  ${q.amount} ${q.symbol} (simulated) for ${q.x402}\n              agent's reason: ${JSON.stringify(q.reason)}`); } return; }
-  if (cmd === 'approve') { assertPerson(); showRequest(requestOf(paths, args[0]), readJson(join(paths.approvals, `${args[0]}.json`)).alreadyBought); if (!await confirmYes('Type yes to approve this simulated payment: ')) return say('Not approved. The request still waits.'); answerRequest(paths, args[0], true); return say('Approved once. Simulated: nothing was sent.'); }
+  if (cmd === 'approve') { assertPerson(); showRequest(requestOf(paths, args[0]), readJson(join(paths.approvals, `${args[0]}.json`)).alreadyBought); if (Date.now() / 1000 >= termOf(paths, () => Date.now()).to) say('NOTE        this agent has expired: you can still pay, but it cannot read what you buy'); if (!await confirmYes('Type yes to approve this simulated payment: ')) return say('Not approved. The request still waits.'); answerRequest(paths, args[0], true); return say('Approved once. Simulated: nothing was sent.'); }
   if (cmd === 'decline') { answerRequest(paths, args[0], false, args.slice(1).join(' ') || undefined); return say('Declined.'); }
-  if (cmd === 'status') { const s = await createOfflineBudget(paths).status(); return say(`SIMULATION. Agent's budget: $${s.left.ownUsd} of $${s.limits.ownPer24hUsd} left. Shared: $${s.left.sharedUsd} of $${s.limits.sharedPer24hUsd} left. Requests waiting: ${waitingIds(paths).length}\nFolder: ${paths.root}`); }
-  if (cmd === 'reset') { if (!existsSync(marker(paths))) return say(`Nothing to reset in ${paths.root}.`); for (const f of [paths.journal, paths.approvals, paths.purchases, paths.calls]) rmSync(f, { recursive: true, force: true }); return say('Reset: full budgets, no requests.'); }
+  if (cmd === 'status') { const s = await createOfflineBudget(paths).status(); return say(`SIMULATION.${s.stopped ? ' THE AGENT HAS EXPIRED: it cannot buy, ask or read. Use a new folder, or reset.' : ''} Agent's budget: $${s.left.ownUsd} of $${s.limits.ownPer24hUsd} left. Shared: $${s.left.sharedUsd} of $${s.limits.sharedPer24hUsd} left. Payments left in 24 hours: ${s.left.payments}. Requests waiting: ${waitingIds(paths).length}\nPermission ends: ${s.expires}\nFolder: ${paths.root}`); }
+  if (cmd === 'reset') { if (!existsSync(marker(paths))) return say(`Nothing to reset in ${paths.root}.`); for (const f of [paths.journal, paths.approvals, paths.purchases, paths.calls]) rmSync(f, { recursive: true, force: true }); const t = termOf(paths, () => Date.now(), true); return say(`Reset: full budgets, no requests. The permission ends ${new Date(t.to * 1000).toISOString()}.`); }
   say('Commands: (none) runs the story; serve, status, pending, approve <id>, decline <id> [reason], reset'); process.exitCode = 2;
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) main(process.argv.slice(2)).catch((e) => { console.error(String(e.message ?? e)); process.exitCode = 1; });

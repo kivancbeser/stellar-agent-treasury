@@ -12,6 +12,7 @@ import { createBudget, loadAgentConfig, DataError, InputError } from './budget.m
 import { answerRequest, createOfflineBudget, LABEL, LIMITS, shopFetch, SHOP as OFFLINE_SHOP } from './offline.mjs';
 import { commandOf, entryOf, jsonOf } from './client-config.mjs';
 import { assertPerson } from './confirm.mjs';
+import { AGENT_LIMITS } from '../../sdk/src/index.js';
 
 const { Keypair } = createRequire(new URL('../../sdk/package.json', import.meta.url))('@stellar/stellar-sdk');
 const SHOP = 'http://127.0.0.1:5191', USDC = 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA', PAYEE = 'GB2YCWAXAGFKVFDVYZKEDJTP252PZNJHIIOEH5ANZEJIRZLG3UO2G5QA';
@@ -254,7 +255,7 @@ test('offline: the whole path over MCP, every result labelled, no hash and no li
   try {
     const init = (await hello(s, '2025-11-25')).result; assert.equal(init.serverInfo.name, 'hpq-agent-budget-offline'); assert.ok(init.instructions.startsWith(LABEL));
     assert.equal((await tool('list_services')).services.length, 4);
-    const b = await tool('budget_status'); assert.deepEqual(b.left, { ownUsd: 8, sharedUsd: 9, payments: b.left.payments }); assert.match(b.network, /simulation/);
+    const b = await tool('budget_status'); assert.deepEqual(b.left, { ownUsd: 8, sharedUsd: 9, payments: 16 }); assert.match(b.network, /simulation/);
     const paid = await tool('pay', { url: U('market-hour'), max_amount: '2', purpose: 'p' }); assert.equal(paid.outcome, 'paid'); assert.deepEqual(paid.budget.leftAfter, { ownUsd: 6, sharedUsd: 7 }); assert.ok(paid.computed_by_software.assets.XLM.netChange);
     const no = await tool('pay', { url: U('market-day'), max_amount: '9', purpose: 'p' }); assert.deepEqual([no.outcome, no.reason, no.ownerCanApprove], ['refused', 'PerTxLimitExceeded', true]); assert.doesNotMatch(no.by, /^the agent-policy contract/);
     assert.equal((await tool('pay', { url: U('market-mirror'), max_amount: '1', purpose: 'p' })).reason, 'RecipientNotAllowed');
@@ -475,4 +476,68 @@ test('MCP offline: the instructions and every tool say that payments are simulat
 test('client settings: a folder of its own for one test, offline only', () => {
   const e = entryOf({ data: '/tmp/my test' }), [server] = Object.values(JSON.parse(jsonOf(e)).mcpServers); assert.deepEqual(server.env, { HPQ_BUDGET_OFFLINE_HOME: '/tmp/my test' }); assert.match(commandOf(e), /--env 'HPQ_BUDGET_OFFLINE_HOME=\/tmp\/my test' --scope local/);
   assert.throws(() => entryOf({ data: 'relative' }), /absolute/); assert.throws(() => entryOf({ testnet: true, data: '/x' }), /offline/);
+});
+
+// ------------------------------------------------------------------ offline: how many payments are left, and when the permission ends
+const HOURS = 3_600_000, T0 = Date.parse('2026-12-27T09:00:00.400Z');
+const clock = (t = T0) => { const now = () => now.t; now.t = t; return now; };
+/** `n` agent payments of 0.1 USDC in the journal, `ageMs` before `at`. */
+const spentBefore = (p, n, at, more = {}) => writePrivate(p.journal, { ...(existsSync(p.journal) ? JSON.parse(readFileSync(p.journal, 'utf8')) : {}), ...Object.fromEntries(Array.from({ length: n }, (_, i) => [`${at}-${i}-${JSON.stringify(more)}`, { state: 'paid', hash: null, url: `${OFFLINE_SHOP}/old`, trace: { asset: USDC, payTo: PAYEE, amount: '1000000' }, at: new Date(at).toISOString(), account: 'simulated-treasury', ruleId: 1, agent: 'research', ...more }])) });
+
+test('offline capacity: a payment takes one of the 16 places; refusals, repeats, requests and the owner\'s payment take none', async () => {
+  const now = clock(), p = pathsOf(offlineRoot()), b = createOfflineBudget(p, { now }), left = async () => (await b.status()).left.payments;
+  assert.equal(await left(), AGENT_LIMITS.maxAgentSpends); await buyHour(b); assert.equal(await left(), 15);
+  assert.equal((await buyHour(b)).outcome, 'already-bought'); assert.equal((await b.pay({ url: U('market-day'), max_amount: '9', purpose: 'p' })).outcome, 'refused'); assert.equal((await b.pay({ url: U('market-day'), max_amount: '1', purpose: 'p' })).outcome, 'not-paid'); assert.equal(await left(), 15);
+  const q = await b.requestApproval({ url: U('market-day'), reason: 'r' }); assert.equal(await left(), 15); answerRequest(p, q.id, true); assert.equal(await left(), 15); assert.deepEqual((await b.status()).left, { ownUsd: 6, sharedUsd: 7, payments: 15 });
+  await buyHour(b, { buy_again: true }); assert.equal(await left(), 14); assert.equal((await createOfflineBudget(p, { now }).status()).left.payments, 14, 'after a restart');
+});
+test('offline capacity: the 17th payment is refused, and a place is free again exactly 24 hours after its payment', async () => {
+  const now = clock(), p = pathsOf(offlineRoot()), b = createOfflineBudget(p, { now }); await b.status(); spentBefore(p, 1, T0); spentBefore(p, 15, T0 + HOURS); now.t = T0 + 2 * HOURS;
+  assert.equal((await b.status()).left.payments, 0); const no = await buyHour(b); assert.deepEqual([no.outcome, no.reason, no.ownerCanApprove], ['refused', 'HistoryFull', true]);
+  now.t = Math.floor(T0 / 1000) * 1000 + 24 * HOURS - 1; assert.equal((await b.status()).left.payments, 0, 'one second before'); now.t += 1; assert.equal((await b.status()).left.payments, 1, 'the contract drops spends at or before now - 24 h');
+  assert.equal((await buyHour(b)).outcome, 'paid'); assert.equal((await b.status()).left.payments, 0); now.t = T0 + 26 * HOURS; assert.equal((await b.status()).left.payments, 15); assert.equal((await b.status()).left.ownUsd, 6);
+});
+test('offline capacity: a payment with an unknown outcome keeps its place until it cannot go through any more', async () => {
+  const now = clock(), p = pathsOf(offlineRoot()), b = createOfflineBudget(p, { now }); await b.status();
+  spentBefore(p, 1, T0, { state: 'open', url: U('market-hour'), trace: { asset: USDC, payTo: PAYEE, amount: '20000000', signedAt: T0 } }); assert.deepEqual((await b.status()).left, { ownUsd: 6, sharedUsd: 7, payments: 15 });
+  now.t = T0 + 30_000; const r = await buyHour(b); assert.equal(r.outcome, 'unknown'); assert.equal((await b.status()).left.payments, 15);
+  now.t = T0 + 61_000; assert.equal((await buyHour(b)).outcome, 'paid'); assert.deepEqual((await b.status()).left, { ownUsd: 6, sharedUsd: 7, payments: 15 }, 'only the new one counts');
+  spentBefore(p, 1, now.t, { state: 'not-paid' }); assert.equal((await b.status()).left.payments, 15);
+});
+test('offline capacity: the other agent\'s payments use the shared places only, and what is not known about them is said', async () => {
+  const now = clock(), p = pathsOf(offlineRoot()), research = createOfflineBudget(p, { now }), operations = createOfflineBudget(p, { now, agent: 'operations' });
+  let r = await research.status(), o = await operations.status(); assert.deepEqual(r.left, { ownUsd: 8, sharedUsd: 9, payments: 16 }); assert.match(r.note, /\$3 .*before .*number of payments is not known/);
+  assert.deepEqual(o.left, { ownUsd: 5, sharedUsd: 9, payments: null }, 'its own earlier payments: an amount, and no count that could be stated');
+  await buyHour(research); spentBefore(p, 2, T0, { ruleId: 2, agent: 'operations' }); r = await research.status(); assert.deepEqual(r.left, { ownUsd: 6, sharedUsd: 6.8, payments: 15 });
+  // spent before the start: out of every 24-hour window at the latest 24 hours after it
+  now.t = T0 + 25 * HOURS; r = await research.status(); o = await operations.status(); assert.deepEqual([r.left, o.left], [{ ownUsd: 8, sharedUsd: 12, payments: 16 }, { ownUsd: 8, sharedUsd: 12, payments: 16 }]); assert.doesNotMatch(r.note, /not known/);
+});
+
+test('offline expiry: fixed when the simulation starts; questions, other sessions and a restart do not move it', async () => {
+  const now = clock(), root = offlineRoot(), p = pathsOf(root), b = createOfflineBudget(p, { now }), end = (await b.status()).expires; assert.equal(end, '2026-12-30T09:00:00.000Z');
+  for (const h of [1, 20, 71]) { now.t = T0 + h * HOURS; await b.listServices(); await b.paymentHistory(); await b.checkPrice({ url: U('market-hour') }); assert.equal((await b.status()).expires, end); assert.equal((await createOfflineBudget(p, { now }).status()).expires, end); assert.equal((await createOfflineBudget(p, { now, agent: 'operations' }).status()).expires, end); }
+  // two real server processes, one after the other, on a folder of their own
+  const r2 = offlineRoot(), ask = async () => { const s = serve({ HPQ_BUDGET_OFFLINE_HOME: r2 }, ['./offline.mjs', 'serve']); try { await hello(s, '2025-11-25'); return JSON.parse((await s.tool('budget_status', {})).content[0].text).expires; } finally { s.stop(); } };
+  const one = await ask(); await new Promise((ok) => setTimeout(ok, 1100)); assert.equal(await ask(), one);
+});
+test('offline expiry: an expired agent cannot buy or ask; its data is not handed over and nothing is lost', async () => {
+  const now = clock(), p = pathsOf(offlineRoot()), b = createOfflineBudget(p, { now }), { purchaseId: id } = await buyHour(b), q = await b.requestApproval({ url: U('market-day'), reason: 'r' }); answerRequest(p, q.id, true);
+  now.t = T0 + 72 * HOURS - 1000; assert.ok((await b.getPurchasedData({ id })).data_from_seller); assert.equal((await b.status()).stopped, null);
+  now.t = Math.floor(T0 / 1000) * 1000 + 72 * HOURS; const files = JSON.stringify(filesOf(p.root)); assert.match((await b.status()).stopped, /expired/);
+  const no = await buyHour(b, { buy_again: true }); assert.deepEqual([no.outcome, no.reason, no.ownerCanApprove], ['refused', 'Expired', false]);
+  await assert.rejects(b.requestApproval({ url: U('network-report'), reason: 'r' }), code('agent-stopped'));
+  for (const x of [id, q.id]) await assert.rejects(b.getPurchasedData({ id: x }), code('agent-stopped')); await assert.rejects(b.approvalStatus({ id: q.id }), code('agent-stopped'));
+  assert.deepEqual((await b.paymentHistory()).totals, { fromYourBudget: { USDC: '2' }, onOwnerApproval: { USDC: '6' } }, 'the payments can still be listed'); assert.equal(JSON.stringify(filesOf(p.root)), files);
+});
+test('offline expiry: a folder from before this rule gets an end once, and its records stay as they are', async () => {
+  const now = clock(), p = pathsOf(offlineRoot()), mark = join(p.root, 'offline.json'); writePrivate(mark, { offline: true, limits: LIMITS }); spentBefore(p, 1, T0 - HOURS); const journal = readFileSync(p.journal, 'utf8');
+  const b = createOfflineBudget(p, { now }), end = (await b.status()).expires; assert.equal(end, '2026-12-30T09:00:00.000Z'); assert.equal(readFileSync(p.journal, 'utf8'), journal);
+  assert.deepEqual(JSON.parse(readFileSync(mark, 'utf8')), { offline: true, limits: LIMITS, startedAt: '2026-12-27T09:00:00.000Z', expiresAt: end, startAddedLater: true });
+  now.t += 5 * HOURS; assert.equal((await createOfflineBudget(p, { now }).status()).expires, end); assert.equal((await b.status()).left.payments, 15);
+  writePrivate(mark, { offline: true, startedAt: 'x', expiresAt: 'never' }); assert.throws(() => createOfflineBudget(p, { now }), /offline\.json/); await assert.rejects(b.status(), /offline\.json/);
+});
+test('offline expiry: reset starts a new simulation, with a new end', () => {
+  const root = offlineRoot(), p = pathsOf(root), mark = join(root, 'offline.json'), run = (cmd) => spawnSync(process.execPath, [new URL('./offline.mjs', import.meta.url).pathname, cmd], { encoding: 'utf8', timeout: 20_000, env: { ...process.env, HPQ_BUDGET_OFFLINE_HOME: root } });
+  writePrivate(mark, { offline: true, limits: LIMITS, startedAt: '2026-12-01T00:00:00.000Z', expiresAt: '2026-12-04T00:00:00.000Z' }); assert.match(run('status').stdout, /expired/i); assert.equal(run('reset').status, 0);
+  const m = JSON.parse(readFileSync(mark, 'utf8')); assert.equal(Date.parse(m.expiresAt) - Date.parse(m.startedAt), 72 * HOURS); assert.ok(Date.parse(m.expiresAt) > Date.now()); assert.doesNotMatch(run('status').stdout, /expired/i);
 });

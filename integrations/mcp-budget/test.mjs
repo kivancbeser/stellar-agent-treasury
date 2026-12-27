@@ -2,14 +2,14 @@
 // and the MCP protocol of server.mjs. No network, no keys of value.   node --test integrations/mcp-budget/test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, chmodSync, readFileSync, existsSync, statSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, chmodSync, readFileSync, existsSync, statSync, mkdirSync, readdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pathsOf, writePrivate } from './store.mjs';
 import { createBudget, loadAgentConfig, DataError, InputError } from './budget.mjs';
-import { answerRequest, createOfflineBudget, LABEL, LIMITS, SHOP as OFFLINE_SHOP } from './offline.mjs';
+import { answerRequest, createOfflineBudget, LABEL, LIMITS, shopFetch, SHOP as OFFLINE_SHOP } from './offline.mjs';
 import { commandOf, entryOf, jsonOf } from './client-config.mjs';
 import { assertPerson } from './confirm.mjs';
 
@@ -379,6 +379,27 @@ test('a second request for the same purchase is not made while the first waits; 
   const p = pathsOf(offlineRoot()), b = createOfflineBudget(p), ask = (x) => x.requestApproval({ url: U('market-day'), reason: 'r' }), a = await ask(b);
   assert.equal((await ask(createOfflineBudget(p))).id, a.id, 'also from a new conversation'); assert.equal(readdirSync(p.approvals).length, 1);
   answerRequest(p, a.id, true); const again = await ask(b); assert.notEqual(again.id, a.id); assert.equal(again.alreadyBought.id, a.id); assert.equal(JSON.parse(readFileSync(join(p.approvals, `${again.id}.json`), 'utf8')).alreadyBought.id, a.id);
+});
+
+test('two identical requests at the same moment make one request, and both answers name it', async () => {
+  const p = pathsOf(offlineRoot()), b = createOfflineBudget(p), ask = () => b.requestApproval({ url: U('market-day'), reason: 'r' }), r = await Promise.all([ask(), ask()]);
+  assert.equal(r[0].id, r[1].id); assert.equal(readdirSync(p.approvals).length, 1); assert.equal((await b.paymentHistory()).waitingForOwner.length, 1);
+  assert.ok(r.every((x) => x.status === 'waiting for the owner')); assert.match(r[1].message, /already asked/);
+});
+test('requests at the same moment: one per product also from two budgets on one folder, and never more than ten waiting', async () => {
+  const p = pathsOf(offlineRoot()), ask = (b, item) => b.requestApproval({ url: U(item), reason: 'r' }), [a, b] = [createOfflineBudget(p), createOfflineBudget(p)];
+  const r = await Promise.all([ask(a, 'market-day'), ask(b, 'market-day'), ask(a, 'network-report')]); assert.equal(r[0].id, r[1].id); assert.notEqual(r[0].id, r[2].id); assert.equal(readdirSync(p.approvals).length, 2);
+  const q = home(), s = fakeSession(); let n = 0; const many = make(q, { session: { ...s, requestApproval: (o) => ({ ...s.requestApproval(o), id: String(++n).padStart(12, '0'), ruleId: 3, account: ACCOUNT }) } });
+  const all = await Promise.allSettled(Array.from({ length: 12 }, (_, i) => many.requestApproval({ url: `${SHOP}/api/x402?item=p${i}`, reason: 'r' }))); assert.equal(readdirSync(q.approvals).length, 10); assert.equal(all.filter((x) => x.status === 'rejected' && /already wait/.test(x.reason.message)).length, 2);
+});
+
+test('a request from another server process cannot come between the check and the file; a lock left behind does not block for ever', async () => {
+  const p = pathsOf(offlineRoot()), real = createOfflineBudget(p).session; let other = null;
+  const during = { ...real, requestApproval: (o) => { // the other process asks at the worst moment: after our check, before our file
+    other = spawnSync(process.execPath, [new URL('./offline.mjs', import.meta.url).pathname, 'serve'], { encoding: 'utf8', timeout: 20_000, env: { ...process.env, HPQ_BUDGET_OFFLINE_HOME: p.root }, input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'request_approval', arguments: { url: U('market-day'), reason: 'r' } } })}\n` }); return real.requestApproval(o); } };
+  const b = createBudget({ paths: p, session: during, fetchImpl: shopFetch, readAgentImpl: async () => STATE, config: { network: 'simulation', ruleId: 1, shops: [OFFLINE_SHOP], session: { agents: [{ name: 'research' }] } } });
+  const r = await b.requestApproval({ url: U('market-day'), reason: 'r' }); assert.deepEqual(readdirSync(p.approvals), [`${r.id}.json`]); assert.match(other.stdout, /Try again/); assert.equal(existsSync(p.lock), false, 'the lock is gone');
+  mkdirSync(p.lock); const old = new Date(Date.now() - 60_000); utimesSync(p.lock, old, old); assert.ok((await createOfflineBudget(p).requestApproval({ url: U('network-report'), reason: 'r' })).id);
 });
 
 test('client settings: absolute paths, the right server, no key and no environment', () => {

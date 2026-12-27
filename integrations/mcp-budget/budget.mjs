@@ -1,7 +1,7 @@
 // What the MCP tools do. The agent's key signs; the agent-policy contract on Stellar TESTNET decides. Nothing here can
 // change a limit, a recipient or a rule: those need the owner's keys, which this module never reads.
 import { AgentSession, formatAmount, payX402, readPaymentRequired, findTransfer, readAgentState, simulateAgentPayment, agentCapacity, agentRefusalAdvice, parseAmount } from '../../sdk/src/index.js';
-import { OWNER_FIELDS, readJson, writePrivate, assertPrivate, listJson } from './store.mjs';
+import { OWNER_FIELDS, readJson, writePrivate, assertPrivate, exclusive, listJson } from './store.mjs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { measure } from '../../web/agent/measure.js';
@@ -295,15 +295,24 @@ export function createBudget({ paths, config, session = null, fetchImpl = global
 
   async function requestApproval({ url, reason }) {
     const href = shopUrl(url), why = text(reason, 'reason', MAX_REASON);
-    const known = purchases(), waiting = known.filter((x) => x.state === 'waiting'), same = waiting.find((x) => x.url === href && !foreign(x));
-    if (same) return { id: same.id, status: 'waiting for the owner', price: same.amount, asset: same.asset, message: `You already asked for this. Request ${same.id} still waits, and no second one was made. Tell the user that it waits.` };
-    if (waiting.length >= MAX_PENDING) throw new InputError(`${MAX_PENDING} requests already wait for the owner`);
+    /** The answer when this already waits, or null. Throws when too many wait. */
+    const waitsAlready = () => {
+      const waiting = purchases().filter((x) => x.state === 'waiting'), same = waiting.find((x) => x.url === href && !foreign(x));
+      if (same) return { id: same.id, status: 'waiting for the owner', price: same.amount, asset: same.asset, message: `You already asked for this. Request ${same.id} still waits, and no second one was made. Tell the user that it waits.` };
+      if (waiting.length >= MAX_PENDING) throw new InputError(`${MAX_PENDING} requests already wait for the owner`);
+      return null;
+    };
+    const early = waitsAlready(); if (early) return early;
     const offer = await offerOf(href);
     if (offer.free) throw new InputError('url: this URL asks for no payment');
-    const before = boughtBefore(href, known), req = s.requestApproval({ ruleId, symbol: offer.symbol, to: offer.requirement.payTo, amount: offer.amount, reason: why, x402: href });
-    writePrivate(join(paths.approvals, `${req.id}.json`), { request: req, description: offer.resource?.description ?? null, license: offer.license, task: share?.task ?? null, ...before });
-    return { id: req.id, status: 'waiting for the owner', price: offer.amount, asset: offer.symbol, payTo: offer.requirement.payTo, ...before,
-      message: 'The owner approves or declines this exact payment outside this conversation. Check with approval_status. Approval pays this once and changes no limit. Tell the user that request ' + req.id + ' waits. You cannot approve it, and you must not try to.' };
+    // Another call, or another server process, may have asked while the seller answered. The second check and the file belong together.
+    return exclusive(paths.lock, () => {
+      const late = waitsAlready(); if (late) return late;
+      const before = boughtBefore(href), req = s.requestApproval({ ruleId, symbol: offer.symbol, to: offer.requirement.payTo, amount: offer.amount, reason: why, x402: href });
+      writePrivate(join(paths.approvals, `${req.id}.json`), { request: req, description: offer.resource?.description ?? null, license: offer.license, task: share?.task ?? null, ...before });
+      return { id: req.id, status: 'waiting for the owner', price: offer.amount, asset: offer.symbol, payTo: offer.requirement.payTo, ...before,
+        message: 'The owner approves or declines this exact payment outside this conversation. Check with approval_status. Approval pays this once and changes no limit. Tell the user that request ' + req.id + ' waits. You cannot approve it, and you must not try to.' };
+    });
   }
 
   async function approvalStatus({ id }) {

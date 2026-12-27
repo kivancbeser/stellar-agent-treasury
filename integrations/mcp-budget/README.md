@@ -39,7 +39,7 @@ Stellar testnet only, throwaway software keys, not audited. Never use real funds
 
 **Another agent's purchase** is handed over only if the owner switched on sharing, both agents work on the same named task, the seller's licence allows reuse, the owner lets this agent read this kind of data, and it is at most 15 minutes old (network data: 10). These are the rules of the [web treasury](../../docs/full-orbit/AGENT-SHARING.md). Sharing is off by default. It can be tried offline: `offline.mjs serve --agent operations --share <task>`. The testnet set-up makes one agent per folder and has no command that switches sharing on.
 
-All these rules are kept by this software, not by a contract. The check for calls at the same moment works inside one running server, not between two. A program that can read the files on this computer can read the copies.
+All these rules are kept by this software, not by a contract. **At the same moment:** two identical requests to the owner become one, also from two running servers on one folder. For `pay`, this check works inside one running server only. A program that can read the files on this computer can read the copies.
 
 No tool can change a limit, a recipient, a rule or a key. The server holds the agent's restricted key and a throwaway fee payer; the owner keys are in another file that the server never opens, and it refuses to start if the agent file contains them.
 

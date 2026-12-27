@@ -75,10 +75,12 @@ async function verifyAndSettle(payload, req, choose) {
 
 const json = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers } });
 
-/** Web-standard handler: GET /api/x402?item=<a key of ITEMS> */
+/** Web-standard handler: GET /api/x402?item=<a key of ITEMS>, or GET /api/x402?catalog=1 for all of them */
 export async function handle(request) {
   if (request.method !== 'GET') return json(405, { error: 'GET only' });
   const url = new URL(request.url);
+  // The price list, free: the same terms that each item's own 402 answer states. A buyer still reads that answer before it pays.
+  if (url.searchParams.has('catalog')) return json(200, { x402Version: 2, items: Object.entries(ITEMS).map(([key, x]) => ({ item: key, resource: { url: `${url.origin}${url.pathname}?item=${key}`, description: x.description, mimeType: 'application/json' }, accepts: [requirement(x)], extensions: { dataLicense: { reuse: x.reuse ?? 'none' } } })) });
   const name = url.searchParams.get('item') ?? 'sample';
   if (!Object.hasOwn(ITEMS, name)) return json(404, { error: 'unknown item', items: Object.keys(ITEMS) });
   const item = ITEMS[name], req = requirement(item);

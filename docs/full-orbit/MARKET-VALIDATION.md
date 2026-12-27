@@ -36,6 +36,8 @@ All of these are **hypotheses**.
 | H5 | Stablecoins on Stellar are acceptable for this | They only accept cards, invoices or another chain |
 | H6 | A developer can add it within a day | Integration attempts stop earlier |
 
+A five-minute test with tasks, for three kinds of people: [USER-TEST.md](USER-TEST.md).
+
 ## Neutral questions
 Ask about what happened, not about this product. Do not show it before the last question.
 

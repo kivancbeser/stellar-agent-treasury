@@ -491,9 +491,9 @@ async function drawRaces(chosen = 0) {
 }
 let ready = null;
 const open = () => (ready ??= (async () => { const snapshot = await (await fetch('agent/snapshot.json')).json(); sim = createSimulation({ snapshot, latencyMs: 350 }); connect(); await drawRaces(); await setMode(wanted() ?? mode); jump(); })().catch(() => { ready = null; $('tr-note').innerHTML = '<b>This page could not be loaded completely.</b> Check your connection and open it again.'; }));
-/** #treasury/replay opens the recording, #treasury/limits the challenge and #treasury/races the recorded contests in it: the addresses other pages link to. */
-const wanted = () => ({ '#treasury/replay': 'replay', '#treasury/limits': 'challenge', '#treasury/races': 'challenge' })[location.hash] ?? null;
-const jump = () => { if (location.hash !== '#treasury/races') return; $('tr-races').querySelector('details')?.toggleAttribute('open', true); $('tr-races-card').scrollIntoView({ block: 'start' }); };
+/** #treasury/replay opens the recording, #treasury/limits the challenge, #treasury/races the recorded contests and #treasury/sharing the comparison in it: the addresses other pages link to. */
+const wanted = () => ({ '#treasury/replay': 'replay', '#treasury/limits': 'challenge', '#treasury/races': 'challenge', '#treasury/sharing': 'challenge' })[location.hash] ?? null;
+const jump = () => { if (location.hash === '#treasury/sharing') return $('tr-sharing').scrollIntoView({ block: 'start' }); if (location.hash !== '#treasury/races') return; $('tr-races').querySelector('details')?.toggleAttribute('open', true); $('tr-races-card').scrollIntoView({ block: 'start' }); };
 addEventListener('view', (e) => { if (e.detail === 'treasury') { const again = !!ready; open().then(async () => { if (again && wanted() && mode !== wanted()) await setMode(wanted()); if (again) jump(); }); } });
 root.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled || !sim) return; const d = b.dataset;

@@ -1,6 +1,6 @@
 # Judge guide: Stellar Agent Treasury
 
-**One treasury. Multiple AI agents. One enforceable budget.** Version v0.4.0-alpha.3. Testnet only, not audited. <!-- release -->
+**One treasury. Multiple AI agents. One enforceable budget.** Version v0.4.0-alpha.4. Testnet only, not audited. <!-- release -->
 
 ## Two minutes
 | Time | Open | You see |
@@ -20,6 +20,11 @@ Nothing in the tour is live. Every step says what it is: recorded, decided by a 
 | [The race for the last dollar](https://stellar-agent-treasury.vercel.app/#treasury/races) | Five races, ten transactions | Recorded. A script made the requests |
 | [Agent treasury](https://stellar-agent-treasury.vercel.app/#treasury) | Give both agents a task; approve or decline | Simulation without AI. Switch to testnet for real test payments |
 | [Testnet playground](https://stellar-agent-treasury.vercel.app/#playground) | A throwaway treasury, attacks and their refusals | Live testnet transactions, from v0.3 |
+| [What sharing changes](https://stellar-agent-treasury.vercel.app/#treasury/sharing) | The same work with and without reuse, with prices you can change | Simulation, calculated in the page |
+| [Your own limits](https://stellar-agent-treasury.vercel.app/#developers/policy) | Two agents, a shared budget, the answer to a payment, and code to copy | Simulation. The code is tested against the SDK |
+| [Who can authorize what](https://stellar-agent-treasury.vercel.app/#about/coverage) | What the post-quantum key protects and what it does not | Overview |
+
+**From a clone, one command, offline:** `npm ci --prefix sdk --ignore-scripts && node integrations/mcp-budget/offline.mjs`. An MCP client finds offers, pays inside its limits, is refused, asks the owner and reports. A script plays the client and the owner. To connect Claude Desktop or Claude Code: [CLIENTS.md](../integrations/mcp-budget/CLIENTS.md). What was seen in Claude Desktop, with simulated payments: [two tests](full-orbit/MCP-DESKTOP-TEST.md).
 
 A live AI model runs only on your own computer with your own credential ([how](full-orbit/MODEL-OPERATIONS.md)). A public copy of the site has none.
 
@@ -31,6 +36,7 @@ A live AI model runs only on your own computer with your own credential ([how](f
 
 ## What it does not do
 - The contract does not know that the same item was bought before. The app does ([guarantees](full-orbit/GUARANTEES.md)).
+- Two copies of the budget MCP server running at once could pay twice for the same item. The limits still hold.
 - One recorded run is not a success rate.
 - No users, no customers, no independent audit.
 

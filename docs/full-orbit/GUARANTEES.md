@@ -34,5 +34,10 @@
 - Nothing proves delivery. A shop can take a valid payment and send nothing.
 - In the simulation, "paid" means the SDK's model of the contract allowed it. It is not evidence about the ledger.
 
+## Limits of the budget MCP server
+- `pay` does not buy an address again that this agent, the owner or a sharing agent already bought, unless the call says so. One running server also keeps two calls at the same moment apart.
+- **Two servers that run at once on one folder are not kept apart for `pay`.** Both could buy the same address. The contract's limits still hold for the total. Requests to the owner are kept apart between servers too.
+- These are rules of the software. The contract does not know what was bought.
+
 ## Tested with real payments
 `sdk/test/treasury-faults.mjs` runs the page on testnet and cuts its network on purpose. It compares the treasury's balance after each fault. Result of 20 December 2026: 14 of 14 checks passed, no payment was made twice ([record](faults-testnet.json)).

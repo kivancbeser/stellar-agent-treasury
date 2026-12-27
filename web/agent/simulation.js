@@ -21,7 +21,7 @@ export const CATALOGUE = {
 };
 const usd = (v) => parseAmount(String(v)), money = (v) => formatAmount(v);
 
-export function createSimulation({ snapshot, config = DEFAULTS, now = () => Date.now(), random = Math.random, latencyMs = 0 } = {}) {
+export function createSimulation({ snapshot, config = DEFAULTS, catalogue = CATALOGUE, now = () => Date.now(), random = Math.random, latencyMs = 0 } = {}) {
   const xlmPrice = snapshot?.['market-hour']?.prices?.XLM?.at(-1)?.usd ?? 0.12;
   let spends, balances, suspended, revoked, line = Promise.resolve();
   const treasury = `simulated-${Math.floor(random() * 1e9).toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
@@ -73,8 +73,8 @@ export function createSimulation({ snapshot, config = DEFAULTS, now = () => Date
     balances[p.symbol] -= units;
     return { ...base(p), outcome: 'confirmed', authorizedBy: 'owner', fundsMoved: true, before, after: snapshotOf() };
   });
-  const itemOf = (item) => { if (!Object.hasOwn(CATALOGUE, item)) throw new Error('This item is not on sale.'); return CATALOGUE[item]; };
-  const goods = (item) => ({ ...snapshot?.[CATALOGUE[item].data], savedSnapshot: true, snapshotTaken: snapshot?.taken });
+  const itemOf = (item) => { if (!Object.hasOwn(catalogue, item)) throw new Error('This item is not on sale.'); return catalogue[item]; };
+  const goods = (item) => ({ ...snapshot?.[catalogue[item].data], savedSnapshot: true, snapshotTaken: snapshot?.taken });
   const terms = (item) => { const { payTo, symbol, amount } = itemOf(item); return { to: payTo, symbol, amount }; };
   return {
     kind: 'simulation', payees: PAYEES, account: () => treasury, payeeName: (to) => PAYEE_NAMES[to] ?? null,
@@ -82,7 +82,7 @@ export function createSimulation({ snapshot, config = DEFAULTS, now = () => Date
     license: async (item) => ({ reuse: itemOf(item).reuse ?? 'none', source: 'merchant' }),
     race: async (asks) => { const before = snapshotOf(), results = await Promise.all(asks.map(async (a) => ({ ...await pay(a.agent, a), agent: a.agent }))); return { before, after: snapshotOf(), results }; },
     reset, snapshot: async () => snapshotOf(), state: stateOf, pay, ownerPay, terms: async (item) => terms(item),
-    offers: async () => Object.entries(CATALOGUE).map(([item, x]) => ({ item, merchantDescription: x.description, price: `${x.amount} ${x.symbol}`, payTo: x.payTo })),
+    offers: async () => Object.entries(catalogue).map(([item, x]) => ({ item, merchantDescription: x.description, price: `${x.amount} ${x.symbol}`, payTo: x.payTo })),
     evaluate: async (agent, item) => { const t = terms(item), r = simulateAgentPayment(stateOf(agent), { token: TOKENS[t.symbol], to: t.to, amount: t.amount }); return { decision: r.decision, name: r.error ?? null, why: r.why }; },
     buy: async (agent, item) => { const r = await pay(agent, terms(item)); return r.outcome === 'confirmed' ? { ...r, data: goods(item) } : r; },
     ownerBuy: async (item, agreed) => { const t = terms(item); if (['to', 'symbol', 'amount'].some((k) => t[k] !== agreed[k])) return { ...base(agreed), outcome: 'refused', name: 'TermsChanged', why: 'The offer changed after the owner saw it. Nothing was signed.', fundsMoved: false }; const r = await ownerPay(t); return r.outcome === 'confirmed' ? { ...r, data: goods(item) } : r; },

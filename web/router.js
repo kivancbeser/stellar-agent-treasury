@@ -12,6 +12,8 @@ const toggle = (b, el) => b.addEventListener('click', () => { const on = el.clas
 toggle($('menu-btn'), $('nav')); toggle($('more-btn'), $('more-menu'));
 document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const m = $('more-menu').classList.contains('open') ? $('more-btn') : $('nav').classList.contains('open') ? $('menu-btn') : null; if (m) { closeMenus(); m.focus(); } });
 document.addEventListener('click', (e) => { if (!e.target.closest('header.top')) closeMenus(); });
+// #about/coverage and the like: the part of a view that another page links to.
+addEventListener('view', (e) => { const [view, part] = location.hash.slice(1).split('/'); if (part && view === e.detail && /^[a-z]+$/.test(part)) $(`sec-${part}`)?.scrollIntoView({ block: 'start' }); });
 const follow = () => { const b = btn(head() || 'home') ?? btn('home'); if (b.getAttribute('aria-current') !== 'page') b.click(); else dispatchEvent(new CustomEvent('view', { detail: b.dataset.tab })); };
 addEventListener('popstate', follow); addEventListener('hashchange', follow);
 if (head()) follow();

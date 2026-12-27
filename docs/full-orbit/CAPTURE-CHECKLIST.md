@@ -4,6 +4,7 @@ For the Full Orbit submission and the video. The steps are in [CLIENTS.md](../..
 
 ## Before
 - [ ] Commit: `git rev-parse HEAD`, and `git status --short` prints nothing
+- [ ] Who or what operates the app: a person, or an AI assistant
 - [ ] Claude Desktop version, the model chosen in the chat, macOS version, date and time with time zone
 - [ ] Screenshot: the server with its **eight** tools
 - [ ] `offline.mjs status`: $8 of $8, $9 of $12 shared, 16 payments left, when the permission ends, and the new folder
@@ -36,7 +37,7 @@ For the Full Orbit submission and the video. The steps are in [CLIENTS.md](../..
 ## What this test may be used to say
 | Yes | No |
 |---|---|
-| "In Claude Desktop, one person, one test, simulated payments" | "Works in Claude Desktop" without that |
+| "In Claude Desktop, one test, simulated payments", with who or what operated the app | "Works in Claude Desktop" without that |
 | "A new conversation read earlier purchases without paying" | "Saved money", or any percentage |
 | "Not allowed by the simulated limits" | "Rejected on-chain" |
 | "The owner approved in a separate terminal" | "Secure", "production-ready" |

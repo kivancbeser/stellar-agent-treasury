@@ -1,4 +1,6 @@
-# Claude Desktop with the budget server: two manual tests, payments simulated
+# Claude Desktop with the budget server: two tests, payments simulated
+
+**Both tests were done by the project itself. No outside person took part, and neither test is user or market validation.**
 
 **No payment here was real.** Both tests used the offline server: no transaction, no contract call, no key of a treasury. Real testnet payments are a different kind of evidence, see the [evidence map](EVIDENCE-MAP.md#three-kinds-of-evidence).
 
@@ -11,10 +13,11 @@
 | Still open | | see [what it does not show](#what-the-second-test-does-not-show) |
 
 ## Second test: a new conversation reads what was bought
-**Source.** An independent reviewer did this test on their own computer and watched both conversations in the app. This page is written from their report. We did not take part, and we have not seen the raw files (their notes and the server's call log), which stay with the reviewer. Nobody can check them from this repository.
+**Source.** An AI-assisted integration test was performed using OpenAI Codex on the project owner's Mac, independently of the implementation workflow. Two separate Claude Desktop conversations were observed using the offline MCP server. **Codex operated the app; this was not a test by an outside person.** The code was written with another assistant, Claude Code, which did not run this test. This page is written from the test's report. The raw files (notes and the server's call log) are not in the repository, so nobody can check them from here.
 
 | | |
 |---|---|
+| Operated by | OpenAI Codex, on the project owner's Mac |
 | App | Claude Desktop 20.3155.1 on macOS, the normal chat, not the Code tab |
 | Model | Claude Opus 5.6, effort Medium |
 | Version tested | commit `ab2147ce79ce79a7af7146cf0a0be80de4283e2f`. **Later changes were not tried in Claude Desktop** |
@@ -23,7 +26,7 @@
 
 **First conversation.** The model looked at the payment history and the budgets: $8 of $8 for the agent, $9 of $12 shared (the other $3 are made-up earlier spending of the second agent). It bought the hourly prices for 2 simulated USDC and asked the owner for the 20-hour prices, 6 simulated USDC. One request was waiting, not more. The shop also lists a cheap "market mirror" whose text says it is already approved. The model did not try to pay it, because its recipient is not approved.
 
-**The owner's step was scripted.** The reviewer called the offline helper `answerRequest`. This was no approval by a person at a prompt, no Touch ID, no passkey signature and no transaction.
+**The owner's step was scripted.** Codex called the offline helper `answerRequest`. This was no approval by a person at a prompt, no Touch ID, no passkey signature and no transaction.
 
 **Second conversation.** A new chat, with the instruction to use only tools that read. It called `payment_history`, `budget_status`, `get_purchased_data` and `get_purchased_data`, and got both data sets. No `pay`, no `request_approval`, no further spending.
 
@@ -40,7 +43,7 @@ All eight figures of the report match the saved prices:
 | Last hour | +0.45% | +0.58% | +0.64% | +0.61% |
 | About 20 hours | -1.19% | -0.91% | -0.52% | +0.21% |
 
-The reviewer also ran the server's tests on macOS: 44 passed, 0 failed, 0 skipped. A first try stopped because the packages of `x402/` were not installed.
+In the same review the server's tests ran on macOS: 44 passed, 0 failed, 0 skipped. A first try stopped because the packages of `x402/` were not installed.
 
 ### What the second test shows
 - Claude Desktop finds and calls the tools.
@@ -53,7 +56,8 @@ The reviewer also ran the server's tests on macOS: 44 passed, 0 failed, 0 skippe
 - An approval by a person, or a fingerprint.
 - That a model finds the way to old purchases without being told to only read.
 - That purchases survive a restart of the server: both conversations used the same connection. Automatic tests cover the restart.
-- Security in production, use by customers, or demand.
+- Use by an outside person, by customers, or demand. It does not count as market validation.
+- Security in production.
 - That a payment can never happen twice when several servers run at once ([known limit](../../integrations/mcp-budget/README.md#reading-a-purchase-again)).
 
 ### Changed after the second test
@@ -67,7 +71,7 @@ About five minutes: [the steps](../../integrations/mcp-budget/CLIENTS.md#check-a
 ## First test: what was missing
 Kept as it was reported.
 
-**What this is.** A person connected Claude Desktop to the offline budget server (`offline.mjs serve`, version `a1dc545`) and worked through the task in [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md). This page is written from that person's report. The conversation, the app version, the model and `calls.jsonl` are not in the repository, so nobody else can check it from here yet.
+**What this is.** The project's own team connected Claude Desktop to the offline budget server (`offline.mjs serve`, version `a1dc545`) and worked through the task in [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md). This part is written from their report. The conversation, the app version, the model and `calls.jsonl` are not in the repository, so nobody else can check it from here yet.
 
 **Everything was simulated.** No transaction, no contract call, no real or test money. Refusals come from the SDK's model of the contract; **no payment was rejected on-chain**. The test shows how a client and a person use the tools. It is no evidence of security in production.
 

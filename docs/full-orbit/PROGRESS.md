@@ -2,7 +2,7 @@
 
 ## 27 December 2026: release candidate v0.4.0-alpha.4
 Local only. Nothing was pushed, deployed, paid or sent to the network, and no model was called by us.
-- An independent reviewer used the budget server in Claude Desktop, with simulated payments: a second conversation read both purchases without paying again ([report](MCP-DESKTOP-TEST.md)). The failed first test stays in the same report.
+- An AI-assisted integration test, independent of the implementation workflow: OpenAI Codex used the budget server in Claude Desktop on the project owner's Mac, with simulated payments. A second conversation read both purchases without paying again ([report](MCP-DESKTOP-TEST.md)). The failed first test stays in the same report.
 - Two faults of the offline simulation, each shown by a failing test first: the number of payments left never went down, and the end of the agent's permission moved with every question.
 - A request to the owner is refused at once when the agent is stopped or expired.
 - Documents: three kinds of evidence kept apart; the known limit of two servers at once written down.

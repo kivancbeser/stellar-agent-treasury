@@ -61,7 +61,7 @@ The server speaks MCP over stdio. It holds the agent's restricted key; the owner
 { "hpq-budget": { "command": "node", "args": ["/ABSOLUTE/PATH/stellar-agent-treasury/integrations/mcp-budget/server.mjs"] } }
 ```
 
-**Tested with:** a scripted MCP client, and a program that hands the tools to Claude Haiku 5.5 through the API. Claude Code 2.1.358 connects to the offline server. In Claude Desktop, two conversations bought, asked and read purchases again, with simulated payments, at commit `ab2147c` ([report](MCP-DESKTOP-TEST.md)). **Not tested:** real payments through Claude Desktop, later changes there, a conversation in Claude Code. `node integrations/mcp-budget/client-config.mjs desktop` prints the settings with your paths; [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md) has the steps for both.
+**Tested with:** a scripted MCP client, and a program that hands the tools to Claude Haiku 5.5 through the API. Claude Code 2.1.358 connects to the offline server. In Claude Desktop, two conversations bought, asked and read purchases again, with simulated payments, at commit `ab2147c`, operated by OpenAI Codex on the project owner's Mac ([report](MCP-DESKTOP-TEST.md)). **Not tested:** real payments through Claude Desktop, later changes there, a conversation in Claude Code. `node integrations/mcp-budget/client-config.mjs desktop` prints the settings with your paths; [CLIENTS.md](../../integrations/mcp-budget/CLIENTS.md) has the steps for both.
 
 Without a testnet treasury: `node integrations/mcp-budget/offline.mjs` shows the whole path in one command.
 

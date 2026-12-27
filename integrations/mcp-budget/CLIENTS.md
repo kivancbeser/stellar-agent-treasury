@@ -8,7 +8,7 @@ You ask in your own assistant. It can buy data within the limits you set, and it
 |---|---|---|
 | Our scripted MCP client | Every tool and the whole story below, offline and simulated. On testnet on 21 December, with the five tools of that time | |
 | Claude Code 2.1.358 | It starts the offline server and connects (`claude mcp list`: Connected, protocol 2025-11-25). No model was called | A conversation that uses the tools |
-| Claude Desktop 20.3155.1, macOS | Two conversations by an independent reviewer at commit `ab2147c`, offline and simulated: buy, ask, read both purchases again without paying. An earlier version had failed at the last step ([both reports](../../docs/full-orbit/MCP-DESKTOP-TEST.md)) | Real payments, a restart between the conversations, and changes after `ab2147c` |
+| Claude Desktop 20.3155.1, macOS | Two conversations at commit `ab2147c`, operated by OpenAI Codex on the project owner's Mac, offline and simulated: buy, ask, read both purchases again without paying. An earlier version had failed at the last step ([both reports](../../docs/full-orbit/MCP-DESKTOP-TEST.md)) | Real payments, a restart between the conversations, use by an outside person, and changes after `ab2147c` |
 
 ## See it first: one command, offline
 ```bash
